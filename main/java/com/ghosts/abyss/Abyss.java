@@ -13,6 +13,7 @@ import com.ghosts.abyss.init.JujutsuSlopEntities;
 import com.ghosts.abyss.item.RockItem;
 import com.ghosts.abyss.menu.ModMenus;
 
+import com.ghosts.abyss.vessel.VesselPossessionRegistry;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameRules;
@@ -54,6 +55,7 @@ public class Abyss {
       // ===== Abyss =====
       ABYSS_ITEMS.register(modBus);
       JujutsuSlopEntities.ENTITY_TYPES.register(modBus);
+      VesselPossessionRegistry.ENTITIES.register(modBus);
       ModMenus.MENUS.register(modBus);
       ModEffects.register(modBus);
       ModBlocks.register(FMLJavaModLoadingContext.get().getModEventBus());
@@ -83,6 +85,9 @@ public class Abyss {
          event.accept(ModItems.IMPRINT_SHADOWS);
          event.accept(ModItems.IMPRINT_SOUL);
          event.accept(ModItems.IMPRINT_COPY);
+      }
+      if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+         event.accept(ModBlocks.SEWER_GRATE);
       }
    }
 

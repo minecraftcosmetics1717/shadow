@@ -83,7 +83,8 @@ public class ModBlocks {
     public static final RegistryObject<Block> DOMAIN_SKY_GAMBLE =
             register("domain_sky_gamble", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.GAMBLE));
 
-
+    public static final RegistryObject<Block> SEWER_GRATE =
+            register("sewer_grate", SewerGrateBlock::new);
     private static RegistryObject<Block> register(String name, Supplier<Block> block) {
         RegistryObject<Block> reg = BLOCKS.register(name, block);
         ITEMS.register(name, () -> new BlockItem(reg.get(), new Item.Properties()));

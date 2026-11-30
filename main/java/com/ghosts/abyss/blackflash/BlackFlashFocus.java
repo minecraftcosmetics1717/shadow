@@ -1,6 +1,7 @@
 
 package com.ghosts.abyss.blackflash;
 
+import com.ghosts.abyss.vessel.VesselAwakening;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -132,7 +133,8 @@ public final class BlackFlashFocus {
                     >= HIT_REWARD_COOLDOWN) {
 
                 state.lastHitReward = now;
-                add(player, FOCUS_PER_HIT);
+                add(player, VesselAwakening.hasTraining(player)
+                        ? 6 : FOCUS_PER_HIT);
             }
         }
 
@@ -148,7 +150,8 @@ public final class BlackFlashFocus {
                     >= HURT_REWARD_COOLDOWN) {
 
                 state.lastHurtReward = now;
-                add(player, FOCUS_PER_DAMAGE_TAKEN);
+                add(player, VesselAwakening.hasTraining(player)
+                        ? 9 : FOCUS_PER_DAMAGE_TAKEN);
             }
         }
     }

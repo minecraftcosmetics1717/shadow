@@ -44,12 +44,12 @@ public final class CursedEnergyCapacity {
 
         double ct = vars.PlayerCurseTechnique;
         boolean managed = ct == TechniqueIds.NO_INNATE_TECHNIQUE || ct == 5.0D;
-        boolean standardImprint = ct == 1.0D || ct == 2.0D || ct == 6.0D || ct == 15.0D;
+        boolean standardImprint = ct == (int) ct && TechniqueImprintCatalog.find((int) ct) != null;
         if (!managed && !(imprintTransfer && standardImprint)) return;
 
         double base = vars.PlayerCurseTechnique == 5.0D
                 ? (hasCurseLifted(player) ? AWAKENED_COPY_BASE : COPY_BASE)
-                : NORMAL_BASE;
+                : (ct == 43.0D && net.minecraftforge.fml.ModList.get().isLoaded("jujutsucraftv") ? 300.0D : NORMAL_BASE);
 
         // Same rank multiplier as Jujutsucraft's WhenRespawnProcedure.
         double max = base * Math.round((2.0D + vars.PlayerLevel) / 1.1D);

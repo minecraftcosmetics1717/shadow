@@ -4,6 +4,7 @@ import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.entity.RockEntity;
 import com.ghosts.abyss.init.JujutsuSlopEntities;
 
+import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,11 +56,6 @@ public class TodoPebbleExecuteMixin {
          return;
       }
 
-      MobEffect cooldownEffect = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("jujutsucraft", "cooldown_time"));
-      if (cooldownEffect != null) {
-         player.addEffect(new MobEffectInstance(cooldownEffect, COOLDOWN_TICKS, 0, false, false, true));
-      }
-
       RockEntity rock = new RockEntity(serverLevel);
       Vec3 eyes = player.getEyePosition();
       Vec3 look = player.getViewVector(1.0F);
@@ -69,7 +65,14 @@ public class TodoPebbleExecuteMixin {
       rock.setYRot(player.getYRot());
       rock.setXRot(player.getXRot());
 
-      serverLevel.addFreshEntity(rock);
+      if (serverLevel.addFreshEntity(rock)) {
+         if (!player.isCreative()) {
+            TechniqueCooldownManager.startCooldown(
+                    player,
+                    2008,
+                    COOLDOWN_TICKS);
+         }
+      }
 
       Abyss.LOGGER.info("[JReborn] Rock entity thrown by {}", player.getScoreboardName());
 

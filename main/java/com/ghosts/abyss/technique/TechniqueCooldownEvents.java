@@ -82,8 +82,8 @@ public final class TechniqueCooldownEvents {
             return;
         }
 
-        // Gojo Teleport already starts its own cooldown.
-        if (skillId == 209) {
+// Custom abilities that start their own cooldowns.
+        if (skillId == 209 || skillId == 2008) {
             event.setResult(Event.Result.DENY);
             return;
         }

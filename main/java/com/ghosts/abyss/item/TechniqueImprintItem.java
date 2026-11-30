@@ -1,6 +1,7 @@
 package com.ghosts.abyss.item;
 
 import java.util.List;
+import com.ghosts.abyss.technique.TechniqueImprintCatalog;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -19,6 +20,15 @@ public final class TechniqueImprintItem extends Item {
 
     public int getTechniqueId() {
         return techniqueId;
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        var entry = TechniqueImprintCatalog.find(techniqueId);
+        if (entry == null || TechniqueImprintCatalog.isOriginal(techniqueId)) {
+            return super.getName(stack);
+        }
+        return Component.translatableWithFallback(getDescriptionId(stack), entry.displayName());
     }
 
     @Override

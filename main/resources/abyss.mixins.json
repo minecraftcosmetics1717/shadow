@@ -142,7 +142,14 @@
     "HakariNativeGambleMixin",
     "StarterTechniqueSelectionMixin",
     "QuestDomainCastGateMixin",
-    "QuestDomainTickGateMixin"
+    "QuestDomainTickGateMixin",
+    "VesselFingerMixin",
+    "VesselSkillSelectionMixin",
+    "VesselSkillStartMixin",
+    "VesselNativeExecutionMixin",
+    "JjskVesselBlackFlashMixin",
+    "VesselCameraLockMixin",
+    "VesselPossessionDisplayMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -153,7 +160,13 @@
     "client.OCoolTimeMixin",
     "client.OCoolTimeCombatMixin",
     "client.LogicCooldownMagicOnlyMixin",
-    "client.LogicCooldownCombatMixin"
+    "client.LogicCooldownCombatMixin",
+    "client.VesselViewRenderMixin",
+    "client.VesselViewMinecraftMixin",
+    "client.VesselViewGameModeMixin",
+    "client.VesselViewPlayerMixin",
+    "client.VesselViewLivingMixin",
+    "client.VesselViewEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

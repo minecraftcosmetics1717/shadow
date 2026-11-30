@@ -109,7 +109,20 @@ public class GojoTeleportExecuteMixin {
                           COOLDOWN_TICKS
                   );
                }
+// Clear the completed teleport skill.
+               player.getPersistentData().putDouble("skill", 0.0D);
 
+// Remove the active cursed technique effect.
+               MobEffect cursedTechEffect = ForgeRegistries.MOB_EFFECTS
+                       .getValue(ResourceLocation.tryParse(
+                               "jujutsucraft:cursed_technique"));
+
+               if (cursedTechEffect != null) {
+                  player.removeEffect(cursedTechEffect);
+               }
+
+// Prevent JC from executing its original procedure.
+               ci.cancel();
          }
       }
    }

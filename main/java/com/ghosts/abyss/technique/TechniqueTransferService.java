@@ -12,9 +12,13 @@ import com.ghosts.abyss.gojo.ControlledRedManager;
 import com.ghosts.abyss.grab.GrabManager;
 import com.ghosts.abyss.item.TechniqueImprintItem;
 import com.ghosts.abyss.mahito.MahitoForms;
+import com.ghosts.abyss.vessel.VesselAwakening;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
+import net.mcreator.jujutsucraft.procedures.AdvancementChosoProcedure;
+import net.mcreator.jujutsucraft.procedures.AdvancementJogoProcedure;
+import net.mcreator.jujutsucraft.procedures.AdvancementTsukumoProcedure;
 import net.mcreator.jujutsucraft.procedures.AdvancementGojoProcedure;
 import net.mcreator.jujutsucraft.procedures.AdvancementMahitoProcedure;
 import net.mcreator.jujutsucraft.procedures.AdvancementMegumiProcedure;
@@ -50,26 +54,23 @@ public final class TechniqueTransferService {
     }
 
     public static Result transferHeldImprint(ServerPlayer player) {
-        if (!player.server.isSameThread()) return fail("Technique transfer must run on the server thread.");
-        if (!player.isAlive() || player.isSpectator()) return fail("You cannot change your technique right now.");
-
+        if (!player.server.isSameThread()) return fail("Technique transfer must run on the server thread");
+        if (!player.isAlive() || player.isSpectator()) return fail("You cannot change your technique right now");
+        if (VesselAwakening.isAwakening(player)
+                || VesselAwakening.isVessel(player)) {
+            return fail("Your soul is bound to Sukuna");
+        }
         ItemStack offering = player.getMainHandItem();
         if (offering.isEmpty() || !(offering.getItem() instanceof TechniqueImprintItem imprint)) {
-            return fail("Hold a technique imprint in your main hand.");
+            return fail("Hold a technique imprint in your main hand");
         }
         int next = imprint.getTechniqueId();
-        String base = switch (next) {
-            case 1 -> "skill_sukuna";
-            case 2 -> "skill_gojo";
-            case 5 -> "skill_copy";
-            case 6 -> "skill_ten_shadows_technique";
-            case 15 -> "skill_mahito";
-            default -> null;
-        };
-        if (base == null) return fail("This imprint is not supported yet.");
+        var entry = TechniqueImprintCatalog.find(next);
+        if (entry == null) return fail("This imprint is not supported yet");
+        String base = entry.baseAdvancement();
 
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
-        if (vars == null) return fail("Your cursed technique data could not be loaded.");
+        if (vars == null) return fail("Your cursed technique data could not be loaded");
         double previous = vars.PlayerCurseTechnique;
         double previousSecondary = vars.PlayerCurseTechnique2;
         double previousBaseEnergy = vars.PlayerCursePowerFormer;
@@ -81,35 +82,37 @@ public final class TechniqueTransferService {
                 || data.getBoolean("jujutsuslop_absorbed_active")
                 || hasStoredTechnique(data, "jujutsuslop_secondary_ct")
                 || hasStoredTechnique(data, "jujutsuslop_original_ct")) {
-            return fail("Technique transfer for players with a second or vessel technique is not supported yet.");
+            return fail("Technique transfer for players with a second or vessel technique is not supported yet");
         }
         if (previous == next) return fail("You already have this cursed technique.");
         if (previous == -1.0D && hasAdvancement(player, "completely_physically_gifted")) {
-            return fail("Full Heavenly Restriction is not supported by this test transfer.");
+            return fail("Full Heavenly Restriction is not supported by this test transfer");
         }
         if (player.level().dimension().equals(DomainDimension.ID)
                 || DomainInstanceManager.getByOwner(player.getUUID()) != null
                 || OpenDomainLifecycle.isActive(player.getUUID())
                 || data.getBoolean(OpenDomain.KEY_ACTIVE)
                 || player.hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get())) {
-            return fail("You cannot change your technique during a domain expansion.");
+            return fail("You cannot change your technique during a domain expansion");
         }
         if (data.getBoolean("PRESS_Z")
                 || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())
                 || GrabManager.isGrabbing(player) || GrabManager.isGrabbed(player)
                 || data.getBoolean("jreborn_shadow_diving")
+                || data.getBoolean("jreborn_selflapse_active")
+                || (previous == 5.0D && hasActiveRika(player))
                 || data.getInt("abyss_gojo_flight_mode") != 0
                 || player.isFallFlying()
                 || MahitoForms.blades(player) || MahitoForms.diminution(player) || MahitoForms.trueForm(player)
                 || player.hasEffect(JujutsucraftModMobEffects.JACKPOT.get())
                 || player.hasEffect(JujutsucraftModMobEffects.MYTHICAL_BEAST_AMBER_EFFECT.get())
                 || player.hasEffect(JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get())) {
-            return fail("Finish your active techniques and transformations before transferring.");
+            return fail("Finish your active techniques and transformations before transferring");
         }
         // Validate the known base advancements before changing the capability.
-        if (findAdvancement(player, base) == null
+        if ((base != null && findAdvancement(player, base) == null)
                 || (next == 15 && findAdvancement(player, "observation_of_the_soul") == null)) {
-            return fail("A required Jujutsucraft advancement is missing.");
+            return fail("A required Jujutsucraft advancement is missing");
         }
 
         Component name = offering.getHoverName().copy();
@@ -135,7 +138,7 @@ public final class TechniqueTransferService {
 
             // Assign CT BEFORE granting advancements: JC's event listeners
             // inspect the current technique when an advancement is awarded.
-            grant(player, base);
+            if (base != null) grant(player, base);
             if (next == 15) grant(player, "observation_of_the_soul");
             refreshAdvancements(player, next);
             CursedTechniqueEvents.initializePlayer(player);
@@ -162,18 +165,37 @@ public final class TechniqueTransferService {
         return new Result(true, Component.literal("Your cursed technique has been replaced using ").append(name).append("."));
     }
 
+    private static boolean hasActiveRika(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        java.util.Set<java.util.UUID> ids = new java.util.HashSet<>();
+        if (data.hasUUID("jslop_partial_rika_uuid")) ids.add(data.getUUID("jslop_partial_rika_uuid"));
+        try {
+            ids.add(java.util.UUID.fromString(data.getString("RIKA_UUID")));
+        } catch (IllegalArgumentException ignored) {}
+        for (var level : player.server.getAllLevels()) {
+            for (var id : ids) {
+                var entity = level.getEntity(id);
+                if (entity != null && entity.isAlive()) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasStoredTechnique(CompoundTag data, String key) {
         return data.contains(key) && data.getDouble(key) >= 0.0D;
     }
 
     private static void refreshAdvancements(ServerPlayer player, int technique) {
         switch (technique) {
-            case 1 -> AdvancementOtherProcedure.execute(player);
+            case 1, 8, 11, 13, 14, 18, 19, 24 -> AdvancementOtherProcedure.execute(player);
+            case 4 -> AdvancementJogoProcedure.execute(player);
+            case 9 -> AdvancementTsukumoProcedure.execute(player);
+            case 10 -> AdvancementChosoProcedure.execute(player);
             case 2 -> AdvancementGojoProcedure.execute(player);
             case 5 -> AdvancementOkkotsuProcedure.execute(player);
             case 6 -> AdvancementMegumiProcedure.execute(player);
             case 15 -> AdvancementMahitoProcedure.execute(player);
-            default -> throw new IllegalArgumentException("Unsupported technique: " + technique);
+            default -> { /* No dedicated native grade advancement procedure. */ }
         }
     }
 
