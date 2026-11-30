@@ -166,7 +166,8 @@
     "client.VesselViewGameModeMixin",
     "client.VesselViewPlayerMixin",
     "client.VesselViewLivingMixin",
-    "client.VesselViewEntityMixin"
+    "client.VesselViewEntityMixin",
+    "client.VesselTechniqueHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
