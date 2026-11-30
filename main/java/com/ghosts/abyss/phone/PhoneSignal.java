@@ -1,6 +1,7 @@
 package com.ghosts.abyss.phone;
 
 import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.quest.QuestDimension;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PhoneMessagePackets;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,9 +22,10 @@ public final class PhoneSignal {
 
     private PhoneSignal() {}
 
-    // This is the authoritative check. Add future jammer conditions HERE.
+    // Shared server-authoritative connection check.
     public static boolean blocked(ServerPlayer player) {
         return player.level().dimension().equals(DomainDimension.ID)
+                || QuestDimension.isQuestWorld(player.level())
                 || player.getPersistentData().getBoolean(BLOCKED_KEY)
                 || player.getPersistentData().getBoolean("jreborn_teleport_disabled");
     }
@@ -42,27 +44,26 @@ public final class PhoneSignal {
         boolean now = blocked(player);
         if (!LAST.containsKey(player.getUUID()) || LAST.get(player.getUUID()) != now) {
             sync(player);
-
-            if (!now) {
-                PhoneMessages.sync(player);
-            }
-
-            // Hide incoming requests when disconnected,
-            // restore valid ones when connection returns.
+            if (!now) PhoneMessages.sync(player);
             PhoneTeleportRequests.sync(player);
         }
     }
 
     @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!event.getFrom().equals(QuestDimension.ID) && !event.getTo().equals(QuestDimension.ID)) return;
+        sync(player);
+        PhoneTeleportRequests.sync(player);
+        if (!blocked(player)) PhoneMessages.sync(player);
+    }
+
+    @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-
         PhoneSignal.sync(player);
         PhoneTeleportRequests.sync(player);
-
-        if (!PhoneSignal.blocked(player)) {
-            PhoneMessages.sync(player);
-        }
+        if (!PhoneSignal.blocked(player)) PhoneMessages.sync(player);
     }
 
     @SubscribeEvent

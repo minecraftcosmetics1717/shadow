@@ -6,6 +6,7 @@ import com.ghosts.abyss.domain.OpenDomain;
 import com.ghosts.abyss.domain.RefinementPoints;
 import com.ghosts.abyss.event.FirstJoinTechniqueHandler;
 import com.ghosts.abyss.progression.AdvTechPoints;
+import com.ghosts.abyss.quest.QuestCommands;
 import com.ghosts.abyss.rct.RctPoints;
 import com.ghosts.abyss.technique.TechniqueTransferService;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -170,6 +171,7 @@ public class ModCommands {
        root.then(Commands.literal("migratestarter")
                .executes(ctx ->
                        FirstJoinTechniqueHandler.migrateLegacyStarter(ctx.getSource())));
+       QuestCommands.addTo(root);
       event.getDispatcher().register(root);
        TotalityCommand.register(event.getDispatcher());
    }

@@ -140,7 +140,9 @@
     "HigurumaWitnessStandMixin",
     "HakariCardAiMixin",
     "HakariNativeGambleMixin",
-    "StarterTechniqueSelectionMixin"
+    "StarterTechniqueSelectionMixin",
+    "QuestDomainCastGateMixin",
+    "QuestDomainTickGateMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
