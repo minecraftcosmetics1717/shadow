@@ -17,15 +17,13 @@ public class PacketAnchorBlue {
 
     public static void encode(
             PacketAnchorBlue message,
-            FriendlyByteBuf buf
-    ) {
+            FriendlyByteBuf buf) {
         // No payload required.
     }
 
     public static void handle(
             PacketAnchorBlue message,
-            Supplier<NetworkEvent.Context> supplier
-    ) {
+            Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
 
         context.enqueueWork(() -> {
@@ -35,7 +33,6 @@ public class PacketAnchorBlue {
                 ControlledBlueManager.anchor(player);
             }
         });
-
         context.setPacketHandled(true);
     }
 }

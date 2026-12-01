@@ -244,7 +244,6 @@ public final class CsmSpiritData {
                skills.add(list.getInt(i));
             }
          }
-
          return new CsmSpiritData(type, display, unique, uuid, count, baseHp, baseAtk, wither, fingers, spared, names, skills);
       }
    }

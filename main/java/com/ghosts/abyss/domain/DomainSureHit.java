@@ -33,8 +33,7 @@ public final class DomainSureHit {
 
                 LivingEntity ryu = DomainArenaService.findLivingIn(
                         domainLevel,
-                        participant.entityId
-                );
+                        participant.entityId);
 
                 if (ryu == null || !ryu.isAlive()
                         || ryu.getPersistentData()
@@ -45,20 +44,17 @@ public final class DomainSureHit {
                 RyuDomainDecorations.tick(
                         domainLevel,
                         inst,
-                        ryu
-                );
+                        ryu);
             }
 
             LivingEntity owner = DomainArenaService.findLivingIn(
-                    domainLevel, inst.ownerId
-            );
+                    domainLevel, inst.ownerId);
 
 
             if (owner == null || !owner.isAlive()) continue;
 
             MobEffect domainEffect = ForgeRegistries.MOB_EFFECTS.getValue(
-                    DomainEvents.DOMAIN_EFFECT_ID
-            );
+                    DomainEvents.DOMAIN_EFFECT_ID);
 
 // Abyss fast-cast domains don't necessarily receive JC's
 // original domain_expansion effect.
@@ -84,16 +80,13 @@ public final class DomainSureHit {
                 if ((int) inst.skillDomain == 8) {
                     DagonDomainFish.clear(
                             domainLevel,
-                            inst
-                    );
+                            inst);
                 }
 
                 // Keep Megumi's existing clash cleanup.
                 ChimeraShadowGardenSureHit.unsummonForClash(
                         domainLevel,
-                        inst
-                );
-
+                        inst);
                 continue;
             }
 
@@ -134,8 +127,7 @@ public final class DomainSureHit {
                         DomainDimension.INNER_RADIUS,
                         data.getDouble("x_pos_doma"),
                         data.getDouble("y_pos_doma"),
-                        data.getDouble("z_pos_doma")
-                );
+                        data.getDouble("z_pos_doma"));
             }
             // Sure-hit is active, so keep neutralization
 // applied to living entities inside this domain.
@@ -166,8 +158,7 @@ public final class DomainSureHit {
                     DagonDomainFish.spawnGroup(
                             domainLevel,
                             inst,
-                            owner
-                    );
+                            owner);
 
                 } else if (skill == 6.0D) {
 
@@ -175,7 +166,6 @@ public final class DomainSureHit {
                             domainLevel,
                             inst,
                             owner);
-
 
                 }
 
@@ -192,8 +182,7 @@ public final class DomainSureHit {
                     if (domainLevel.getGameTime() % 5L == 0L) {
                         TsukumoDomainExpansionActiveProcedure.execute(
                                 domainLevel,
-                                owner
-                        );
+                                owner);
                     }}
                 else if (skill == 12.0D) {
 
@@ -219,14 +208,10 @@ public final class DomainSureHit {
                             owner);
                 }
 
-
             } finally {
                 // Restore Jujutsucraft's shared setting.
                 mapVars.DomainExpansionRadius = originalRadius;
             }
-
-
-
         }
     }
 }

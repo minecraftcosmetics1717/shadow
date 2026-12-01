@@ -23,15 +23,13 @@ public final class PacketBlueControlState {
 
     public static void encode(
             PacketBlueControlState message,
-            FriendlyByteBuf buf
-    ) {
+            FriendlyByteBuf buf) {
         buf.writeBoolean(message.controlling);
     }
 
     public static void handle(
             PacketBlueControlState message,
-            Supplier<NetworkEvent.Context> supplier
-    ) {
+            Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
 
         context.enqueueWork(() -> {
@@ -39,11 +37,9 @@ public final class PacketBlueControlState {
                     .getReceptionSide().isClient()) {
 
                 BlueControlClientState.setControlling(
-                        message.controlling
-                );
+                        message.controlling);
             }
         });
-
         context.setPacketHandled(true);
     }
 }

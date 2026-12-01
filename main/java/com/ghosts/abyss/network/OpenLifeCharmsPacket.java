@@ -25,9 +25,7 @@ public class OpenLifeCharmsPacket {
             NetworkHooks.openScreen(player,
                     new SimpleMenuProvider(
                             (id, inv, p) -> new LifeCharmsMenu(id, inv),
-                            Component.literal("Life Charms")
-                    )
-            );
+                            Component.literal("Life Charms")));
         });
         ctx.get().setPacketHandled(true);
     }

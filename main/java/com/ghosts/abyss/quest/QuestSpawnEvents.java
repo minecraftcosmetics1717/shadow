@@ -11,8 +11,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(
         modid = "abyss",
-        bus = Mod.EventBusSubscriber.Bus.FORGE
-)
+        bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class QuestSpawnEvents {
 
     private QuestSpawnEvents() {}
@@ -25,8 +24,7 @@ public final class QuestSpawnEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onSpawnCheck(
-            MobSpawnEvent.PositionCheck event
-    ) {
+            MobSpawnEvent.PositionCheck event) {
         if (!event.getLevel().getLevel()
                 .dimension().equals(QuestDimension.ID)) {
             return;
@@ -39,8 +37,7 @@ public final class QuestSpawnEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFinalizeSpawn(
-            MobSpawnEvent.FinalizeSpawn event
-    ) {
+            MobSpawnEvent.FinalizeSpawn event) {
         if (!event.getLevel().getLevel()
                 .dimension().equals(QuestDimension.ID)) {
             return;

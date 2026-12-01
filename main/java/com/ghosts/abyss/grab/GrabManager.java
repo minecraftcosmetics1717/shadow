@@ -63,15 +63,13 @@ public final class GrabManager {
             UUID targetId,
             ServerLevel level,
             long endTick,
-            GrabConfig config
-    ) {}
+            GrabConfig config) {}
 
     /** Call only on the server, after the move detects contact. */
     public static boolean tryStart(
             ServerPlayer grabber,
             LivingEntity target,
-            GrabConfig config
-    ) {
+            GrabConfig config) {
         if (grabber == null || target == null || config == null
                 || !grabber.isAlive() || !target.isAlive()
                 || grabber == target || grabber.level() != target.level()

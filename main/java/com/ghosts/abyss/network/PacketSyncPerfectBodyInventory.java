@@ -19,8 +19,7 @@ public class PacketSyncPerfectBodyInventory {
 
     public PacketSyncPerfectBodyInventory(
             UUID playerId,
-            boolean perfectBody
-    ) {
+            boolean perfectBody) {
         this.playerId = playerId;
         this.perfectBody = perfectBody;
     }
@@ -36,8 +35,7 @@ public class PacketSyncPerfectBodyInventory {
     }
 
     public void handle(
-            Supplier<NetworkEvent.Context> contextSupplier
-    ) {
+            Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context ctx = contextSupplier.get();
 
         ctx.enqueueWork(() -> {

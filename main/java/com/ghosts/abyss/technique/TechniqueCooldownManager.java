@@ -262,8 +262,7 @@ public final class TechniqueCooldownManager {
     }
 
     public static boolean captureRikaDespawnCooldown(
-            ServerPlayer player, int durationTicks
-    ) {
+            ServerPlayer player, int durationTicks) {
         Entity rika = DESPAWNING_RIKA.get();
 
         if (rika == null || durationTicks <= 0) {
@@ -291,8 +290,7 @@ public final class TechniqueCooldownManager {
         startCooldown(
                 player,
                 partial ? 511 : 510,
-                durationTicks
-        );
+                durationTicks);
 
         DESPAWNING_RIKA.remove();
         return true;
@@ -313,8 +311,7 @@ public final class TechniqueCooldownManager {
     }
 
     public static void startPostDomainCooldown(
-            LivingEntity entity, int durationTicks
-    ) {
+            LivingEntity entity, int durationTicks) {
         if (!(entity instanceof ServerPlayer player)) {
             return;
         }
@@ -342,8 +339,7 @@ public final class TechniqueCooldownManager {
     // subtract 20 EXTRA ticks per game tick.
     // Physical combat cooldowns are not accelerated.
     public static boolean accelerateNonPhysicalCooldowns(
-            ServerPlayer player, int extraTicks
-    ) {
+            ServerPlayer player, int extraTicks) {
         if (extraTicks <= 0) return false;
 
         CompoundTag data = player.getPersistentData();

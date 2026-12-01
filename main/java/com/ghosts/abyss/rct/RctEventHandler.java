@@ -23,8 +23,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 @EventBusSubscriber(
         modid = "abyss",
-        bus = Bus.FORGE
-)
+        bus = Bus.FORGE)
 public class RctEventHandler {
    private static final Map<UUID, Float> prevHealth = new ConcurrentHashMap<>();
    private static final Map<UUID, Boolean> holdingRctOutput = new ConcurrentHashMap<>();

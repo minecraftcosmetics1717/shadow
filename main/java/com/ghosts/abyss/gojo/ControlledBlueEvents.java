@@ -21,8 +21,7 @@ public final class ControlledBlueEvents {
 
     @SubscribeEvent
     public static void onLogout(
-            PlayerEvent.PlayerLoggedOutEvent event
-    ) {
+            PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ControlledBlueManager.cleanup(player);
         }
@@ -30,8 +29,7 @@ public final class ControlledBlueEvents {
 
     @SubscribeEvent
     public static void onDimensionChange(
-            PlayerEvent.PlayerChangedDimensionEvent event
-    ) {
+            PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ControlledBlueManager.cleanup(player);
         }
@@ -39,8 +37,7 @@ public final class ControlledBlueEvents {
 
     @SubscribeEvent
     public static void onDeath(
-            LivingDeathEvent event
-    ) {
+            LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             ControlledBlueManager.cleanup(player);
         }
@@ -48,8 +45,7 @@ public final class ControlledBlueEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(
-            TickEvent.PlayerTickEvent event
-    ) {
+            TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }

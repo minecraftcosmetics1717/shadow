@@ -39,8 +39,7 @@ public final class AbyssPiercingBlood {
     private static void playPiercingBloodAnimation(
             ServerPlayer player) {
         AttributeInstance animation = player.getAttribute(
-                JujutsucraftModAttributes.ANIMATION_1.get()
-        );
+                JujutsucraftModAttributes.ANIMATION_1.get());
 
         if (animation == null) {
             return;
@@ -147,8 +146,7 @@ public final class AbyssPiercingBlood {
                 new PacketPiercingBloodPose(active));
     }
     private static void applySlowness(
-            ServerPlayer player
-    ) {
+            ServerPlayer player) {
 
         player.addEffect(
                 new MobEffectInstance(

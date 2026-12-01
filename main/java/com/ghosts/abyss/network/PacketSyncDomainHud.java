@@ -48,8 +48,7 @@ public class PacketSyncDomainHud {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() ->
                 DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.ghosts.abyss.client.DomainHudOverlay.update(this))
-        );
+                        () -> () -> com.ghosts.abyss.client.DomainHudOverlay.update(this)));
         ctx.get().setPacketHandled(true);
     }
 }

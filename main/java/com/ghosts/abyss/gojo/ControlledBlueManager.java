@@ -124,8 +124,7 @@ public final class ControlledBlueManager {
         }
 
         var size = blue.getAttribute(
-                JujutsucraftModAttributes.SIZE.get()
-        );
+                JujutsucraftModAttributes.SIZE.get());
         if (size != null) {
             size.setBaseValue(5.0D);
         }
@@ -148,22 +147,19 @@ public final class ControlledBlueManager {
 
         distance = Math.max(
                 MIN_DISTANCE,
-                Math.min(MAX_DISTANCE, distance)
-        );
+                Math.min(MAX_DISTANCE, distance));
 
         Vec3 start = player.getEyePosition();
 
         Vec3 end = start.add(
-                player.getLookAngle().scale(distance)
-        );
+                player.getLookAngle().scale(distance));
 
         var hit = player.level().clip(new ClipContext(
                 start,
                 end,
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,
-                player
-        ));
+                player));
 
         return hit.getType() == HitResult.Type.MISS
                 ? end
@@ -173,8 +169,7 @@ public final class ControlledBlueManager {
 
     private static void moveToCrosshair(
             ServerPlayer player,
-            BlueEntity blue
-    ) {
+            BlueEntity blue) {
         Vec3 target = getCrosshairPosition(player);
 
         blue.setDeltaMovement(Vec3.ZERO);
@@ -237,8 +232,7 @@ public final class ControlledBlueManager {
 
     private static void tickAnchored(
             ServerPlayer player,
-            BlueEntity blue
-    ) {
+            BlueEntity blue) {
         CompoundTag data = blue.getPersistentData();
 
         int remaining = data.getInt(ANCHOR_TICKS) - 1;
@@ -255,8 +249,7 @@ public final class ControlledBlueManager {
 
     private static void stop(
             ServerPlayer player,
-            BlueEntity blue
-    ) {
+            BlueEntity blue) {
         blue.discard();
         player.getPersistentData().remove(ENTITY_ID);
         syncCamera(player, false);
@@ -276,16 +269,13 @@ public final class ControlledBlueManager {
                 TechniqueCooldownManager.startCooldown(
                         player,
                         206,
-                        100
-                );
+                        100);
             }
 
             data.putDouble("skill", 0.0D);
-
             player.removeEffect(
                     JujutsucraftModMobEffects
-                            .CURSED_TECHNIQUE.get()
-            );
+                            .CURSED_TECHNIQUE.get());
         }
     }
 
@@ -298,8 +288,7 @@ public final class ControlledBlueManager {
         }
 
         var entity = player.serverLevel().getEntity(
-                data.getUUID(ENTITY_ID)
-        );
+                data.getUUID(ENTITY_ID));
 
         return entity instanceof BlueEntity blue
                 ? blue
@@ -320,18 +309,15 @@ public final class ControlledBlueManager {
     }
     private static void syncCamera(
             ServerPlayer player,
-            boolean controlling
-    ) {
+            boolean controlling) {
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new PacketBlueControlState(controlling)
-        );
+                new PacketBlueControlState(controlling));
     }
 
     public static void scrollDistance(
             ServerPlayer player,
-            int direction
-    ) {
+            int direction) {
         if (direction != 1 && direction != -1) {
             return;
         }
@@ -369,10 +355,7 @@ public final class ControlledBlueManager {
 
         distance = Math.max(
                 MIN_DISTANCE,
-                Math.min(MAX_DISTANCE, distance)
-        );
-
+                Math.min(MAX_DISTANCE, distance));
         data.putDouble(BLUE_DISTANCE, distance);
     }
-
 }

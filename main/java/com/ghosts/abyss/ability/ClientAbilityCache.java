@@ -24,7 +24,6 @@ public class ClientAbilityCache {
             result.add(ab);
          }
       }
-
       return result;
    }
 

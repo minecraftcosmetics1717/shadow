@@ -31,8 +31,7 @@ public class JujutsuSlopEntities {
                    .noSummon()
                    .clientTrackingRange(8)
                    .updateInterval(1)
-                   .build("piercing_blood")
-   );
+                   .build("piercing_blood"));
 
    public static final RegistryObject<EntityType<HakariScenarioActor>> HAKARI_SCENARIO_ACTOR =
            ENTITY_TYPES.register("hakari_scenario_actor",

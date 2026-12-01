@@ -18,8 +18,7 @@ import net.minecraftforge.network.PacketDistributor;
 
 @Mod.EventBusSubscriber(
         modid = Abyss.MOD_ID,
-        bus = Mod.EventBusSubscriber.Bus.FORGE
-)
+        bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SoulAwarenessEvents {
 
     private static final String KEY =
@@ -51,9 +50,7 @@ public final class SoulAwarenessEvents {
                 PacketDistributor.PLAYER.with(() -> player),
                 new PacketSyncSoulAwareness(
                         awareness,
-                        availablePoints
-                )
-        );
+                        availablePoints));
 
         CompoundTag data = player.getPersistentData();
 
@@ -64,8 +61,7 @@ public final class SoulAwarenessEvents {
     // Initialize and synchronize when a player joins.
     @SubscribeEvent
     public static void onLogin(
-            PlayerEvent.PlayerLoggedInEvent event
-    ) {
+            PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -77,8 +73,7 @@ public final class SoulAwarenessEvents {
     // Check for changes every second.
     @SubscribeEvent
     public static void onTick(
-            TickEvent.PlayerTickEvent event
-    ) {
+            TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
@@ -118,8 +113,7 @@ public final class SoulAwarenessEvents {
     // when the player entity is recreated.
     @SubscribeEvent
     public static void onClone(
-            PlayerEvent.Clone event
-    ) {
+            PlayerEvent.Clone event) {
         CompoundTag oldData =
                 event.getOriginal().getPersistentData();
 
@@ -129,28 +123,24 @@ public final class SoulAwarenessEvents {
         if (oldData.contains(KEY)) {
             newData.putInt(
                     KEY,
-                    oldData.getInt(KEY)
-            );
+                    oldData.getInt(KEY));
 
             newData.putBoolean(
                     INITIALIZED,
-                    oldData.getBoolean(INITIALIZED)
-            );
+                    oldData.getBoolean(INITIALIZED));
         }
 
         if (oldData.contains(KEY_AVAILABLE)) {
             newData.putInt(
                     KEY_AVAILABLE,
-                    oldData.getInt(KEY_AVAILABLE)
-            );
+                    oldData.getInt(KEY_AVAILABLE));
         }
     }
 
     // Synchronize after respawning.
     @SubscribeEvent
     public static void onRespawn(
-            PlayerEvent.PlayerRespawnEvent event
-    ) {
+            PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }

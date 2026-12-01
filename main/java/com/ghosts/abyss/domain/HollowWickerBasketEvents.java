@@ -37,8 +37,7 @@ public final class HollowWickerBasketEvents {
 
     private static final List<String> HWB_STRIP_EFFECTS = List.of(
             "jujutsucraft:neutralization",
-            "jujutsucraft:brain_damage"
-    );
+            "jujutsucraft:brain_damage");
 
     private HollowWickerBasketEvents() {}
 
@@ -52,8 +51,7 @@ public final class HollowWickerBasketEvents {
         // Disable Hollow Wicker Basket.
         player.getPersistentData().putBoolean(
                 "hwb_active",
-                false
-        );
+                false);
 
         // Reset the particle counter.
         hwbParticleTick.remove(player.getUUID());
@@ -90,17 +88,14 @@ public final class HollowWickerBasketEvents {
                 try {
                     Class<?> effectsClass = Class.forName(
                             "net.mcreator.jujutsucraft.init."
-                                    + "JujutsucraftModMobEffects"
-                    );
+                                    + "JujutsucraftModMobEffects");
 
                     for (String fieldName : List.of(
                             "COOLDOWN_TIME",
-                            "COOLDOWN_TIME_COMBAT"
-                    )) {
+                            "COOLDOWN_TIME_COMBAT")) {
 
                         Field f = effectsClass.getDeclaredField(
-                                fieldName
-                        );
+                                fieldName);
 
                         f.setAccessible(true);
 
@@ -117,16 +112,13 @@ public final class HollowWickerBasketEvents {
                                         5,
                                         0,
                                         true,
-                                        false
-                                )
-                        );
+                                        false));
                     }
 
                 } catch (Exception e) {
                     Abyss.LOGGER.warn(
                             "HWB: could not apply action lock: {}",
-                            e.getMessage()
-                    );
+                            e.getMessage());
                 }
             }
         }
@@ -141,20 +133,17 @@ public final class HollowWickerBasketEvents {
                 int tick = hwbParticleTick.merge(
                         player.getUUID(),
                         1,
-                        Integer::sum
-                );
+                        Integer::sum);
 
                 if (tick % 2 == 1) {
 
                     try {
                         Class<?> particleClass = Class.forName(
                                 "net.mcreator.jujutsucraft.init."
-                                        + "JujutsucraftModParticleTypes"
-                        );
+                                        + "JujutsucraftModParticleTypes");
 
                         Field f = particleClass.getDeclaredField(
-                                "PARTICLE_HOLLOW_WICKER_BASKET"
-                        );
+                                "PARTICLE_HOLLOW_WICKER_BASKET");
 
                         f.setAccessible(true);
 
@@ -167,12 +156,10 @@ public final class HollowWickerBasketEvents {
                                         .invoke(supplier);
 
                         double yaw = Math.toRadians(
-                                player.getYRot() + 90.0F
-                        );
+                                player.getYRot() + 90.0F);
 
                         double pitch = Math.toRadians(
-                                player.getXRot()
-                        );
+                                player.getXRot());
 
                         double xPos =
                                 player.getX()
@@ -199,14 +186,11 @@ public final class HollowWickerBasketEvents {
                                 0.0D,
                                 0.0D,
                                 0.0D,
-                                0.0D
-                        );
+                                0.0D);
 
                     } catch (Exception e) {
                         Abyss.LOGGER.warn(
-                                "HWB: could not spawn particle: {}",
-                                e.getMessage()
-                        );
+                                "HWB: could not spawn particle: {}", e.getMessage());
                     }
                 }
             }
@@ -269,21 +253,18 @@ public final class HollowWickerBasketEvents {
 
                         player.getPersistentData().putBoolean(
                                 "hwb_active",
-                                false
-                        );
+                                false);
 
                         player.getPersistentData().putLong(
                                 "jslop_hwb_cooldown_until",
-                                player.level().getGameTime() + 200L
-                        );
+                                player.level().getGameTime() + 200L);
 
                         hwbParticleTick.remove(player.getUUID());
 
                         try {
                             Class<?> attrsClass = Class.forName(
                                     "net.mcreator.jujutsucraft.init."
-                                            + "JujutsucraftModAttributes"
-                            );
+                                            + "JujutsucraftModAttributes");
 
                             for (String field : new String[]{
                                     "ANIMATION_1",
@@ -291,8 +272,7 @@ public final class HollowWickerBasketEvents {
                             }) {
 
                                 Field f = attrsClass.getDeclaredField(
-                                        field
-                                );
+                                        field);
 
                                 f.setAccessible(true);
 
@@ -314,8 +294,7 @@ public final class HollowWickerBasketEvents {
                         } catch (Exception e) {
                             Abyss.LOGGER.warn(
                                     "HWB break: could not reset animation: {}",
-                                    e.getMessage()
-                            );
+                                    e.getMessage());
                         }
                     }
                 }

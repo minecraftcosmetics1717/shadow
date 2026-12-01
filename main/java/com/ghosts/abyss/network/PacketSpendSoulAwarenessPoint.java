@@ -24,8 +24,7 @@ public class PacketSpendSoulAwarenessPoint {
     }
 
     public void handle(
-            Supplier<NetworkEvent.Context> contextSupplier
-    ) {
+            Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context ctx = contextSupplier.get();
 
         ctx.enqueueWork(() -> {
@@ -43,10 +42,8 @@ public class PacketSpendSoulAwarenessPoint {
                         Component.literal(
                                 "Soul Awareness: "
                                         + SoulAwareness.get(player)
-                                        + "/50"
-                        ),
-                        true
-                );
+                                        + "/50"),
+                        true);
             }
         });
 

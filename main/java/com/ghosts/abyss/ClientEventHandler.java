@@ -12,8 +12,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 @EventBusSubscriber(
         modid = "abyss",
         bus = Bus.FORGE,
-        value = {Dist.CLIENT}
-)
+        value = {Dist.CLIENT})
 public class ClientEventHandler {
 
    private static boolean wasRctOutputDown = false;
@@ -47,8 +46,7 @@ public class ClientEventHandler {
          if (wasBurnoutDown) {
             if (mc.player != null && mc.getConnection() != null) {
                ModNetwork.CHANNEL.sendToServer(
-                       new PacketRctBurnoutHold(false)
-               );
+                       new PacketRctBurnoutHold(false));
             }
             wasBurnoutDown = false;
          }
@@ -65,8 +63,7 @@ public class ClientEventHandler {
 
       if (burnoutDown != wasBurnoutDown) {
          ModNetwork.CHANNEL.sendToServer(
-                 new PacketRctBurnoutHold(burnoutDown)
-         );
+                 new PacketRctBurnoutHold(burnoutDown));
 
          wasBurnoutDown = burnoutDown;
       }

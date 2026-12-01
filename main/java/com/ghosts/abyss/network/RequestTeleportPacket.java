@@ -37,8 +37,7 @@ public class RequestTeleportPacket {
             if (PhoneSignal.blocked(sender)) {
                 sender.displayClientMessage(
                         Component.literal("No phone connection."),
-                        true
-                );
+                        true);
                 return;
             }
 
@@ -49,8 +48,7 @@ public class RequestTeleportPacket {
             if (target == null || target == sender) {
                 sender.displayClientMessage(
                         Component.literal("Unable to send teleport request."),
-                        true
-                );
+                        true);
                 return;
             }
 
@@ -58,7 +56,6 @@ public class RequestTeleportPacket {
             // Their connection status must remain private.
             PhoneTeleportRequests.create(sender, target);
         });
-
         ctx.setPacketHandled(true);
     }
 }

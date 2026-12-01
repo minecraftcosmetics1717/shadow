@@ -53,11 +53,9 @@ public final class RedBlueCollision {
             if (RedBluePurple.combine(
                     red,
                     blue,
-                    collisionPoint
-            )) {
+                    collisionPoint)) {
                 return true;
             }
-
         }
         return false;
     }

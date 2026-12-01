@@ -123,8 +123,7 @@ public final class BloodManipulationEvents {
         if (damage > 0.0f) {
             player.hurt(
                     player.damageSources().magic(),
-                    damage
-            );
+                    damage);
         }
     }
 

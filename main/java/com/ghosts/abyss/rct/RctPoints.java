@@ -134,8 +134,7 @@ public class RctPoints {
            int effTier,
            int profTier,
            boolean outputUnlocked,
-           boolean burnoutUnlocked
-   ) {
+           boolean burnoutUnlocked) {
       clientExp = exp;
       clientExpAccumulator = acc;
       clientEfficiencyTier = effTier;

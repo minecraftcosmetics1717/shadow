@@ -82,22 +82,18 @@ public final class PlayerLifecycleEvents {
 
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new PacketSyncMinimapState(unlocked, enabled)
-        );
+                new PacketSyncMinimapState(unlocked, enabled));
 
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
                 new PacketSyncCopyToggle(
-                        data.getBoolean("jslop_disable_copy")
-                )
-        );
+                        data.getBoolean("jslop_disable_copy")));
 
         KeybindConfig.loadFromNbt(data);
 
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new PacketSyncKeybinds(KeybindConfig.getSlots())
-        );
+                new PacketSyncKeybinds(KeybindConfig.getSlots()));
 
         CursedTechniqueEvents.initializePlayer(player);
         CsmSync.sendRoster(player);
@@ -119,9 +115,7 @@ public final class PlayerLifecycleEvents {
                         PacketDistributor.PLAYER.with(() -> player),
                         new PacketSyncPerfectBodyVisible(
                                 other.getUUID(),
-                                otherState
-                        )
-                );
+                                otherState));
             }
         }
     }
@@ -151,22 +145,19 @@ public final class PlayerLifecycleEvents {
 
         snapshot.putBoolean(
                 "jujutsuslop_absorbed_active",
-                false
-        );
+                false);
 
         // Yuta's copied techniques
         if (data.contains("jslop_yuta_registered")) {
             snapshot.put(
                     "jslop_yuta_registered",
-                    data.getList("jslop_yuta_registered", 10).copy()
-            );
+                    data.getList("jslop_yuta_registered", 10).copy());
         }
 
         if (data.contains("jslop_yuta_domain_idx")) {
             snapshot.putInt(
                     "jslop_yuta_domain_idx",
-                    data.getInt("jslop_yuta_domain_idx")
-            );
+                    data.getInt("jslop_yuta_domain_idx"));
         }
 
         // Reverse Cursed Technique progression
@@ -174,18 +165,15 @@ public final class PlayerLifecycleEvents {
 
         snapshot.putFloat(
                 "rct_exp_accumulator",
-                data.getFloat("rct_exp_accumulator")
-        );
+                data.getFloat("rct_exp_accumulator"));
 
         snapshot.putInt(
                 "rct_output_tier",
-                data.getInt("rct_output_tier")
-        );
+                data.getInt("rct_output_tier"));
 
         snapshot.putInt(
                 "rct_proficiency_tier",
-                data.getInt("rct_proficiency_tier")
-        );
+                data.getInt("rct_proficiency_tier"));
 
         // Black Flash progression
         for (String key : new String[]{
@@ -200,29 +188,25 @@ public final class PlayerLifecycleEvents {
 
         snapshot.putBoolean(
                 "bf_at_will_unlocked",
-                data.getBoolean("bf_at_will_unlocked")
-        );
+                data.getBoolean("bf_at_will_unlocked"));
 
         snapshot.putBoolean("bf_at_will_charged", false);
 
         snapshot.putLong(
                 "bf_at_will_cooldown_end",
-                data.getLong("bf_at_will_cooldown_end")
-        );
+                data.getLong("bf_at_will_cooldown_end"));
 
         // Cursed Spirit Manipulation
         if (CsmRoster.hasRoster(player)) {
 
             snapshot.put(
                     "csm_roster",
-                    data.getCompound("csm_roster").copy()
-            );
+                    data.getCompound("csm_roster").copy());
 
             if (player.getServer() != null
                     && !AbyssGamerules.isEnabled(
                     player,
-                    AbyssGamerules.CSM_KEEP_CURSES
-            )) {
+                    AbyssGamerules.CSM_KEEP_CURSES)) {
 
                 releaseCsmSpirits(player);
             }
@@ -256,14 +240,12 @@ public final class PlayerLifecycleEvents {
 
         data.putBoolean(
                 "open_domain",
-                snapshot.getBoolean("open_domain_toggled")
-        );
+                snapshot.getBoolean("open_domain_toggled"));
 
         if (snapshot.contains("jujutsuslop_secondary_ct")) {
             data.putDouble(
                     "jujutsuslop_secondary_ct",
-                    snapshot.getDouble("jujutsuslop_secondary_ct")
-            );
+                    snapshot.getDouble("jujutsuslop_secondary_ct"));
         }
 
         if (snapshot.contains("jujutsuslop_original_ct")) {
@@ -273,34 +255,29 @@ public final class PlayerLifecycleEvents {
 
             data.putDouble(
                     "jujutsuslop_original_ct",
-                    originalCt
-            );
+                    originalCt);
 
             restorePlayerCT(player, originalCt);
         }
 
         data.putBoolean(
                 "jujutsuslop_absorbed_active",
-                false
-        );
+                false);
 
         // Restore RCT progression
         data.putInt("rct_exp", snapshot.getInt("rct_exp"));
 
         data.putFloat(
                 "rct_exp_accumulator",
-                snapshot.getFloat("rct_exp_accumulator")
-        );
+                snapshot.getFloat("rct_exp_accumulator"));
 
         data.putInt(
                 "rct_output_tier",
-                snapshot.getInt("rct_output_tier")
-        );
+                snapshot.getInt("rct_output_tier"));
 
         data.putInt(
                 "rct_proficiency_tier",
-                snapshot.getInt("rct_proficiency_tier")
-        );
+                snapshot.getInt("rct_proficiency_tier"));
 
         RctPoints.sync(player);
 
@@ -317,15 +294,13 @@ public final class PlayerLifecycleEvents {
 
         data.putBoolean(
                 "bf_at_will_unlocked",
-                snapshot.getBoolean("bf_at_will_unlocked")
-        );
+                snapshot.getBoolean("bf_at_will_unlocked"));
 
         data.putBoolean("bf_at_will_charged", false);
 
         data.putLong(
                 "bf_at_will_cooldown_end",
-                snapshot.getLong("bf_at_will_cooldown_end")
-        );
+                snapshot.getLong("bf_at_will_cooldown_end"));
 
         BlackFlashPoints.sync(player);
 
@@ -335,18 +310,15 @@ public final class PlayerLifecycleEvents {
 
             if (AbyssGamerules.isEnabled(
                     player,
-                    AbyssGamerules.CSM_KEEP_CURSES
-            )) {
+                    AbyssGamerules.CSM_KEEP_CURSES)) {
 
                 data.put(
                         "csm_roster",
-                        snapshot.getCompound("csm_roster").copy()
-                );
+                        snapshot.getCompound("csm_roster").copy());
 
                 CsmRoster.setSpirits(
                         player,
-                        CsmRoster.getSpirits(player)
-                );
+                        CsmRoster.getSpirits(player));
 
                 resetCsmSelection(player);
 
@@ -367,15 +339,13 @@ public final class PlayerLifecycleEvents {
                     "jslop_yuta_registered",
                     snapshot.getList(
                             "jslop_yuta_registered", 10
-                    ).copy()
-            );
+                    ).copy());
         }
 
         if (snapshot.contains("jslop_yuta_domain_idx")) {
             data.putInt(
                     "jslop_yuta_domain_idx",
-                    snapshot.getInt("jslop_yuta_domain_idx")
-            );
+                    snapshot.getInt("jslop_yuta_domain_idx"));
         }
 
         PacketSyncYutaTechniques.sync(player);
@@ -450,12 +420,10 @@ public final class PlayerLifecycleEvents {
         try {
             Class<?> varsClass = Class.forName(
                     "net.mcreator.jujutsucraft.network."
-                            + "JujutsucraftModVariables"
-            );
+                            + "JujutsucraftModVariables");
 
             Field capField = varsClass.getDeclaredField(
-                    "PLAYER_VARIABLES_CAPABILITY"
-            );
+                    "PLAYER_VARIABLES_CAPABILITY");
 
             capField.setAccessible(true);
 
@@ -477,16 +445,14 @@ public final class PlayerLifecycleEvents {
                 vars.getClass()
                         .getDeclaredMethod(
                                 "syncPlayerVariables",
-                                Entity.class
-                        )
+                                Entity.class)
                         .invoke(vars, player);
             }
 
         } catch (Exception e) {
             Abyss.LOGGER.warn(
                     "Could not restore PlayerCurseTechnique: {}",
-                    e.getMessage()
-            );
+                    e.getMessage());
         }
     }
 
@@ -542,15 +508,12 @@ public final class PlayerLifecycleEvents {
                     released.moveTo(
                             px + Math.cos(angle) * radius,
                             py,
-                            pz + Math.sin(angle) * radius
-                    );
+                            pz + Math.sin(angle) * radius);
 
                     if (!spirit.displayName.isEmpty()) {
                         released.setCustomName(
-                                Component.literal(spirit.displayName)
-                        );
+                                Component.literal(spirit.displayName));
                     }
-
                     deathLevel.addFreshEntity(released);
                 }
             }
@@ -558,8 +521,7 @@ public final class PlayerLifecycleEvents {
         } catch (Exception e) {
             Abyss.LOGGER.warn(
                     "[JSlop] CSM death-release failed: {}",
-                    e.getMessage()
-            );
+                    e.getMessage());
         }
     }
 
@@ -569,12 +531,10 @@ public final class PlayerLifecycleEvents {
         try {
             Class<?> varsClass = Class.forName(
                     "net.mcreator.jujutsucraft.network."
-                            + "JujutsucraftModVariables"
-            );
+                            + "JujutsucraftModVariables");
 
             Field capField = varsClass.getDeclaredField(
-                    "PLAYER_VARIABLES_CAPABILITY"
-            );
+                    "PLAYER_VARIABLES_CAPABILITY");
 
             capField.setAccessible(true);
 
@@ -589,8 +549,7 @@ public final class PlayerLifecycleEvents {
 
                 Field selectField = vars.getClass()
                         .getDeclaredField(
-                                "PlayerSelectCurseTechnique"
-                        );
+                                "PlayerSelectCurseTechnique");
 
                 selectField.setAccessible(true);
                 selectField.set(vars, 0.0D);
@@ -598,16 +557,14 @@ public final class PlayerLifecycleEvents {
                 vars.getClass()
                         .getDeclaredMethod(
                                 "syncPlayerVariables",
-                                Entity.class
-                        )
+                                Entity.class)
                         .invoke(vars, player);
             }
 
         } catch (Exception e) {
             Abyss.LOGGER.warn(
                     "[JSlop] Could not reset cycling position on respawn: {}",
-                    e.getMessage()
-            );
+                    e.getMessage());
         }
     }
 }

@@ -80,14 +80,11 @@ public class OpenDomain {
       player.getPersistentData().putDouble("advtech_points_available", AdvTechPoints.getAvailable(player) - 20);
 // Unlock the ability, but start in Closed mode.
       player.getPersistentData().putBoolean(
-              "open_domain_unlocked", true
-      );
+              "open_domain_unlocked", true);
       player.getPersistentData().putBoolean(
-              "open_domain_toggled", false
-      );
+              "open_domain_toggled", false);
       player.getPersistentData().putBoolean(
-              "open_domain", false
-      );
+              "open_domain", false);
 
       player.displayClientMessage(Component.translatable("message.abyss.open_domain_unlocked"), true);
       Abyss.LOGGER.debug("{} has unlocked Open Domain.", player.getName().getString());
@@ -108,8 +105,7 @@ public class OpenDomain {
 
       player.displayClientMessage(
               Component.translatable(next ? "message.abyss.open_domain_enabled" : "message.abyss.open_domain_disabled"),
-              true
-      );
+              true);
       sync(player);
    }
 
@@ -119,9 +115,7 @@ public class OpenDomain {
               new PacketSyncOpenDomainData(
                       player.getPersistentData().getBoolean("open_domain_unlocked"),
                       player.getPersistentData().getBoolean("open_domain_toggled"),
-                      player.getPersistentData().getBoolean("witnessed_open_domain")
-              )
-      );
+                      player.getPersistentData().getBoolean("witnessed_open_domain")));
    }
 
    private static boolean hasAdvancement(ServerPlayer player, String id) {

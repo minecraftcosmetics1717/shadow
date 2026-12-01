@@ -97,8 +97,7 @@ public final class MahitoSoulDefense {
 
         double availableCE = Math.max(
                 0.0D,
-                vars.PlayerCursePower
-        );
+                vars.PlayerCursePower);
 
         if (availableCE <= 0.0D) {
             // No CE available, so normal damage applies.
@@ -112,8 +111,7 @@ public final class MahitoSoulDefense {
         // Cannot absorb more than the incoming hit.
         double absorbedDamage = Math.min(
                 incomingDamage,
-                maximumAbsorption
-        );
+                maximumAbsorption);
 
         double ceConsumed =
                 absorbedDamage * CE_PER_HP;
@@ -124,8 +122,7 @@ public final class MahitoSoulDefense {
 
         vars.PlayerCursePower = Math.max(
                 0.0D,
-                availableCE - ceConsumed
-        );
+                availableCE - ceConsumed);
 
         vars.syncPlayerVariables(player);
 
@@ -135,8 +132,7 @@ public final class MahitoSoulDefense {
 
         float remainingDamage = (float) Math.max(
                 0.0D,
-                incomingDamage - absorbedDamage
-        );
+                incomingDamage - absorbedDamage);
 
         if (remainingDamage <= 0.0001F) {
 
@@ -156,8 +152,7 @@ public final class MahitoSoulDefense {
     // =========================================
 
     private static boolean bypassesSoulDefense(
-            LivingHurtEvent event
-    ) {
+            LivingHurtEvent event) {
 
         // No custom soul attacks bypass the defense yet.
         //

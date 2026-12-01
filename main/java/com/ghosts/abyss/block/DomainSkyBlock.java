@@ -85,5 +85,4 @@ public class DomainSkyBlock extends Block {
         // when players sprint on domain sky blocks.
         return true;
     }
-
 }

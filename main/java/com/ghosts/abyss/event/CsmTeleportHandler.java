@@ -57,16 +57,14 @@ public class CsmTeleportHandler {
                     entity.teleportTo(
                             owner.getX() + (Math.random() - 0.5D) * 2.0D,
                             owner.getY(),
-                            owner.getZ() + (Math.random() - 0.5D) * 2.0D
-                    );
+                            owner.getZ() + (Math.random() - 0.5D) * 2.0D);
                 }
                 // Teleport if farther than 32 blocks (32^2 = 1024)
                 else if (entity.distanceToSqr(owner) > 1024.0D) {
                     entity.teleportTo(
                             owner.getX() + (Math.random() - 0.5D) * 2.0D,
                             owner.getY(),
-                            owner.getZ() + (Math.random() - 0.5D) * 2.0D
-                    );
+                            owner.getZ() + (Math.random() - 0.5D) * 2.0D);
                 }
             }
         } catch (IllegalArgumentException ignored) {

@@ -20,8 +20,7 @@ public class RikaInventoryScreen
    private static final ResourceLocation RIKA_TEXTURE =
            new ResourceLocation(
                    "abyss",
-                   "textures/gui/rika_inventory.png"
-           );
+                   "textures/gui/rika_inventory.png");
 
    private static final int TEX_WIDTH = 256;
    private static final int TEX_HEIGHT = 256;
@@ -29,8 +28,7 @@ public class RikaInventoryScreen
    public RikaInventoryScreen(
            RikaInventoryMenu menu,
            Inventory playerInv,
-           Component title
-   ) {
+           Component title) {
       super(menu, playerInv, title);
 
       // Match the existing Rika inventory dimensions
@@ -50,11 +48,9 @@ public class RikaInventoryScreen
            GuiGraphics graphics,
            float partialTick,
            int mouseX,
-           int mouseY
-   ) {
+           int mouseY) {
       RenderSystem.setShaderColor(
-              1.0F, 1.0F, 1.0F, 1.0F
-      );
+              1.0F, 1.0F, 1.0F, 1.0F);
 
       int x = this.leftPos;
       int y = this.topPos;
@@ -69,8 +65,7 @@ public class RikaInventoryScreen
               this.imageWidth,
               this.imageHeight,
               TEX_WIDTH,
-              TEX_HEIGHT
-      );
+              TEX_HEIGHT);
    }
 
    @Override
@@ -78,21 +73,18 @@ public class RikaInventoryScreen
            GuiGraphics graphics,
            int mouseX,
            int mouseY,
-           float partialTick
-   ) {
+           float partialTick) {
       this.renderBackground(graphics);
 
       super.render(
               graphics,
               mouseX,
               mouseY,
-              partialTick
-      );
+              partialTick);
 
       this.renderTooltip(
               graphics,
               mouseX,
-              mouseY
-      );
+              mouseY);
    }
 }

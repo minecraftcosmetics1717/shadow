@@ -37,8 +37,7 @@ public final class InventoryRestrictionHelper {
 
     public static boolean isSlotAllowed(
             Player player,
-            int slotIndex
-    ) {
+            int slotIndex) {
         if (player == null) {
             return false;
         }
@@ -74,14 +73,12 @@ public final class InventoryRestrictionHelper {
                 return i;
             }
         }
-
         return -1;
     }
 
     public static int findAllowedStackSlot(
             Player player,
-            ItemStack incoming
-    ) {
+            ItemStack incoming) {
         if (player == null || incoming.isEmpty()) {
             return -1;
         }
@@ -102,7 +99,6 @@ public final class InventoryRestrictionHelper {
                 return i;
             }
         }
-
         return -1;
     }
 }

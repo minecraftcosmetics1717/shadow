@@ -107,12 +107,10 @@ public final class CsmSpiritEvents {
         try {
             Class<?> varsClass = Class.forName(
                     "net.mcreator.jujutsucraft.network."
-                            + "JujutsucraftModVariables"
-            );
+                            + "JujutsucraftModVariables");
 
             Field capField = varsClass.getDeclaredField(
-                    "PLAYER_VARIABLES_CAPABILITY"
-            );
+                    "PLAYER_VARIABLES_CAPABILITY");
 
             capField.setAccessible(true);
 
@@ -174,8 +172,7 @@ public final class CsmSpiritEvents {
                         String entityType = key.toString();
 
                         CsmRoster.removeDeployedSpirit(
-                                player, entityType, spiritUuid
-                        );
+                                player, entityType, spiritUuid);
 
                         CsmSync.sendRoster(player);
                     }
@@ -230,8 +227,7 @@ public final class CsmSpiritEvents {
                                     player,
                                     entityType,
                                     spiritUuid,
-                                    displayName
-                            );
+                                    displayName);
 
                             CsmSync.sendRoster(player);
 
@@ -245,8 +241,7 @@ public final class CsmSpiritEvents {
 
                             File playerFile = new File(
                                     playerdataDir,
-                                    ownerUuidStr + ".dat"
-                            );
+                                    ownerUuidStr + ".dat");
 
                             if (playerFile.exists()) {
                                 CompoundTag offlineNbt =
@@ -286,8 +281,7 @@ public final class CsmSpiritEvents {
 
                                         spiritTag.putInt(
                                                 "count",
-                                                spiritTag.getInt("count") + 1
-                                        );
+                                                spiritTag.getInt("count") + 1);
 
                                         matchesFound = true;
                                         break;
@@ -296,20 +290,16 @@ public final class CsmSpiritEvents {
 
                                 if (matchesFound) {
                                     rosterRoot.put(
-                                            "spirits", spiritsList
-                                    );
+                                            "spirits", spiritsList);
 
                                     forgeData.put(
-                                            "csm_roster", rosterRoot
-                                    );
+                                            "csm_roster", rosterRoot);
 
                                     offlineNbt.put(
-                                            "ForgeData", forgeData
-                                    );
+                                            "ForgeData", forgeData);
 
                                     NbtIo.writeCompressed(
-                                            offlineNbt, playerFile
-                                    );
+                                            offlineNbt, playerFile);
                                 }
                             }
                         }

@@ -29,8 +29,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(
         modid = Abyss.MOD_ID,
-        bus = Mod.EventBusSubscriber.Bus.FORGE
-)
+        bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FirstJoinTechniqueHandler {
 
     private static final String INITIALIZED =
@@ -48,33 +47,28 @@ public final class FirstJoinTechniqueHandler {
     private static final ResourceLocation INSECT_ADVANCEMENT =
             new ResourceLocation(
                     "jujutsucraft",
-                    "advancement_insect"
-            );
+                    "advancement_insect");
 
     private static final ResourceLocation MAKI_ADVANCEMENT =
             new ResourceLocation(
                     "jujutsucraft",
-                    "reward_weapons"
-            );
+                    "reward_weapons");
 
     private static final ResourceLocation GIFTED_ADVANCEMENT =
             new ResourceLocation(
                     "jujutsucraft",
-                    "completely_physically_gifted"
-            );
+                    "completely_physically_gifted");
 
     private static final ResourceLocation SOUL_ADVANCEMENT =
             new ResourceLocation(
                     "jujutsucraft",
-                    "observation_of_the_soul"
-            );
+                    "observation_of_the_soul");
 
     private FirstJoinTechniqueHandler() {}
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlayerLogin(
-            PlayerEvent.PlayerLoggedInEvent event
-    ) {
+            PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -82,8 +76,7 @@ public final class FirstJoinTechniqueHandler {
         CompoundTag playerData = player.getPersistentData();
 
         CompoundTag savedData = playerData.getCompound(
-                Player.PERSISTED_NBT_TAG
-        );
+                Player.PERSISTED_NBT_TAG);
 
         // Never roll again after initialization.
         if (savedData.getBoolean(INITIALIZED)) {
@@ -92,8 +85,7 @@ public final class FirstJoinTechniqueHandler {
 
         // Preserve existing players' progress.
         int playTime = player.getStats().getValue(
-                Stats.CUSTOM.get(Stats.PLAY_TIME)
-        );
+                Stats.CUSTOM.get(Stats.PLAY_TIME));
 
         if (playTime > 0) {
             savedData.putBoolean(INITIALIZED, true);
@@ -102,14 +94,12 @@ public final class FirstJoinTechniqueHandler {
         }
 
         var capability = player.getCapability(
-                JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY
-        ).orElse(null);
+                JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
 
         if (capability == null) {
             Abyss.LOGGER.warn(
                     "Could not initialize starting technique for {}",
-                    player.getGameProfile().getName()
-            );
+                    player.getGameProfile().getName());
             return;
         }
 
@@ -190,15 +180,13 @@ public final class FirstJoinTechniqueHandler {
 
         playerData.put(
                 Player.PERSISTED_NBT_TAG,
-                savedData
-        );
+                savedData);
 
         Abyss.LOGGER.info(
                 "Initialized {} with outcome {} and technique {}",
                 player.getGameProfile().getName(),
                 outcome,
-                technique
-        );
+                technique);
     }
 
     /** Optional OP-only migration. Never automatically claim Jujutsucraft V's ID 601. */
@@ -242,8 +230,7 @@ public final class FirstJoinTechniqueHandler {
 
     private static void grantAdvancement(
             ServerPlayer player,
-            ResourceLocation advancementId
-    ) {
+            ResourceLocation advancementId) {
         Advancement advancement = player.server
                 .getAdvancements()
                 .getAdvancement(advancementId);
@@ -251,8 +238,7 @@ public final class FirstJoinTechniqueHandler {
         if (advancement == null) {
             Abyss.LOGGER.warn(
                     "Missing starting advancement: {}",
-                    advancementId
-            );
+                    advancementId);
             return;
         }
 
@@ -263,8 +249,7 @@ public final class FirstJoinTechniqueHandler {
         for (String criterion : progress.getRemainingCriteria()) {
             player.getAdvancements().award(
                     advancement,
-                    criterion
-            );
+                    criterion);
         }
     }
 }

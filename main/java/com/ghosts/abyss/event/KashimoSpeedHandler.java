@@ -61,8 +61,7 @@ public class KashimoSpeedHandler {
                         KASHIMO_SPEED_UUID, 
                         "Kashimo Technique Speed Buff", 
                         1.4,
-                        AttributeModifier.Operation.MULTIPLY_BASE
-                    );
+                        AttributeModifier.Operation.MULTIPLY_BASE);
                     speedAttribute.addTransientModifier(kashimoSpeed);
                 }
             } else {

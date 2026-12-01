@@ -53,8 +53,7 @@ public final class GojoProgression {
     public static boolean hasSixEyesFlag(ServerPlayer player) {
         return player.getCapability(
                 JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY,
-                (Direction) null
-        ).map(vars -> vars.FlagSixEyes).orElse(false);
+                (Direction) null).map(vars -> vars.FlagSixEyes).orElse(false);
     }
     public static boolean isGojo(ServerPlayer player) {
         return player.getCapability(
@@ -62,8 +61,7 @@ public final class GojoProgression {
                 (Direction) null
         ).map(vars ->
                 vars.PlayerCurseTechnique == 2.0D
-                        || vars.PlayerCurseTechnique2 == 2.0D
-        ).orElse(false);
+                        || vars.PlayerCurseTechnique2 == 2.0D).orElse(false);
     }
 
     private static void grant(

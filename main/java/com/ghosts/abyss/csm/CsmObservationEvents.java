@@ -57,8 +57,7 @@ public final class CsmObservationEvents {
                         .getBoolean("CursedSpirit")
                         && entity.getPersistentData()
                         .getString("OWNER_UUID")
-                        .equals(player.getStringUUID())
-        ).forEach(entity -> {
+                        .equals(player.getStringUUID())).forEach(entity -> {
 
             double skill = entity.getPersistentData()
                     .getDouble("skill");
@@ -91,15 +90,13 @@ public final class CsmObservationEvents {
                         0,
                         updated,
                         0,
-                        existing.length
-                );
+                        existing.length);
 
                 updated[existing.length] = skillId;
 
                 entity.getPersistentData().putIntArray(
                         "CSM_PENDING_SKILLS",
-                        updated
-                );
+                        updated);
             }
         });
     }

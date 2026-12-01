@@ -24,15 +24,13 @@ public final class ControlledRedEffects {
 
     public static void tick(
             ServerPlayer owner,
-            RedEntity red
-    ) {
+            RedEntity red) {
         if (!red.isAlive() || red.level().isClientSide) {
             return;
         }
 
         if (red.getPersistentData().getInt(
-                ControlledRedManager.MODE
-        ) != ControlledRedManager.CONTROLLED) {
+                ControlledRedManager.MODE) != ControlledRedManager.CONTROLLED) {
             return;
         }
 
@@ -47,18 +45,15 @@ public final class ControlledRedEffects {
 
     private static void repelEntities(
             ServerPlayer owner,
-            RedEntity red
-    ) {
+            RedEntity red) {
         AABB area = new AABB(
                 red.position(),
-                red.position()
-        ).inflate(ATTACK_RADIUS);
+                red.position()).inflate(ATTACK_RADIUS);
 
         for (LivingEntity target :
                 owner.serverLevel().getEntitiesOfClass(
                         LivingEntity.class,
-                        area
-                )) {
+                        area)) {
 
             if (target == owner
                     || target == red
@@ -83,22 +78,18 @@ public final class ControlledRedEffects {
             Vec3 direction = new Vec3(
                     away.x,
                     0.0D,
-                    away.z
-            ).normalize();
+                    away.z).normalize();
 
             target.hurt(
                     red.damageSources().indirectMagic(
                             red,
-                            owner
-                    ),
-                    DAMAGE
-            );
+                            owner),
+                    DAMAGE);
 
             target.push(
                     direction.x * KNOCKBACK,
                     0.35D,
-                    direction.z * KNOCKBACK
-            );
+                    direction.z * KNOCKBACK);
 
             target.hurtMarked = true;
         }
@@ -120,8 +111,7 @@ public final class ControlledRedEffects {
                 red.getX(),
                 red.getY(),
                 red.getZ(),
-                red
-        );
+                red);
 
         // Jujutsucraft resets both values after each call.
         // Set them again for the wider second pass.
@@ -134,7 +124,6 @@ public final class ControlledRedEffects {
                 red.getX(),
                 red.getY(),
                 red.getZ(),
-                red
-        );
+                red);
     }
 }

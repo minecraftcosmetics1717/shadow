@@ -40,10 +40,8 @@ public class RespondTeleportPacket {
             PhoneTeleportRequests.respond(
                     recipient,
                     senderId,
-                    accept
-            );
+                    accept);
         });
-
         ctx.setPacketHandled(true);
     }
 }

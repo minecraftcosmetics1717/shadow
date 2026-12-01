@@ -15,8 +15,7 @@ public class PacketSyncAscendantAdvancements {
     private final boolean specialGrade;
 
     public PacketSyncAscendantAdvancements(
-            boolean grade1, boolean specialGrade
-    ) {
+            boolean grade1, boolean specialGrade) {
         this.grade1 = grade1;
         this.specialGrade = specialGrade;
     }
@@ -37,9 +36,7 @@ public class PacketSyncAscendantAdvancements {
         ctx.enqueueWork(() ->
                 DistExecutor.unsafeRunWhenOn(
                         Dist.CLIENT,
-                        () -> this::handleClient
-                )
-        );
+                        () -> this::handleClient));
 
         ctx.setPacketHandled(true);
     }
@@ -50,11 +47,9 @@ public class PacketSyncAscendantAdvancements {
         if (mc.player == null) return;
 
         mc.player.getPersistentData().putBoolean(
-                "abyss_has_grade_1", grade1
-        );
+                "abyss_has_grade_1", grade1);
 
         mc.player.getPersistentData().putBoolean(
-                "abyss_has_special_grade", specialGrade
-        );
+                "abyss_has_special_grade", specialGrade);
     }
 }

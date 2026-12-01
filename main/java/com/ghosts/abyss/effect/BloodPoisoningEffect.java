@@ -14,16 +14,14 @@ public class BloodPoisoningEffect extends MobEffect {
     @Override
     public boolean isDurationEffectTick(
             int duration,
-            int amplifier
-    ) {
+            int amplifier) {
         return duration % 20 == 0;
     }
 
     @Override
     public void applyEffectTick(
             LivingEntity entity,
-            int amplifier
-    ) {
+            int amplifier) {
         if (entity.level().isClientSide) {
             return;
         }
@@ -41,12 +39,6 @@ public class BloodPoisoningEffect extends MobEffect {
                                                 net.minecraft.core.registries.Registries.DAMAGE_TYPE,
                                                 new net.minecraft.resources.ResourceLocation(
                                                         "abyss",
-                                                        "blood_poisoning"
-                                                )
-                                        )
-                                )
-                ),
-                damage
-        );
+                                                        "blood_poisoning")))), damage);
     }
 }

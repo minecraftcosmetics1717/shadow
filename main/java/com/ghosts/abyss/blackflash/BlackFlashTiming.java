@@ -92,8 +92,7 @@ public final class BlackFlashTiming {
     private static boolean canAttempt(
             ServerPlayer player,
             Attempt attempt,
-            long now
-    ) {
+            long now) {
         if (!AbyssGamerules.isEnabled(
                 player, AbyssGamerules.BLACK_FLASH)) {
             return false;
@@ -332,19 +331,16 @@ public final class BlackFlashTiming {
 
         // Black Flash modifies the original damage event.
         event.setAmount(
-                event.getAmount() * BLACK_FLASH_MULTIPLIER
-        );
+                event.getAmount() * BLACK_FLASH_MULTIPLIER);
 
         JujutsucraftModEntities.ENTITY_BLACK_FLASH.get().spawn(
                 level,
                 BlockPos.containing(target.position()),
-                MobSpawnType.MOB_SUMMONED
-        );
+                MobSpawnType.MOB_SUMMONED);
 
         player.addEffect(new MobEffectInstance(
                 JujutsucraftModMobEffects.ZONE.get(),
-                6000, 0, true, true
-        ));
+                6000, 0, true, true));
 
         BlackFlashPoints.onBlackFlash(player);
         BlackFlashPoints.applyFatigueBrainBonus(player);
@@ -405,14 +401,12 @@ public final class BlackFlashTiming {
 
     private static void failAttempt(
             ServerPlayer player,
-            Attempt attempt
-    ) {
+            Attempt attempt) {
         if (!attempt.eligible) return;
 
         boolean chaining = hasActiveChain(
                 attempt,
-                player.level().getGameTime()
-        );
+                player.level().getGameTime());
 
         // First failed attempt costs 50 Focus.
         // A failed chain only breaks the chain.

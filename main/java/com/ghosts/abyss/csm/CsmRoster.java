@@ -141,8 +141,7 @@ public final class CsmRoster {
       CsmSpiritData newSpirit = new CsmSpiritData(
               entityType, displayName, false, "", 1,
               baseHp, baseAtk, witherLevel, 0, false,
-              skillNames, skillIds
-      );
+              skillNames, skillIds);
 
       spirits.add(newSpirit);
       setSpirits(player, spirits);

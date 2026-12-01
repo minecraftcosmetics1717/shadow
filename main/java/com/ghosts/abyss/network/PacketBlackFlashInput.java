@@ -17,7 +17,6 @@ public class PacketBlackFlashInput {
     public void encode(FriendlyByteBuf buf) {
     }
 
-
     public void handle(Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context ctx = supplier.get();
         ServerPlayer player = ctx.getSender();
@@ -27,8 +26,6 @@ public class PacketBlackFlashInput {
                 BlackFlashTiming.press(player);
             }
         });
-
         ctx.setPacketHandled(true);
     }
-
 }

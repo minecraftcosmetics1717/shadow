@@ -19,17 +19,14 @@ public class AscendantAdvancementSync {
 
     private static final ResourceLocation GRADE_1 =
             new ResourceLocation(
-                    "jujutsucraft", "sorcerer_grade_1"
-            );
+                    "jujutsucraft", "sorcerer_grade_1");
 
     private static final ResourceLocation SPECIAL_GRADE =
             new ResourceLocation(
-                    "jujutsucraft", "sorcerer_grade_special"
-            );
+                    "jujutsucraft", "sorcerer_grade_special");
 
     private static boolean hasAdvancement(
-            ServerPlayer player, ResourceLocation id
-    ) {
+            ServerPlayer player, ResourceLocation id) {
         Advancement advancement = player.server
                 .getAdvancements().getAdvancement(id);
 
@@ -46,9 +43,7 @@ public class AscendantAdvancementSync {
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
                 new PacketSyncAscendantAdvancements(
-                        grade1, special
-                )
-        );
+                        grade1, special));
     }
 
     @SubscribeEvent
@@ -67,8 +62,7 @@ public class AscendantAdvancementSync {
 
     @SubscribeEvent
     public static void onAdvancement(
-            AdvancementEvent.AdvancementEarnEvent event
-    ) {
+            AdvancementEvent.AdvancementEarnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sync(player);
         }

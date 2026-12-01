@@ -29,8 +29,7 @@ public final class RedBluePurple {
     public static boolean combine(
             RedEntity red,
             BlueEntity blue,
-            Vec3 position
-    ) {
+            Vec3 position) {
         if (!(red.level() instanceof ServerLevel level)
                 || !red.isAlive()
                 || !blue.isAlive()) {
@@ -68,8 +67,7 @@ public final class RedBluePurple {
                 position.y,
                 position.z,
                 caster.getYRot(),
-                caster.getXRot()
-        );
+                caster.getXRot());
 
         // Initialize Jujutsucraft's original projectile ownership.
         SetRangedAmmoProcedure.execute(caster, purple);
@@ -100,8 +98,7 @@ public final class RedBluePurple {
         }
 
         var sizeAttribute = purple.getAttribute(
-                JujutsucraftModAttributes.SIZE.get()
-        );
+                JujutsucraftModAttributes.SIZE.get());
 
         if (sizeAttribute != null) {
             sizeAttribute.setBaseValue(SIZE);

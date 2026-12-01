@@ -238,8 +238,7 @@ public class PacketActivateAbilitySlot {
                                      player.getZ(),
                                      player,
                                      6.0D,
-                                     (double) effectiveSelect
-                             );
+                                     (double) effectiveSelect);
 
                      if (unavailable) {
                         return;

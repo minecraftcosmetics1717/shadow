@@ -30,16 +30,13 @@ public final class PacketBoostDomainSky {
     }
 
     public void handle(
-            Supplier<NetworkEvent.Context> supplier
-    ) {
+            Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
 
         context.enqueueWork(() ->
                 DistExecutor.unsafeRunWhenOn(
                         Dist.CLIENT,
-                        () -> () -> DomainSkyMaskRenderer.requestBoost()
-                )
-        );
+                        () -> () -> DomainSkyMaskRenderer.requestBoost()));
 
         context.setPacketHandled(true);
     }
@@ -47,8 +44,7 @@ public final class PacketBoostDomainSky {
     // Notify players who are near the affected arena.
     public static void sendNear(
             ServerLevel level,
-            BlockPos center
-    ) {
+            BlockPos center) {
         if (level == null || center == null) return;
 
         if (!level.dimension().equals(DomainDimension.ID)) {
@@ -69,8 +65,7 @@ public final class PacketBoostDomainSky {
 
             ModNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> player),
-                    new PacketBoostDomainSky()
-            );
+                    new PacketBoostDomainSky());
         }
     }
 }

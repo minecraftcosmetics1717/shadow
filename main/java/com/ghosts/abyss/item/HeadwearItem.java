@@ -32,10 +32,8 @@ public class HeadwearItem extends Item implements Equipable {
     public InteractionResultHolder<ItemStack> use(
             Level level,
             Player player,
-            InteractionHand hand
-    ) {
+            InteractionHand hand) {
         return this.swapWithEquipmentSlot(
-                this, level, player, hand
-        );
+                this, level, player, hand);
     }
 }

@@ -217,8 +217,7 @@ public final class ControlledRedManager {
         // Do not activate the original instant attack yet.
         red.getEntityData().set(
                 RedEntity.DATA_flag_start,
-                false
-        );
+                false);
 
         red.setYRot(player.getYRot());
         red.setXRot(player.getXRot());
@@ -294,8 +293,7 @@ public final class ControlledRedManager {
 
     private static void reset(
             ServerPlayer player,
-            boolean clearSkill
-    ) {
+            boolean clearSkill) {
         CompoundTag data = player.getPersistentData();
 
         boolean wasActive = data.getBoolean(ACTIVE);
@@ -306,8 +304,7 @@ public final class ControlledRedManager {
             TechniqueCooldownManager.startCooldown(
                     player,
                     207,
-                    250
-            );
+                    250);
         }
 
         data.remove(ACTIVE);
@@ -323,11 +320,9 @@ public final class ControlledRedManager {
 
             player.removeEffect(
                     JujutsucraftModMobEffects
-                            .CURSED_TECHNIQUE.get()
-            );
+                            .CURSED_TECHNIQUE.get());
         }
     }
-
 
     private static void syncControl(ServerPlayer player, boolean value) {
         ModNetwork.CHANNEL.send(

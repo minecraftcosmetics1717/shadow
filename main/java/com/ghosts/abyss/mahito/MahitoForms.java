@@ -139,8 +139,7 @@ public final class MahitoForms {
             disableDiminution(player);
             data.putBoolean(TRUE_KEY, true);
             player.removeEffect(
-                    JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get()
-            );
+                    JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get());
             applyModifiers(player);
             equipTrueFormArmor(player);
         } else {
@@ -221,8 +220,7 @@ public final class MahitoForms {
 
         // Half-size player.
         size.setScale(
-                Math.max(0.05F, data.getFloat(ORIGINAL_SIZE) * 0.5F)
-        );
+                Math.max(0.05F, data.getFloat(ORIGINAL_SIZE) * 0.5F));
 
         // Compensate for Pehkui's BASE movement reduction.
         // This also avoids reducing jump movement.
@@ -237,8 +235,7 @@ public final class MahitoForms {
                     SMALL_SPEED_UUID,
                     "Abyss Mahito diminution speed",
                     -0.10D,
-                    AttributeModifier.Operation.MULTIPLY_TOTAL
-            ));
+                    AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
 
         data.putBoolean(SMALL_KEY, true);
@@ -398,16 +395,13 @@ public final class MahitoForms {
         if (!(event.getEntity() instanceof ServerPlayer)) return;
 
         event.getDrops().removeIf(
-                drop -> isTemporaryArmor(drop.getItem())
-        );
+                drop -> isTemporaryArmor(drop.getItem()));
     }
     private static void disableTrueForm(ServerPlayer player) {
         player.getPersistentData().putBoolean(TRUE_KEY, false);
 
         player.removeEffect(
-                JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get()
-        );
-
+                JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get());
         removeModifiers(player);
         removeTrueFormArmor(player);
     }
@@ -434,8 +428,7 @@ public final class MahitoForms {
             if (player.hasEffect(
                     JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get())) {
                 player.removeEffect(
-                        JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get()
-                );
+                        JujutsucraftModMobEffects.INSTANT_SPIRIT_BODYOF_DISTORTED_KILLING_EFFECT.get());
             }
 
             applyModifiers(player);
@@ -470,7 +463,6 @@ public final class MahitoForms {
         if (speed != null && speed.getModifier(SMALL_SPEED_UUID) != null) {
             speed.removeModifier(SMALL_SPEED_UUID);
         }
-
         removeModifiers(player);
     }
 }

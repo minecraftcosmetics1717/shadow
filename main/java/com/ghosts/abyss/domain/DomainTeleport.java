@@ -28,15 +28,13 @@ public class DomainTeleport {
     public static void sendToArena(
             LivingEntity entity,
             ServerLevel domainLevel,
-            net.minecraft.core.BlockPos arenaCenter
-    ) {
+            net.minecraft.core.BlockPos arenaCenter) {
         sendToArenaAt(
                 entity,
                 domainLevel,
                 arenaCenter.getX() + 0.5,
                 arenaCenter.getY() + 1.1,
-                arenaCenter.getZ() + 0.5
-        );
+                arenaCenter.getZ() + 0.5);
     }
 
     public static void sendToArenaAt(
@@ -44,23 +42,18 @@ public class DomainTeleport {
             ServerLevel domainLevel,
             double x,
             double y,
-            double z
-    ) {
+            double z) {
         teleport(entity, domainLevel, x, y, z);
     }
 
     public static LivingEntity sendBack(
             LivingEntity entity,
             ServerLevel returnLevel,
-            Vec3 pos
-    ) {
+            Vec3 pos) {
         LivingEntity returned = teleport(
                 entity,
                 returnLevel,
-                pos.x,
-                pos.y,
-                pos.z
-        );
+                pos.x, pos.y, pos.z);
 
 
         if (returned instanceof ServerPlayer player) {
@@ -83,22 +76,16 @@ public class DomainTeleport {
                                 .with(() -> player),
                         new com.ghosts.abyss.network.PacketSyncMinimapState(
                                 unlocked,
-                                enabled
-                        )
-                );
+                                enabled));
             });
         }
-
         return returned;
     }
 
     public static LivingEntity teleport(
             LivingEntity entity,
             ServerLevel dest,
-            double x,
-            double y,
-            double z
-    ) {
+            double x, double y, double z) {
         MobEffect jcDomain =
                 ForgeRegistries.MOB_EFFECTS.getValue(JC_DOMAIN_EFFECT_ID);
 
@@ -129,8 +116,7 @@ public class DomainTeleport {
                     dest,
                     x, y, z,
                     player.getYRot(),
-                    player.getXRot()
-            );
+                    player.getXRot());
 
 // Schedule Minecraft's movement-tracking reset
 // after the dimension transfer.
@@ -150,8 +136,7 @@ public class DomainTeleport {
                     enteringDomain,
                     wasDomainCaster,
                     remainingDomainTime,
-                    domainAmplifier
-            );
+                    domainAmplifier);
 
             return player;
         }
@@ -160,8 +145,7 @@ public class DomainTeleport {
             entity.moveTo(
                     x, y, z,
                     entity.getYRot(),
-                    entity.getXRot()
-            );
+                    entity.getXRot());
 
             restoreCasterEffects(
                     entity,
@@ -169,8 +153,7 @@ public class DomainTeleport {
                     enteringDomain,
                     wasDomainCaster,
                     remainingDomainTime,
-                    domainAmplifier
-            );
+                    domainAmplifier);
 
             return entity;
         }
@@ -197,16 +180,14 @@ public class DomainTeleport {
                     ServerLevel current,
                     ServerLevel destination,
                     float yaw,
-                    Function<Boolean, Entity> repositionEntity
-            ) {
+                    Function<Boolean, Entity> repositionEntity) {
                 Entity neu = repositionEntity.apply(false);
 
                 if (neu != null) {
                     neu.moveTo(
                             x, y, z,
                             yaw,
-                            e.getXRot()
-                    );
+                            e.getXRot());
                 }
 
                 return neu;
@@ -248,8 +229,7 @@ public class DomainTeleport {
 
             result.getPersistentData().putBoolean(
                     "abyss_domain_handled",
-                    persistCopy.getBoolean("abyss_domain_handled")
-            );
+                    persistCopy.getBoolean("abyss_domain_handled"));
 
             result.getPersistentData()
                     .putBoolean("Failed", false);
@@ -266,8 +246,7 @@ public class DomainTeleport {
                     enteringDomain,
                     wasDomainCaster,
                     remainingDomainTime,
-                    domainAmplifier
-            );
+                    domainAmplifier);
 
             result.getPersistentData()
                     .putBoolean("abyss_domain_transferring", false);
@@ -286,8 +265,7 @@ public class DomainTeleport {
             boolean enteringDomain,
             boolean wasDomainCaster,
             int remainingTime,
-            int amplifier
-    ) {
+            int amplifier) {
         // Only preserve an existing JC domain effect for an actual caster.
         // Do not give the effect to ordinary participants.
         if (!enteringDomain || !wasDomainCaster || jcDomain == null) {

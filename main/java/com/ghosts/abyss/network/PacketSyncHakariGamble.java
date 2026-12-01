@@ -24,8 +24,7 @@ public class PacketSyncHakariGamble {
             int first,
             int second,
             int third,
-            int inputs
-    ) {
+            int inputs) {
         this.visible = visible;
         this.rolling = rolling;
         this.remainingTicks = remainingTicks;
@@ -61,9 +60,7 @@ public class PacketSyncHakariGamble {
                         Dist.CLIENT,
                         () -> () ->
                                 com.ghosts.abyss.client.HakariGambleHud
-                                        .update(this)
-                )
-        );
+                                        .update(this)));
 
         ctx.get().setPacketHandled(true);
     }

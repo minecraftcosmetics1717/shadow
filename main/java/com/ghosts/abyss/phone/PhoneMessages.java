@@ -100,10 +100,8 @@ public final class PhoneMessages {
         if (target == null || target == sender) {
             sender.displayClientMessage(
                     net.minecraft.network.chat.Component.literal(
-                            "Unable to send message."
-                    ),
-                    true
-            );
+                            "Unable to send message."),
+                    true);
             return;
         }
         long now = sender.serverLevel().getGameTime();
@@ -120,8 +118,7 @@ public final class PhoneMessages {
                 body,
                 true,
                 false,
-                now
-        ));
+                now));
 
         append(target, entry(
                 sender.getUUID().toString(),
@@ -129,8 +126,7 @@ public final class PhoneMessages {
                 body,
                 false,
                 false,
-                now
-        ));
+                now));
 
 // Update the sender's conversation immediately.
         sync(sender);

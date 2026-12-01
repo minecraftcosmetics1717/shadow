@@ -42,8 +42,7 @@ public final class PhoneTeleportRequests {
             UUID senderId,
             UUID recipientId,
             String senderName,
-            long expiresAt
-    ) {}
+            long expiresAt) {}
 
     private PhoneTeleportRequests() {}
 
@@ -56,8 +55,7 @@ public final class PhoneTeleportRequests {
     }
 
     private static boolean hasPending(
-            UUID senderId, UUID recipientId, long tick
-    ) {
+            UUID senderId, UUID recipientId, long tick) {
         List<Request> requests = REQUESTS.get(recipientId);
 
         if (requests != null) {
@@ -91,8 +89,7 @@ public final class PhoneTeleportRequests {
         }
 
         List<Request> incoming = REQUESTS.computeIfAbsent(
-                recipient.getUUID(), id -> new ArrayList<>()
-        );
+                recipient.getUUID(), id -> new ArrayList<>());
 
         incoming.removeIf(r -> !active(r, tick));
 
@@ -102,8 +99,7 @@ public final class PhoneTeleportRequests {
                 sender.getUUID(),
                 recipient.getUUID(),
                 sender.getGameProfile().getName(),
-                tick + DURATION_TICKS
-        ));
+                tick + DURATION_TICKS));
 
         sync(sender);
         sync(recipient);
@@ -112,8 +108,7 @@ public final class PhoneTeleportRequests {
     public static void respond(
             ServerPlayer recipient,
             UUID senderId,
-            boolean accept
-    ) {
+            boolean accept) {
         if (!recipient.isAlive() || PhoneSignal.blocked(recipient)) {
             return;
         }
@@ -166,8 +161,7 @@ public final class PhoneTeleportRequests {
                 recipient.getY(),
                 recipient.getZ(),
                 recipient.getYRot(),
-                recipient.getXRot()
-        );
+                recipient.getXRot());
 
         sync(sender);
     }
@@ -186,8 +180,7 @@ public final class PhoneTeleportRequests {
                     incoming.add(new PhoneTeleportClient.Incoming(
                             request.senderId(),
                             request.senderName(),
-                            request.expiresAt()
-                    ));
+                            request.expiresAt()));
                 }
             }
         }
@@ -200,8 +193,7 @@ public final class PhoneTeleportRequests {
 
                     outgoing.add(new PhoneTeleportClient.Outgoing(
                             request.recipientId(),
-                            request.expiresAt()
-                    ));
+                            request.expiresAt()));
                 }
             }
         }
@@ -211,15 +203,13 @@ public final class PhoneTeleportRequests {
                 .forEach((recipientId, expiresAt) -> {
                     if (expiresAt > tick) {
                         outgoing.add(new PhoneTeleportClient.Outgoing(
-                                recipientId, expiresAt
-                        ));
+                                recipientId, expiresAt));
                     }
                 });
 
         ModNetwork.CHANNEL.send(
                 PacketDistributor.PLAYER.with(() -> player),
-                new TeleportRequestNotifyPacket(incoming, outgoing, tick)
-        );
+                new TeleportRequestNotifyPacket(incoming, outgoing, tick));
     }
 
     @SubscribeEvent
@@ -294,8 +284,7 @@ public final class PhoneTeleportRequests {
             for (Request request : received) {
                 if (active(request, tick)) {
                     HIDDEN_OUTGOING.computeIfAbsent(
-                            request.senderId(), id -> new HashMap<>()
-                    ).put(deadId, request.expiresAt());
+                            request.senderId(), id -> new HashMap<>()).put(deadId, request.expiresAt());
                 }
             }
         }
@@ -336,8 +325,7 @@ public final class PhoneTeleportRequests {
             for (Request request : received) {
                 if (active(request, tick)) {
                     HIDDEN_OUTGOING.computeIfAbsent(
-                            request.senderId(), id -> new HashMap<>()
-                    ).put(playerId, request.expiresAt());
+                            request.senderId(), id -> new HashMap<>()).put(playerId, request.expiresAt());
                 }
             }
         }

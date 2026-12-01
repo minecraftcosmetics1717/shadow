@@ -30,8 +30,7 @@ public final class GojoFlightHandler {
 
         JujutsucraftModVariables.PlayerVariables vars =
                 player.getCapability(
-                        JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY
-                ).orElse(null);
+                        JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
 
         return vars != null
                 && vars.FlagSixEyes
@@ -50,8 +49,7 @@ public final class GojoFlightHandler {
         // The client requests movement; the server owns velocity.
         player.getPersistentData().putInt(MODE, mode);
         player.getPersistentData().putLong(
-                LAST_INPUT, player.level().getGameTime()
-        );
+                LAST_INPUT, player.level().getGameTime());
 
         if (mode == OFF) {
             stop(player);
@@ -140,8 +138,7 @@ public final class GojoFlightHandler {
                         0,
                         false,
                         false,
-                        false
-                ));
+                        false));
 
                 player.getPersistentData().putBoolean(LEVITATION, true);
             }
@@ -156,8 +153,7 @@ public final class GojoFlightHandler {
             player.setDeltaMovement(
                     motion.x,
                     newY,
-                    motion.z
-            );
+                    motion.z);
 
             player.hasImpulse = true;
 

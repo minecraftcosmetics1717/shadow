@@ -48,8 +48,7 @@ public class RefinementPoints {
    public static void sync(ServerPlayer player) {
       ModNetwork.CHANNEL.send(
               PacketDistributor.PLAYER.with(() -> player),
-              new PacketSyncRefinementData(getAvailable(player), getRefinement(player))
-      );
+              new PacketSyncRefinementData(getAvailable(player), getRefinement(player)));
    }
 
    public static int getAvailable(Player player) {

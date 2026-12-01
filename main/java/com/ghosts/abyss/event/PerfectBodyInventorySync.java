@@ -34,15 +34,12 @@ public final class PerfectBodyInventorySync {
                 PacketDistributor.PLAYER.with(() -> player),
                 new PacketSyncPerfectBodyInventory(
                         player.getUUID(),
-                        perfectBody
-                )
-        );
+                        perfectBody));
     }
 
     @SubscribeEvent
     public static void onLogin(
-            PlayerEvent.PlayerLoggedInEvent event
-    ) {
+            PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sync(player);
         }
@@ -50,8 +47,7 @@ public final class PerfectBodyInventorySync {
 
     @SubscribeEvent
     public static void onDimensionChange(
-            PlayerEvent.PlayerChangedDimensionEvent event
-    ) {
+            PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sync(player);
         }
@@ -59,8 +55,7 @@ public final class PerfectBodyInventorySync {
 
     @SubscribeEvent
     public static void onRespawn(
-            PlayerEvent.PlayerRespawnEvent event
-    ) {
+            PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sync(player);
         }
@@ -68,15 +63,13 @@ public final class PerfectBodyInventorySync {
 
     @SubscribeEvent
     public static void onLogout(
-            PlayerEvent.PlayerLoggedOutEvent event
-    ) {
+            PlayerEvent.PlayerLoggedOutEvent event) {
         LAST_STATES.remove(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onPlayerTick(
-            TickEvent.PlayerTickEvent event
-    ) {
+            TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
 

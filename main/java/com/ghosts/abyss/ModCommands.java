@@ -24,8 +24,7 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber.Bus;
 
 @EventBusSubscriber(
         modid = "abyss",
-        bus = Bus.FORGE
-)
+        bus = Bus.FORGE)
 public class ModCommands {
 
    @SubscribeEvent
@@ -193,8 +192,7 @@ public class ModCommands {
 
     private static int grantOpenDomain(
             CommandSourceStack src,
-            ServerPlayer player
-    ) {
+            ServerPlayer player) {
         var data = player.getPersistentData();
 
         boolean alreadyUnlocked =
@@ -219,10 +217,8 @@ public class ModCommands {
                 () -> Component.literal(
                         "[Abyss] Unlocked Open Domain for "
                                 + player.getName().getString()
-                                + ". Use the Open Domain keybind to toggle modes."
-                ),
-                false
-        );
+                                + ". Use the Open Domain keybind to toggle modes"),
+                false);
 
         return 1;
     }

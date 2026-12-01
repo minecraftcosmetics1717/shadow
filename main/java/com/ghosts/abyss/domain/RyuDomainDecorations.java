@@ -29,8 +29,7 @@ public final class RyuDomainDecorations {
     public static void spawnInitial(
             ServerLevel level,
             DomainInstance inst,
-            DomainClashParticipants.Participant participant
-    ) {
+            DomainClashParticipants.Participant participant) {
         if (level == null || inst == null
                 || participant == null) {
             return;
@@ -39,23 +38,20 @@ public final class RyuDomainDecorations {
         for (int i = 0; i < INITIAL_SANDSTONE; i++) {
             spawnOne(
                     level, inst, participant,
-                    false
-            );
+                    false);
         }
 
         for (int i = 0; i < INITIAL_STRUCTURES; i++) {
             spawnOne(
                     level, inst, participant,
-                    true
-            );
+                    true);
         }
     }
 
     public static void tick(
             ServerLevel level,
             DomainInstance inst,
-            LivingEntity owner
-    ) {
+            LivingEntity owner) {
         if (level == null || inst == null
                 || owner == null) {
             return;
@@ -83,8 +79,7 @@ public final class RyuDomainDecorations {
         }
 
         AABB bounds = new AABB(
-                inst.arenaCenter
-        ).inflate(DomainDimension.OUTER_RADIUS + 4);
+                inst.arenaCenter).inflate(DomainDimension.OUTER_RADIUS + 4);
 
         int count = level.getEntities(
                 (Entity) null,
@@ -97,17 +92,14 @@ public final class RyuDomainDecorations {
                                 .hasUUID("abyss_decoration_owner")
                                 && owner.getUUID().equals(
                                 entity.getPersistentData()
-                                        .getUUID("abyss_decoration_owner")
-                        )
-        ).size();
+                                        .getUUID("abyss_decoration_owner"))).size();
 
         int remaining = MAX_STRUCTURES - count;
 
         for (int i = 0; i < Math.min(3, remaining); i++) {
             spawnOne(
                     level, inst, participant,
-                    true
-            );
+                    true);
         }
     }
 
@@ -115,8 +107,7 @@ public final class RyuDomainDecorations {
             ServerLevel level,
             DomainInstance inst,
             DomainClashParticipants.Participant participant,
-            boolean structure
-    ) {
+            boolean structure) {
         EntityType<?> type = structure
                 ? JujutsucraftModEntities
                 .ENTITY_DOMAIN_ISHIGORI.get()
@@ -176,8 +167,7 @@ public final class RyuDomainDecorations {
             // Minecraft's yaw convention:
             // 0 = South, 90 = West, 180 = North, 270 = East.
             yaw = (float) Math.toDegrees(
-                    Math.atan2(-dx, dz)
-            );
+                    Math.atan2(-dx, dz));
         } else {
             yaw = level.random.nextFloat() * 360.0F;
         }
@@ -206,8 +196,7 @@ public final class RyuDomainDecorations {
         // size ranges.
         if (entity instanceof LivingEntity living) {
             AttributeInstance size = living.getAttribute(
-                    JujutsucraftModAttributes.SIZE.get()
-            );
+                    JujutsucraftModAttributes.SIZE.get());
 
             if (size != null) {
                 double scale = structure
@@ -223,26 +212,22 @@ public final class RyuDomainDecorations {
 
             PlayAnimationEntity2Procedure.execute(
                     entity,
-                    "idle" + animation
-            );
+                    "idle" + animation);
 
             entity.getPersistentData().putBoolean(
                     "abyss_ryu_structure",
-                    true
-            );
+                    true);
         }
 
         // Use Abyss's normal domain decoration
         // ownership and cleanup system.
         entity.getPersistentData().putBoolean(
                 "abyss_domain_decoration",
-                true
-        );
+                true);
 
         entity.getPersistentData().putUUID(
                 "abyss_decoration_owner",
-                participant.entityId
-        );
+                participant.entityId);
 
 
 // Preserve Jujutsucraft's original ownership check.
@@ -276,18 +261,15 @@ public final class RyuDomainDecorations {
     private static void removeExpiredStructures(
             ServerLevel level,
             DomainInstance inst,
-            UUID ownerId
-    ) {
+            UUID ownerId) {
         AABB bounds = new AABB(
-                inst.arenaCenter
-        ).inflate(DomainDimension.OUTER_RADIUS + 4);
+                inst.arenaCenter).inflate(DomainDimension.OUTER_RADIUS + 4);
 
         for (Entity entity : level.getEntities(
                 (Entity) null,
                 bounds,
                 e -> e.getPersistentData()
-                        .getBoolean("abyss_ryu_structure")
-        )) {
+                        .getBoolean("abyss_ryu_structure"))) {
 
             // Only affect this caster's structures.
             if (!entity.getPersistentData()
@@ -307,5 +289,4 @@ public final class RyuDomainDecorations {
             }
         }
     }
-
 }

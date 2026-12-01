@@ -41,7 +41,6 @@ public final class CsmSync {
               CsmRoster.getSelectedUuid(player),
               0,
               CsmRoster.getSelectedRosterIdx(player),
-              deployed
-      );
+              deployed);
       ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
    }}

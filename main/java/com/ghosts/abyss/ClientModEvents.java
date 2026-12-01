@@ -13,14 +13,12 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @EventBusSubscriber(
         modid = "abyss",
         bus = Bus.MOD,
-        value = {Dist.CLIENT}
-)
+        value = {Dist.CLIENT})
 public class ClientModEvents {
 
    @SubscribeEvent
    public static void onClientSetup(FMLClientSetupEvent event) {
       event.enqueueWork(() ->
-              MenuScreens.register(RikaMenuTypes.RIKA_INVENTORY.get(), RikaInventoryScreen::new)
-      );
+              MenuScreens.register(RikaMenuTypes.RIKA_INVENTORY.get(), RikaInventoryScreen::new));
    }
 }

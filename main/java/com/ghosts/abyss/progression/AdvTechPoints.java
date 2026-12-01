@@ -43,8 +43,7 @@ public class AdvTechPoints {
 
       player.displayClientMessage(
               Component.translatable("message.abyss.advtech_point_earned", newTotal),
-              true
-      );
+              true);
 
       Abyss.LOGGER.debug("Granted {} advtech point(s) to {}. Available: {}",
               amount, player.getName().getString(), newTotal);
@@ -110,8 +109,6 @@ public class AdvTechPoints {
                       player.getPersistentData().getBoolean("witnessed_hwb"),
                       player.getPersistentData().getBoolean("perfect_body"),
                       player.getPersistentData().getBoolean("cursed_object_transform_unlocked"),
-                      player.getPersistentData().getBoolean("binding_vow_purchased")
-              )
-      );
+                      player.getPersistentData().getBoolean("binding_vow_purchased")));
    }
 }

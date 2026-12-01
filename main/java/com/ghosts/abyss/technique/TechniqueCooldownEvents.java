@@ -33,8 +33,7 @@ public final class TechniqueCooldownEvents {
 
     @SubscribeEvent
     public static void onEffectApplicable(
-            MobEffectEvent.Applicable event
-    ) {
+            MobEffectEvent.Applicable event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
@@ -55,16 +54,14 @@ public final class TechniqueCooldownEvents {
         if (isMagicCooldown
                 && TechniqueCooldownManager.captureRikaDespawnCooldown(
                 player,
-                event.getEffectInstance().getDuration()
-        )) {
+                event.getEffectInstance().getDuration())) {
 
             event.setResult(Event.Result.DENY);
             return;
         }
         // Prefer the skill actually being executed by JC.
         int skillId = (int) Math.round(
-                player.getPersistentData().getDouble("skill")
-        );
+                player.getPersistentData().getDouble("skill"));
 
         // Some JC procedures clear or change "skill" early.
         // Fall back to the currently selected technique.
@@ -99,8 +96,7 @@ public final class TechniqueCooldownEvents {
         TechniqueCooldownManager.captureJcCooldown(
                 player,
                 skillId,
-                duration
-        );
+                duration);
 
         // Keep JC's shared cooldown from replacing the
         // individual cooldown stored by Abyss.
@@ -110,8 +106,7 @@ public final class TechniqueCooldownEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(
-            TickEvent.PlayerTickEvent event
-    ) {
+            TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
         }
@@ -174,8 +169,7 @@ public final class TechniqueCooldownEvents {
 
             int ticks =
                     TechniqueCooldownManager.getRemainingTicks(
-                            player, skillId
-                    );
+                            player, skillId);
 
             // Show domain burnout for the currently selected
             // nonphysical skill without changing physical cooldowns.

@@ -47,7 +47,6 @@ public class KillBloodCommand {
                     }
 
                     return finalKillCount;
-                })
-        );
+                }));
     }
 }

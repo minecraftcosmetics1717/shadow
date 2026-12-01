@@ -24,8 +24,7 @@ public class HwbParticleTicker {
            "jujutsucraft:sukuna_fushiguro",
            "jujutsucraft:reggie_star",
            "jujutsucraft:kashimo_hajime",
-           "jujutsucrafts:kashimo_old"
-   );
+           "jujutsucrafts:kashimo_old");
 
    @SubscribeEvent
    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -95,8 +94,7 @@ public class HwbParticleTicker {
                  spawnX, spawnY, spawnZ,
                  1,
                  0.0D, 0.0D, 0.0D, // Offsets set to 0
-                 0.0D             // Speed set to 0 so they don't drift
-         );
+                 0.0D);
       }
    }
 }

@@ -25,8 +25,7 @@ public class TojiBuffsHandler {
            PLAYFUL_CLOUD_SPEED_UUID,
            "Playful Cloud Speed Boost",
            0.13D,
-           AttributeModifier.Operation.MULTIPLY_TOTAL
-   );
+           AttributeModifier.Operation.MULTIPLY_TOTAL);
 
    @SubscribeEvent
    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {

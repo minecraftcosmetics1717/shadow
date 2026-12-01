@@ -47,8 +47,7 @@ public final class FlightEffectHandler {
                     0,
                     false, // Ambient
                     false, // Particles
-                    false  // Effect icon
-            ));
+                    false));
         }
 
         boolean hasFlight = !blocked && player.hasEffect(ModEffects.FLIGHT.get());
@@ -81,12 +80,10 @@ public final class FlightEffectHandler {
     private static boolean isUroTechnique(ServerPlayer player) {
         try {
             Class<?> varsClass = Class.forName(
-                    "net.mcreator.jujutsucraft.network.JujutsucraftModVariables"
-            );
+                    "net.mcreator.jujutsucraft.network.JujutsucraftModVariables");
 
             Field capField = varsClass.getDeclaredField(
-                    "PLAYER_VARIABLES_CAPABILITY"
-            );
+                    "PLAYER_VARIABLES_CAPABILITY");
             capField.setAccessible(true);
 
             @SuppressWarnings("unchecked")
@@ -97,8 +94,7 @@ public final class FlightEffectHandler {
 
             if (vars != null) {
                 Field secondField = vars.getClass().getDeclaredField(
-                        "SecondTechnique"
-                );
+                        "SecondTechnique");
                 secondField.setAccessible(true);
 
                 boolean secondActive = (Boolean) secondField.get(vars);
@@ -106,8 +102,7 @@ public final class FlightEffectHandler {
                 Field techField = vars.getClass().getDeclaredField(
                         secondActive
                                 ? "PlayerCurseTechnique2"
-                                : "PlayerCurseTechnique"
-                );
+                                : "PlayerCurseTechnique");
                 techField.setAccessible(true);
 
                 double techniqueId = (Double) techField.get(vars);

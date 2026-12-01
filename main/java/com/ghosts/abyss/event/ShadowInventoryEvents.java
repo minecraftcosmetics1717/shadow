@@ -20,12 +20,10 @@ public class ShadowInventoryEvents {
         if (event.getObject() instanceof Player) {
             event.addCapability(
                     new ResourceLocation("abyss", "shadow_inventory"),
-                    new ShadowInventoryCapability()
-            );
+                    new ShadowInventoryCapability());
             event.addCapability(
                     new ResourceLocation("abyss", "innerself_inventory"),
-                    new InnerselfInventoryCapability()
-            );
+                    new InnerselfInventoryCapability());
         }
     }
 

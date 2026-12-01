@@ -22,8 +22,7 @@ import java.util.UUID;
 
 @Mod.EventBusSubscriber(
         modid = "abyss",
-        bus = Mod.EventBusSubscriber.Bus.FORGE
-)
+        bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RctBurnout {
 
     // JujutsuFIN's default values.
@@ -172,8 +171,7 @@ public final class RctBurnout {
 
     @SubscribeEvent
     public static void onLogin(
-            PlayerEvent.PlayerLoggedInEvent event
-    ) {
+            PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             HOLDING.remove(player.getUUID());
             RctPoints.sync(player);
@@ -182,8 +180,7 @@ public final class RctBurnout {
 
     @SubscribeEvent
     public static void onRespawn(
-            PlayerEvent.PlayerRespawnEvent event
-    ) {
+            PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             HOLDING.remove(player.getUUID());
             RctPoints.sync(player);

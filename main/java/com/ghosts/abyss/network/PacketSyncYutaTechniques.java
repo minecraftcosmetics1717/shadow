@@ -31,8 +31,7 @@ public class PacketSyncYutaTechniques {
                  t.getDouble("skill"),
                  t.getDouble("cooldown_ticks"),
                  t.getString("name"),
-                 t.getDouble("ce_cost")
-         ));
+                 t.getDouble("ce_cost")));
       }
 
       return new PacketSyncYutaTechniques(entries, YutaTechniqueRegistry.getDomainIdx(player));

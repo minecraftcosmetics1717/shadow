@@ -35,8 +35,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 @EventBusSubscriber(
         modid = "abyss",
         bus = Bus.FORGE,
-        value = {Dist.CLIENT}
-)
+        value = {Dist.CLIENT})
 class ClientForgeEvents {
    private static boolean hwbWasHeld = false;
    private static boolean hwbToggled = false;

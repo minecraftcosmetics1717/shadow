@@ -60,9 +60,7 @@ public final class RikaInteractionEvents {
                                                 ),
                                         Component.translatable(
                                                 "container.abyss.rika_inventory"
-                                        )
-                                )
-                        );
+                                        )));
                     }
                 }
             }

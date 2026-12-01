@@ -18,8 +18,7 @@ public class ModEffects {
     public static final RegistryObject<MobEffect> BLOOD_POISONING =
             MOB_EFFECTS.register(
                     "blood_poisoning",
-                    BloodPoisoningEffect::new
-            );
+                    BloodPoisoningEffect::new);
     public static void register(IEventBus eventBus) {
         MOB_EFFECTS.register(eventBus);
     }}

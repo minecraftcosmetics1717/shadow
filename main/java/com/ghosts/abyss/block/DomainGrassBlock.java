@@ -31,8 +31,7 @@ public class DomainGrassBlock extends DomainBlock {
                     BlockState state,
                     Level level,
                     BlockPos pos,
-                    ParticleEngine manager
-            ) {
+                    ParticleEngine manager) {
                 // No grass-block breaking particles.
                 return true;
             }

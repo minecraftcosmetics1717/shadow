@@ -15,33 +15,27 @@ public final class TotalityCommand {
     private TotalityCommand() {}
 
     public static void register(
-            CommandDispatcher<CommandSourceStack> dispatcher
-    ) {
+            CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
                 Commands.literal("totality")
                         .requires(source -> source.getEntity() instanceof ServerPlayer)
                         .then(Commands.literal("true")
                                 .executes(ctx -> set(
                                         ctx.getSource().getPlayerOrException(),
-                                        true
-                                )))
+                                        true)))
                         .then(Commands.literal("false")
                                 .executes(ctx -> set(
                                         ctx.getSource().getPlayerOrException(),
-                                        false
-                                )))
-        );
+                                        false))));
     }
 
     public static boolean hasTenShadows(ServerPlayer player) {
         var vars = player.getCapability(
-                JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY
-        ).orElse(null);
+                JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
 
         return vars != null && (
                 vars.PlayerCurseTechnique == 6.0D
-                        || vars.PlayerCurseTechnique2 == 6.0D
-        );
+                        || vars.PlayerCurseTechnique2 == 6.0D);
     }
 
     private static int set(ServerPlayer player, boolean enabled) {
@@ -53,10 +47,8 @@ public final class TotalityCommand {
 
         player.sendSystemMessage(Component.literal(
                 enabled
-                        ? "You can now damage your tamed shikigami"
-                        : "Shikigami are now protected"
-        ));
-
+                        ? "Totality On"
+                        : "Totality Off"));
         return 1;
     }
 }

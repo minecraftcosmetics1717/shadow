@@ -14,8 +14,7 @@ public record GrabConfig(
         double throwPower,
         int skillId,
         int cooldownTicks,
-        GrabFinisher finisher
-) {
+        GrabFinisher finisher) {
     public GrabConfig {
         if (durationTicks <= 0 || contactDamage < 0 || releaseDamage < 0
                 || throwPower < 0 || cooldownTicks < 0 || finisher == null) {

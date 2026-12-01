@@ -51,56 +51,45 @@ public final class AbyssEventDispatcher {
 
         // Player tick
         bus.addListener(
-                AbyssEventDispatcher::onPlayerTick
-        );
+                AbyssEventDispatcher::onPlayerTick);
 
         // Player lifecycle
         bus.addListener(
-                AbyssEventDispatcher::onPlayerLoggedIn
-        );
+                AbyssEventDispatcher::onPlayerLoggedIn);
 
         bus.addListener(
                 EventPriority.HIGHEST,
-                AbyssEventDispatcher::onPlayerDeath
-        );
+                AbyssEventDispatcher::onPlayerDeath);
 
         bus.addListener(
                 EventPriority.LOWEST,
-                AbyssEventDispatcher::onPlayerRespawn
-        );
+                AbyssEventDispatcher::onPlayerRespawn);
 
         bus.addListener(
-                AbyssEventDispatcher::onPlayerLoggedOut
-        );
+                AbyssEventDispatcher::onPlayerLoggedOut);
 
         // Hollow Wicker Basket
         bus.addListener(
                 EventPriority.LOWEST,
-                AbyssEventDispatcher::onPlayerHurtCancelHwb
-        );
+                AbyssEventDispatcher::onPlayerHurtCancelHwb);
 
         bus.addListener(
-                AbyssEventDispatcher::onItemUseStart
-        );
+                AbyssEventDispatcher::onItemUseStart);
 
         // Cursed Spirit Manipulation
         bus.addListener(
                 EventPriority.HIGHEST,
-                AbyssEventDispatcher::onCsmSpiritRightClickRecall
-        );
+                AbyssEventDispatcher::onCsmSpiritRightClickRecall);
 
         bus.addListener(
-                AbyssEventDispatcher::onSpiritDeath
-        );
+                AbyssEventDispatcher::onSpiritDeath);
 
         bus.addListener(
-                AbyssEventDispatcher::onSpiritUnload
-        );
+                AbyssEventDispatcher::onSpiritUnload);
 
         // Rika inventory
         bus.addListener(
-                AbyssEventDispatcher::onRikaInteract
-        );
+                AbyssEventDispatcher::onRikaInteract);
     }
 
 

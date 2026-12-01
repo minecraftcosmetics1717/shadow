@@ -23,15 +23,13 @@ public final class PacketBlueScroll {
 
     public static void encode(
             PacketBlueScroll message,
-            FriendlyByteBuf buf
-    ) {
+            FriendlyByteBuf buf) {
         buf.writeInt(message.direction);
     }
 
     public static void handle(
             PacketBlueScroll message,
-            Supplier<NetworkEvent.Context> supplier
-    ) {
+            Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
 
         context.enqueueWork(() -> {
@@ -40,11 +38,9 @@ public final class PacketBlueScroll {
             if (player != null) {
                 ControlledBlueManager.scrollDistance(
                         player,
-                        message.direction
-                );
+                        message.direction);
             }
         });
-
         context.setPacketHandled(true);
     }
 }

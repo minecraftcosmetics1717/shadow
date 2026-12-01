@@ -24,8 +24,7 @@ public class InventoryRestrictionEvents {
         if (event.getObject() instanceof Player) {
             event.addCapability(
                     new ResourceLocation("abyss", "player_body_data"),
-                    new PlayerBodyDataProvider()
-            );
+                    new PlayerBodyDataProvider());
         }
     }
 

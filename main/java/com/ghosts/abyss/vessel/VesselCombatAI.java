@@ -1,10 +1,14 @@
 package com.ghosts.abyss.vessel;
 
 import com.ghosts.abyss.entity.VesselBodyEntity;
+import net.mcreator.jujutsucraft.entity.SukunaEntity;
+import net.mcreator.jujutsucraft.entity.SukunaFushiguroEntity;
+import net.mcreator.jujutsucraft.entity.SukunaPerfectEntity;
 import net.mcreator.jujutsucraft.init.JujutsucraftModGameRules;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
+import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.GetDistanceProcedure;
-import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
+import net.mcreator.jujutsucraft.procedures.CalculateAttackProcedure;
 import net.mcreator.jujutsucraft.procedures.ResetCounterProcedure;
 import net.mcreator.jujutsucraft.procedures.RotateEntityProcedure;
 import net.minecraft.core.registries.Registries;
@@ -19,14 +23,13 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,25 +38,17 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.UUID;
 
-/** Stage 3: physical combat only. No Shrine, boss effects, or player keybind calls. */
+/** Stage 5A: physical combat, Shrine, shared-resource RCT and defense. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VesselCombatAI extends Goal {
-    private static final int WEAK_ATTACK = 4200;
-    private static final int STRONG_ATTACK = 4201;
-    private static final int WEAK_COOLDOWN = 10;
-    private static final int STRONG_COOLDOWN = 20;
     private static final double SEARCH_RANGE = 24.0D;
     private static final double MELEE_RANGE = 1.6D; // JC distance between bounding boxes
     private static final double CHASE_SPEED = 1.2D;
-    private static final int MAX_ATTACK_TICKS = 100;
+    private static final int MAX_ATTACK_TICKS = 240;
     private static final TagKey<EntityType<?>> NOT_LIVING = TagKey.create(
             Registries.ENTITY_TYPE, new ResourceLocation("forge", "not_living"));
     private static final TagKey<EntityType<?>> RANGED_AMMO = TagKey.create(
             Registries.ENTITY_TYPE, new ResourceLocation("forge", "ranged_ammo"));
-    private static final TagKey<EntityType<?>> CURSED_SPIRIT = TagKey.create(
-            Registries.ENTITY_TYPE, new ResourceLocation("minecraft", "cursedspirit"));
-    private static final TagKey<EntityType<?>> CURSE_USER = TagKey.create(
-            Registries.ENTITY_TYPE, new ResourceLocation("minecraft", "curseuser"));
 
     private final VesselBodyEntity body;
     private LivingEntity target;
@@ -61,85 +56,54 @@ public final class VesselCombatAI extends Goal {
     private int nextPath;
     private int attackTicks;
     private int lostSightTicks;
-    private int nextAttack;
+    private int nextDecision;
 
     public VesselCombatAI(VesselBodyEntity body) {
         this.body = body;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
     }
 
-    /** Snapshot player stats without copying inventory or applying JC's boss buffs. */
+    /** Native JC player-Sukuna power floor, capped at Fushiguro Sukuna's NPC strength. */
     public static void inheritCombatStats(VesselBodyEntity body, ServerPlayer player) {
-        int fingers = Math.max(1, VesselAwakening.fingerCount(player));
+        int fingers = Math.max(1, Math.min(20, VesselAwakening.fingerCount(player)));
+        double progress = (fingers - 1) / 19.0D;
 
-        // Inherit the player's existing attributes.
-        copyAttribute(body, player, Attributes.ATTACK_DAMAGE, true);
-        copyAttribute(body, player, Attributes.ARMOR, false);
-        copyAttribute(body, player, Attributes.ARMOR_TOUGHNESS, false);
-        copyAttribute(body, player, Attributes.KNOCKBACK_RESISTANCE, false);
-        copyAttribute(body, player, Attributes.ATTACK_KNOCKBACK, false);
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY)
+                .orElse(null);
+        double playerLevel = vars == null ? 1.0D : vars.PlayerLevel;
+        // PlayerPhysicalAbilityProcedure: Yuji's level bonus, followed by Sukuna's floor.
+        double yujiLevel = Math.max(playerLevel + 3.0D, playerLevel * 1.2D);
+        double fingerLevel = fingers <= 10 ? 15 + fingers / 2
+                : fingers < 20 ? 10 + fingers : 35;
+        double level = Math.max(yujiLevel, fingerLevel) - 1.0D;
+        int strengthAmp = Math.min(30, Math.max(0, (int) Math.round(level)));
 
-        // Sukuna's additional attributes.
-        var damage = body.getAttribute(Attributes.ATTACK_DAMAGE);
-        damage.setBaseValue(damage.getBaseValue() + 2.0D + fingers * 0.2D);
+        CompoundTag identity = body.getPersistentData();
+        identity.putBoolean("CurseUser", true);
+        identity.putBoolean("JujutsuSorcerer", false);
+        identity.putBoolean("CursedSpirit", false);
 
-        var armor = body.getAttribute(Attributes.ARMOR);
-        armor.setBaseValue(armor.getBaseValue() + 2.0D + fingers * 0.2D);
+        // Retain Abyss's custom health and movement scaling. Armor follows JC's
+        // Yuji formula, capped at Fushiguro's 30. His native toughness is zero.
+        body.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0D + 790.0D * progress);
+        body.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1.0D);
+        body.getAttribute(Attributes.ARMOR).setBaseValue(Math.min(30.0D, level + 4.0D));
+        body.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(0.0D);
+        body.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.05D + 0.45D * progress);
+        body.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(0.05D + 0.45D * progress);
+        body.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28D + 0.02D * progress);
+        body.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(24.0D);
 
-        var toughness = body.getAttribute(Attributes.ARMOR_TOUGHNESS);
-        toughness.setBaseValue(toughness.getBaseValue() + 1 + fingers / 10);
+        body.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
+                -1, strengthAmp, false, false));
+        body.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
+                -1, 3, false, false));
+        body.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.SUKUNA_EFFECT.get(),
+                -1, fingers - 1, false, false));
 
-        var knockback = body.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-        knockback.setBaseValue(Math.min(1.0D,
-                knockback.getBaseValue() + 0.1D + fingers * 0.01D));
-
-        var speed = body.getAttribute(Attributes.MOVEMENT_SPEED);
-        speed.setBaseValue(0.28D * (1.10D + fingers * 0.005D));
-
-        // Enhanced Strength.
-        MobEffectInstance strength = player.getEffect(MobEffects.DAMAGE_BOOST);
-        int strengthAmp = strength == null ? -1 : strength.getAmplifier();
-
-        body.addEffect(new MobEffectInstance(
-                MobEffects.DAMAGE_BOOST,
-                -1,
-                strengthAmp + 2 + fingers / 5,
-                false,
-                false
-        ));
-
-        // Enhanced Resistance, without granting damage immunity.
-        MobEffectInstance resistance = player.getEffect(MobEffects.DAMAGE_RESISTANCE);
-        int resistanceAmp = resistance == null ? -1 : resistance.getAmplifier();
-
-        body.addEffect(new MobEffectInstance(
-                MobEffects.DAMAGE_RESISTANCE,
-                -1,
-                Math.max(resistanceAmp, Math.min(3, resistanceAmp + 1)),
-                false,
-                false
-        ));
-
-        // Preserve other relevant player effects.
-        copyEffect(body, player, MobEffects.WEAKNESS);
-        copyEffect(body, player, MobEffects.MOVEMENT_SPEED);
-        copyEffect(body, player, MobEffects.MOVEMENT_SLOWDOWN);
-        copyEffect(body, player,
-                JujutsucraftModMobEffects.COOLDOWN_TIME_COMBAT.get());
-
-        double friend = player.getPersistentData().getDouble("friend_num");
-        if (friend != 0.0D) {
-            body.getPersistentData().putDouble("friend_num", friend);
-        }
-    }
-
-    private static void copyAttribute(VesselBodyEntity body, ServerPlayer player,
-                                      Attribute attribute, boolean baseOnly) {
-        AttributeInstance from = player.getAttribute(attribute);
-        AttributeInstance to = body.getAttribute(attribute);
-        if (from != null && to != null) {
-            to.setBaseValue(baseOnly ? from.getBaseValue() : from.getValue());
-        }
+        // Preserve physical cooldown, but do not inherit equipment, potion buffs,
+        // or Yuji's faction friendship number.
+        copyEffect(body, player, JujutsucraftModMobEffects.COOLDOWN_TIME_COMBAT.get());
     }
 
     private static void copyEffect(VesselBodyEntity body, ServerPlayer player, MobEffect effect) {
@@ -164,32 +128,42 @@ public final class VesselCombatAI extends Goal {
                 && owner.canHarmPlayer(other) && !owner.isAlliedTo(other);
     }
 
-    private static boolean ownedBy(Entity entity, UUID owner) {
-        if (owner.equals(entity.getUUID())) return true;
-        if (entity instanceof VesselBodyEntity vessel && vessel.vesselOwner().filter(owner::equals).isPresent()) return true;
-        return owner.toString().equals(entity.getPersistentData().getString("OWNER_UUID"));
+    private static boolean isSukuna(LivingEntity entity) {
+        return entity instanceof VesselBodyEntity
+                || entity instanceof SukunaEntity
+                || entity instanceof SukunaFushiguroEntity
+                || entity instanceof SukunaPerfectEntity
+                || entity.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get());
+    }
+
+    /** Same PvP/faction exclusions for the vessel's domain neutralization. */
+    public static boolean permitsDomainTarget(VesselBodyEntity body, LivingEntity target) {
+        ServerPlayer owner = ownerOf(body);
+        return owner != null && target != body && target != owner && !isSukuna(target)
+                && !target.isInvulnerable() && !target.isSpectator()
+                && !target.getType().is(RANGED_AMMO)
+                && (!(target instanceof Player player) || allowsPvp(owner, player));
     }
 
     private boolean validTarget(ServerPlayer owner, LivingEntity candidate, double range) {
-        if (candidate == null || candidate == body || candidate == owner || !candidate.isAlive()
-                || candidate.isRemoved() || candidate.isInvulnerable()
-                || candidate.level() != body.level() || body.distanceToSqr(candidate) > range * range
-                || candidate instanceof VesselBodyEntity || ownedBy(candidate, owner.getUUID())
-                || body.isAlliedTo(candidate) || owner.isAlliedTo(candidate)
-                || candidate.getType().is(NOT_LIVING) || candidate.getType().is(RANGED_AMMO)) return false;
+        if (candidate == null || candidate == body || candidate == owner
+                || !candidate.isAlive() || candidate.isRemoved() || candidate.isInvulnerable()
+                || candidate.level() != body.level()
+                || body.distanceToSqr(candidate) > range * range
+                || isSukuna(candidate)
+                || candidate.getType().is(RANGED_AMMO)) return false;
 
-        if (candidate instanceof Player other) {
-            if (!allowsPvp(owner, other)) return false;
-        } else {
-            CompoundTag data = candidate.getPersistentData();
-            boolean combatant = candidate instanceof Enemy || candidate == body.getLastHurtByMob()
-                    || (candidate instanceof Mob mob && mob.getTarget() == body)
-                    || data.getBoolean("CursedSpirit") || data.getBoolean("JujutsuSorcerer")
-                    || data.getBoolean("CurseUser") || candidate.getType().is(CURSED_SPIRIT)
-                    || candidate.getType().is(CURSE_USER);
-            if (!combatant) return false;
-        }
-        return LogicAttackProcedure.execute(body.level(), body, candidate);
+        // JC incorrectly includes some real vanilla hostile mobs in not_living.
+        // Still reject armor stands, decorative entities and attack entities.
+        boolean vanillaHostile = candidate instanceof Enemy
+                && EntityType.getKey(candidate.getType()).getNamespace().equals("minecraft");
+        if (candidate.getType().is(NOT_LIVING) && !vanillaHostile) return false;
+
+        if (candidate instanceof Player other) return allowsPvp(owner, other);
+
+        // All other genuine living mobs qualify, including passive animals.
+        // JC's native damage eligibility checks run during the actual attack.
+        return true;
     }
 
     @Override public boolean canUse() {
@@ -203,7 +177,8 @@ public final class VesselCombatAI extends Goal {
             target = body.level().getEntitiesOfClass(LivingEntity.class,
                             body.getBoundingBox().inflate(SEARCH_RANGE),
                             e -> validTarget(owner, e, SEARCH_RANGE) && body.getSensing().hasLineOfSight(e))
-                    .stream().min(Comparator.comparingDouble(e -> body.distanceToSqr(e))).orElse(null);
+                    .stream().min(Comparator.<LivingEntity>comparingInt(e -> e instanceof Monster ? 0 : 1)
+                            .thenComparingDouble(e -> body.distanceToSqr(e))).orElse(null);
         }
         if (target == null) {
             body.setTarget(null);
@@ -225,12 +200,18 @@ public final class VesselCombatAI extends Goal {
         attackTicks = 0;
         lostSightTicks = 0;
         nextPath = 0;
+        nextDecision = 0;
     }
 
     private void setCombatTarget() {
         if (target == null) return;
         body.setTarget(target);
-        body.getPersistentData().putString("TARGET_UUID", target.getUUID().toString());
+        if (body.getTarget() == target) {
+            CompoundTag data = body.getPersistentData();
+            data.putString("TARGET_UUID", target.getUUID().toString());
+            // JC's attack checks recognize an established target above six ticks.
+            data.putDouble("cnt_target", Math.max(7.0D, data.getDouble("cnt_target")));
+        }
     }
 
     @Override public void tick() {
@@ -251,55 +232,68 @@ public final class VesselCombatAI extends Goal {
             cancelPhysicalAttack();
             return;
         }
-        if (body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get()) || data.getDouble("skill") != 0.0D) {
+
+        boolean executing = body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
+        double skill = data.getDouble("skill");
+        if (executing || skill != 0.0D) {
             body.getNavigation().stop();
             body.setSprinting(false);
-            if (++attackTicks > MAX_ATTACK_TICKS || distance > 6.0D || lostSightTicks > 10) {
-                cancelPhysicalAttack();
-            }
+            // Native attacks include movement skills. Do not cancel them just for distance.
+            if (!executing || ++attackTicks > MAX_ATTACK_TICKS) cancelPhysicalAttack();
             return;
         }
         attackTicks = 0;
+        if (VesselDefenseAI.isBasketActive(body)
+                || body.hasEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get())) {
+            body.getNavigation().stop();
+            body.setSprinting(false);
+            return;
+        }
+
+        // Defense uses native JC procedures, but never calls the unrestricted boss AI.
+        if (VesselDefenseAI.handleCombat(body, target, distance, visible)) return;
+
+        // Native Sukuna reconsiders attacks after roughly ten ticks. CalculateAttackProcedure
+        // selects physical skills 4200-4206 and applies JC's native cooldown and execution effect.
+        // It does not run Shrine or the boss's automatic stat initialization.
+        if (visible && body.onGround() && body.tickCount >= nextDecision) {
+            nextDecision = body.tickCount + 10;
+            RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
+                    target.getZ(), body);
+            if (VesselShrineAI.tryOpenDomain(body, target, distance)) return;
+            if (VesselShrineAI.tryCast(body, target, distance)) return;
+            CalculateAttackProcedure.execute(body.level(), body);
+            int selected = (int) data.getDouble("skill");
+            if (selected >= 4200 && selected <= 4206) body.setPossessionSkill(selected);
+            if (data.getDouble("skill") != 0.0D
+                    || body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) {
+                body.getNavigation().stop();
+                body.setSprinting(false);
+                return;
+            }
+        }
+
         if (!visible || distance > MELEE_RANGE) {
             if (body.tickCount >= nextPath) {
                 body.getNavigation().moveTo(target, CHASE_SPEED);
                 nextPath = body.tickCount + 5;
             }
             body.setSprinting(visible && distance > 3.0D && !body.getNavigation().isDone());
-            return;
+        } else {
+            body.getNavigation().stop();
+            body.setSprinting(false);
+            nextPath = 0;
         }
-        body.getNavigation().stop();
-        body.setSprinting(false);
-        nextPath = 0;
-        if (body.tickCount < nextAttack || !body.onGround()
-                || body.hasEffect(JujutsucraftModMobEffects.COOLDOWN_TIME_COMBAT.get())) return;
-        beginPhysicalAttack();
-    }
-
-    private void beginPhysicalAttack() {
-        // The NPC physical dispatch is 4200/4201, not Shrine 105/106.
-        // Let the native CURSED_TECHNIQUE effect execute the actual attack every tick.
-        boolean strong = body.getRandom().nextInt(4) == 0;
-        int skill = strong ? STRONG_ATTACK : WEAK_ATTACK;
-        int cooldown = strong ? STRONG_COOLDOWN : WEAK_COOLDOWN;
-        RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
-                target.getZ(), body);
-        ResetCounterProcedure.execute(body);
-        CompoundTag data = body.getPersistentData();
-        data.putDouble("skill", skill);
-        data.putDouble("COOLDOWN_TICKS", cooldown);
-        data.putBoolean("PRESS_Z", false);
-        body.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.COOLDOWN_TIME_COMBAT.get(),
-                cooldown, 1, false, false));
-        body.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get(),
-                MAX_ATTACK_TICKS, 0, false, false));
-        nextAttack = body.tickCount + cooldown;
     }
 
     private void cancelPhysicalAttack() {
         double skill = body.getPersistentData().getDouble("skill");
-        if (skill == WEAK_ATTACK || skill == STRONG_ATTACK ||
-                (skill == 0.0D && body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get()))) {
+        if (skill == VesselShrineAI.DIVINE_FLAME
+                && body.getPersistentData().getDouble("cnt1") <= 30.0D) {
+            VesselShrineAI.discardHeldFlame(body);
+        }
+        if (VesselShrineAI.isShrineSkill((int) skill) || (skill >= 4200.0D && skill <= 4206.0D)
+                || (skill == 0.0D && body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get()))) {
             body.getPersistentData().putDouble("skill", 0.0D);
             body.getPersistentData().putBoolean("PRESS_Z", false);
             body.removeEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
@@ -330,6 +324,19 @@ public final class VesselCombatAI extends Goal {
         return null;
     }
 
+    /** Other Sukunas must not acquire the possessed body as a target either. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        LivingEntity source = event.getEntity();
+        LivingEntity target = event.getNewTarget();
+        if (target == null) return;
+        if ((source instanceof VesselBodyEntity && isSukuna(target))
+                || (target instanceof VesselBodyEntity && isSukuna(source))) {
+            event.setNewTarget(null);
+        }
+    }
+
     /** JC punches use area damage; also enforce player protection on attributable hits. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent event) {
@@ -337,10 +344,16 @@ public final class VesselCombatAI extends Goal {
         if (!(victim.level() instanceof ServerLevel level)) return;
         VesselBodyEntity vessel = sourceVessel(event.getSource().getEntity(), level);
         if (vessel == null) vessel = sourceVessel(event.getSource().getDirectEntity(), level);
-        if (vessel == null) return;
+        if (vessel == null) {
+            if (victim instanceof VesselBodyEntity) {
+                Entity attacker = event.getSource().getEntity();
+                if (attacker instanceof LivingEntity living && isSukuna(living)) event.setCanceled(true);
+            }
+            return;
+        }
         ServerPlayer owner = ownerOf(vessel);
-        if (owner == null || !VesselPossession.isActive(owner) || victim instanceof VesselBodyEntity
-                || ownedBy(victim, owner.getUUID()) || owner.isAlliedTo(victim)
+        if (owner == null || !VesselPossession.isActive(owner) || isSukuna(victim)
+                || victim == owner
                 || (victim instanceof Player other && !allowsPvp(owner, other))) {
             event.setCanceled(true);
         }

@@ -18,8 +18,7 @@ public final class UroDomainParticles {
 
     @SubscribeEvent
     public static void onLivingTick(
-            LivingEvent.LivingTickEvent event
-    ) {
+            LivingEvent.LivingTickEvent event) {
         LivingEntity entity = event.getEntity();
 
         if (!(entity.level() instanceof ServerLevel level)) {
@@ -46,8 +45,7 @@ public final class UroDomainParticles {
                 Math.max(DomainDimension.INNER_RADIUS - 2.0D, 0.0D);
 
         double yaw = Math.toRadians(
-                entity.getYRot() + 90.0D
-        );
+                entity.getYRot() + 90.0D);
 
         double startX =
                 entity.getX() + Math.cos(yaw) * radius;
@@ -63,8 +61,7 @@ public final class UroDomainParticles {
 
         double steps = Math.min(
                 Math.max(radius / 2.0D, 1.0D),
-                entity.tickCount * 0.25D
-        );
+                entity.tickCount * 0.25D);
 
         for (int i = 0; i < (int) steps; i++) {
 
@@ -87,10 +84,8 @@ public final class UroDomainParticles {
                         0.25D,
                         0.5D,
                         0.25D,
-                        0.025D
-                );
+                        0.025D);
             }
-
             startX += stepX;
             startZ += stepZ;
         }

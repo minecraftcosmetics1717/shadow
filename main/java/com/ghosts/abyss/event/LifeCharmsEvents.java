@@ -25,8 +25,7 @@ public class LifeCharmsEvents {
         if (event.getObject() instanceof Player) {
             event.addCapability(
                     new ResourceLocation("abyss", "life_charms"),
-                    new LifeCharmsCapability()
-            );
+                    new LifeCharmsCapability());
         }
     }
 

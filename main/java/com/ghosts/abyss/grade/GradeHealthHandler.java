@@ -50,8 +50,7 @@ public final class GradeHealthHandler {
                         HEALTH_UUID,
                         "Abyss JC Grade Max Health",
                         bonus,
-                        AttributeModifier.Operation.ADDITION
-                ));
+                        AttributeModifier.Operation.ADDITION));
             }
         }
 

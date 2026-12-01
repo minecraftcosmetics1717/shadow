@@ -49,8 +49,7 @@ public final class TechniqueImprintCatalog {
             new Entry(44, "imprint_contract", "Imprint of Contractual Re-Creation", null),
             new Entry(45, "imprint_explosions", "Imprint of Explosive Flesh", null),
             new Entry(46, "imprint_immobilization", "Imprint of Immobilization", null),
-            new Entry(47, "imprint_crystal", "Imprint of Crystal Curse", null)
-    );
+            new Entry(47, "imprint_crystal", "Imprint of Crystal Curse", null));
 
     public static Entry find(int id) {
         for (Entry entry : ENTRIES) {

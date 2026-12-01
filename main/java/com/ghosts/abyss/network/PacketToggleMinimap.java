@@ -29,8 +29,7 @@ public class PacketToggleMinimap {
 
             ModNetwork.CHANNEL.send(
                     PacketDistributor.PLAYER.with(() -> player),
-                    new PacketSyncMinimapState(true, now)
-            );
+                    new PacketSyncMinimapState(true, now));
 
             player.displayClientMessage(Component.literal(now ? "§aMinimap enabled." : "§7Minimap disabled."), true);
         });

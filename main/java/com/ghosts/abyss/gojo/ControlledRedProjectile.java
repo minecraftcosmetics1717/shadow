@@ -37,8 +37,7 @@ public final class ControlledRedProjectile {
         Vec3 direction = new Vec3(
                 tag.getDouble("abyss_red_dir_x"),
                 tag.getDouble("abyss_red_dir_y"),
-                tag.getDouble("abyss_red_dir_z")
-        );
+                tag.getDouble("abyss_red_dir_z"));
 
         if (direction.lengthSqr() < 0.0001D) {
             red.discard();
@@ -56,8 +55,7 @@ public final class ControlledRedProjectile {
                 end,
                 ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE,
-                red
-        ));
+                red));
 
         Vec3 reachableEnd = blockHit.getType()
                 == HitResult.Type.MISS
@@ -87,8 +85,7 @@ public final class ControlledRedProjectile {
 
             if (!hitbox.contains(start)
                     && hitbox.clip(
-                    start, reachableEnd
-            ).isEmpty()) {
+                    start, reachableEnd).isEmpty()) {
                 continue;
             }
 
@@ -99,11 +96,9 @@ public final class ControlledRedProjectile {
             if (RedBluePurple.combine(
                     red,
                     blue,
-                    collisionPoint
-            )) {
+                    collisionPoint)) {
                 return;
             }
-
         }
 
         // Damage and repel mobs Red passes through.
@@ -136,8 +131,7 @@ public final class ControlledRedProjectile {
 
             if (!hitbox.contains(start)
                     && hitbox.clip(
-                    start, reachableEnd
-            ).isEmpty()) {
+                    start, reachableEnd).isEmpty()) {
                 continue;
             }
 
@@ -149,14 +143,12 @@ public final class ControlledRedProjectile {
                         .subtract(red.position());
 
                 Vec3 push = new Vec3(
-                        away.x, 0.0D, away.z
-                );
+                        away.x, 0.0D, away.z);
 
                 if (push.lengthSqr() < 0.0001D) {
                     push = new Vec3(
                             direction.x, 0.0D,
-                            direction.z
-                    );
+                            direction.z);
                 }
 
                 if (push.lengthSqr() > 0.0001D) {
@@ -165,8 +157,7 @@ public final class ControlledRedProjectile {
                     target.push(
                             push.x * 1.6D,
                             0.35D,
-                            push.z * 1.6D
-                    );
+                            push.z * 1.6D);
 
                     target.hurtMarked = true;
                 }
@@ -178,8 +169,7 @@ public final class ControlledRedProjectile {
         red.setPos(
                 reachableEnd.x,
                 reachableEnd.y,
-                reachableEnd.z
-        );
+                reachableEnd.z);
         red.hasImpulse = true;
 
         double traveled =
@@ -202,15 +192,13 @@ public final class ControlledRedProjectile {
 
     private static void impact(
             RedEntity red,
-            Vec3 direction
-    ) {
+            Vec3 direction) {
         CompoundTag tag = red.getPersistentData();
 
         // Switch back to Jujutsucraft's attack.
         tag.putInt(
                 ControlledRedManager.MODE,
-                ControlledRedManager.FIRED
-        );
+                ControlledRedManager.FIRED);
 
         tag.putDouble("x_power", direction.x * 3.0D);
         tag.putDouble("y_power", direction.y * 3.0D);
@@ -228,7 +216,6 @@ public final class ControlledRedProjectile {
 
         red.getEntityData().set(
                 RedEntity.DATA_flag_start,
-                true
-        );
+                true);
     }
 }

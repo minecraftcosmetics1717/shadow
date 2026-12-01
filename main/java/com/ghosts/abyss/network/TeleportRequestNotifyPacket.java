@@ -22,8 +22,7 @@ public class TeleportRequestNotifyPacket {
     public TeleportRequestNotifyPacket(
             List<PhoneTeleportClient.Incoming> incoming,
             List<PhoneTeleportClient.Outgoing> outgoing,
-            long serverTick
-    ) {
+            long serverTick) {
         this.incoming = new ArrayList<>(incoming);
         this.outgoing = new ArrayList<>(outgoing);
         this.serverTick = serverTick;
@@ -39,8 +38,7 @@ public class TeleportRequestNotifyPacket {
             incoming.add(new PhoneTeleportClient.Incoming(
                     buf.readUUID(),
                     buf.readUtf(32),
-                    buf.readLong()
-            ));
+                    buf.readLong()));
         }
 
         int outgoingCount = buf.readVarInt();
@@ -49,8 +47,7 @@ public class TeleportRequestNotifyPacket {
         for (int i = 0; i < outgoingCount; i++) {
             outgoing.add(new PhoneTeleportClient.Outgoing(
                     buf.readUUID(),
-                    buf.readLong()
-            ));
+                    buf.readLong()));
         }
     }
 
@@ -83,12 +80,9 @@ public class TeleportRequestNotifyPacket {
                                 incoming,
                                 outgoing,
                                 serverTick,
-                                mc.level.getGameTime()
-                        );
+                                mc.level.getGameTime());
                     }
-                })
-        );
-
+                }));
         ctx.setPacketHandled(true);
     }
 }

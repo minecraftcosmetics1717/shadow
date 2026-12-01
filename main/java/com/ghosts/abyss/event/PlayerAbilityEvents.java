@@ -46,8 +46,7 @@ public final class PlayerAbilityEvents {
 
         if (!hasAdvancement(
                 player,
-                "jujutsucraft:sorcerer_grade_special"
-        )) {
+                "jujutsucraft:sorcerer_grade_special")) {
             return;
         }
 
@@ -60,9 +59,7 @@ public final class PlayerAbilityEvents {
                 ForgeRegistries.MOB_EFFECTS.getValue(
                         new ResourceLocation(
                                 "jujutsucraft",
-                                "double_jump_effect"
-                        )
-                );
+                                "double_jump_effect"));
 
         if (doubleJumpEffect == null) {
             return;
@@ -85,9 +82,7 @@ public final class PlayerAbilityEvents {
                             999999,
                             currentAmp + 1,
                             false,
-                            false
-                    )
-            );
+                            false));
 
         } else if (existing.getDuration() < 20) {
 
@@ -98,9 +93,7 @@ public final class PlayerAbilityEvents {
                             999999,
                             4,
                             false,
-                            false
-                    )
-            );
+                            false));
         }
     }
 
@@ -115,8 +108,7 @@ public final class PlayerAbilityEvents {
         Advancement advancement =
                 player.server.getAdvancements()
                         .getAdvancement(
-                                new ResourceLocation(advancementId)
-                        );
+                                new ResourceLocation(advancementId));
 
         return advancement != null
                 && player.getAdvancements()

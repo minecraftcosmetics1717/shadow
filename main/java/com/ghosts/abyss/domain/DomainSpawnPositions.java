@@ -60,8 +60,7 @@ public final class DomainSpawnPositions {
     public static Vec3 capturedSpawn(
             DomainInstance inst,
             Vec3 overworldCaster,
-            Vec3 capturedPosition
-    ) {
+            Vec3 capturedPosition) {
         Vec3 caster = casterSpawn(inst);
 
         double dx = capturedPosition.x - overworldCaster.x;
@@ -82,8 +81,7 @@ public final class DomainSpawnPositions {
         double spawnDistance = Mth.clamp(
                 distance * 1.1,
                 9.0,
-                20.0
-        );
+                20.0);
 
         double x = caster.x + dx / distance * spawnDistance;
         double z = caster.z + dz / distance * spawnDistance;
@@ -113,8 +111,7 @@ public final class DomainSpawnPositions {
     public static Vec3 returnPosition(
             ServerLevel returnLevel,
             DomainInstance inst,
-            LivingEntity entity
-    ) {
+            LivingEntity entity) {
         Vec3 original = inst.returnPositions.getOrDefault(
                 entity.getUUID(),
                 inst.overworldCenter
@@ -164,8 +161,7 @@ public final class DomainSpawnPositions {
             double z = bz + 0.5;
 
             returnLevel.getChunkAt(
-                    new BlockPos(bx, baseY, bz)
-            );
+                    new BlockPos(bx, baseY, bz));
 
             for (int d = 0; d <= 16; d++) {
                 int above = baseY + d;
@@ -192,8 +188,7 @@ public final class DomainSpawnPositions {
     public static Vec3 heavenlyEscapePosition(
             ServerLevel returnLevel,
             DomainInstance inst,
-            LivingEntity entity
-    ) {
+            LivingEntity entity) {
         // Match the actual block-aligned overworld sphere.
         BlockPos sphereBlock =
                 BlockPos.containing(inst.overworldCenter);
@@ -222,8 +217,7 @@ public final class DomainSpawnPositions {
 
         Vec3 original = inst.returnPositions.getOrDefault(
                 entity.getUUID(),
-                inst.overworldCenter
-        );
+                inst.overworldCenter);
 
         int baseY = Mth.floor(original.y);
 
@@ -260,8 +254,7 @@ public final class DomainSpawnPositions {
             }
 
             returnLevel.getChunkAt(
-                    BlockPos.containing(x, baseY, z)
-            );
+                    BlockPos.containing(x, baseY, z));
 
             // Search for solid ground and enough
             // empty space to fit the player.
@@ -295,8 +288,7 @@ public final class DomainSpawnPositions {
             LivingEntity entity,
             double x,
             int y,
-            double z
-    ) {
+            double z) {
         BlockPos feet = BlockPos.containing(x, y, z);
         BlockPos ground = feet.below();
 
@@ -325,8 +317,7 @@ public final class DomainSpawnPositions {
 
         AABB box = new AABB(
                 x - half, y, z - half,
-                x + half, y + entity.getBbHeight(), z + half
-        );
+                x + half, y + entity.getBbHeight(), z + half);
 
         return level.noCollision(entity, box);
     }

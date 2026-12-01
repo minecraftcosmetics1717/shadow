@@ -16,14 +16,12 @@ public final class SoulAwarenessPoints {
     public static int getAvailable(ServerPlayer player) {
         return Math.max(
                 0,
-                player.getPersistentData().getInt(KEY_AVAILABLE)
-        );
+                player.getPersistentData().getInt(KEY_AVAILABLE));
     }
 
     public static void grant(
             ServerPlayer player,
-            int amount
-    ) {
+            int amount) {
         if (amount <= 0) {
             return;
         }
@@ -34,8 +32,7 @@ public final class SoulAwarenessPoints {
 
         data.putInt(
                 KEY_AVAILABLE,
-                (int) Math.min(Integer.MAX_VALUE, total)
-        );
+                (int) Math.min(Integer.MAX_VALUE, total));
 
         SoulAwarenessEvents.sync(player);
     }
@@ -56,8 +53,7 @@ public final class SoulAwarenessPoints {
 
         player.getPersistentData().putInt(
                 KEY_AVAILABLE,
-                available - 1
-        );
+                available - 1);
 
         SoulAwareness.set(player, current + 1);
 

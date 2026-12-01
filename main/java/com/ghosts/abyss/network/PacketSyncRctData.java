@@ -22,8 +22,7 @@ public class PacketSyncRctData {
            int efficiencyTier,
            int proficiencyTier,
            boolean outputUnlocked,
-           boolean burnoutUnlocked
-   ) {
+           boolean burnoutUnlocked) {
       this.exp = exp;
       this.accumulator = accumulator;
       this.efficiencyTier = efficiencyTier;
@@ -39,8 +38,7 @@ public class PacketSyncRctData {
               buf.readInt(),
               buf.readInt(),
               buf.readBoolean(),
-              buf.readBoolean()
-      );
+              buf.readBoolean());
    }
 
    public void encode(FriendlyByteBuf buf) {
@@ -53,8 +51,7 @@ public class PacketSyncRctData {
    }
 
    public void handle(
-           Supplier<NetworkEvent.Context> contextSupplier
-   ) {
+           Supplier<NetworkEvent.Context> contextSupplier) {
       NetworkEvent.Context ctx = contextSupplier.get();
 
       ctx.enqueueWork(() -> RctPoints.setClientData(
@@ -63,9 +60,7 @@ public class PacketSyncRctData {
               efficiencyTier,
               proficiencyTier,
               outputUnlocked,
-              burnoutUnlocked
-      ));
-
+              burnoutUnlocked));
       ctx.setPacketHandled(true);
    }
 }

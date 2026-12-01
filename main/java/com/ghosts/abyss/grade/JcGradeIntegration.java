@@ -147,8 +147,7 @@ public final class JcGradeIntegration {
         // Recalculate JC's PlayerLevel and cursed-energy limit using its
         // existing advancement/respawn logic; no independent Abyss rank.
         CompletedAdvancementProcedure.execute(
-                player.serverLevel(), player.getX(), player.getY(), player.getZ(), player
-        );
+                player.serverLevel(), player.getX(), player.getY(), player.getZ(), player);
 
         data.remove(OLD_GRADE_KEY);
     }

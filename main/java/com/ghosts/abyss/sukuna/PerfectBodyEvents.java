@@ -84,8 +84,7 @@ public final class PerfectBodyEvents {
         for (Attribute attribute : List.of(
                 Attributes.MAX_HEALTH,
                 Attributes.ARMOR,
-                Attributes.ARMOR_TOUGHNESS
-        )) {
+                Attributes.ARMOR_TOUGHNESS)) {
             AttributeInstance inst = player.getAttribute(attribute);
 
             if (inst == null) continue;
@@ -170,8 +169,7 @@ public final class PerfectBodyEvents {
                 double boosted = cnt5 + 1.0D;
 
                 player.getPersistentData().putDouble(
-                        "cnt5", boosted
-                );
+                        "cnt5", boosted);
 
                 lastCnt5.put(player.getUUID(), boosted);
 

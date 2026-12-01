@@ -27,8 +27,7 @@ public final class AbyssIdleTransfiguration {
             double x,
             double y,
             double z,
-            Entity attacker
-    ) {
+            Entity attacker) {
         if (!(world instanceof ServerLevel level)) {
             return;
         }
@@ -56,13 +55,11 @@ public final class AbyssIdleTransfiguration {
                 level.getEntitiesOfClass(
                         LivingEntity.class,
                         hitbox,
-                        LivingEntity::isAlive
-                )) {
+                        LivingEntity::isAlive)) {
 
             boolean betrayal =
                     LogicBetrayalProcedure.execute(
-                            world, attacker, target
-                    );
+                            world, attacker, target);
 
             if (target == attacker && !betrayal) {
                 continue;
@@ -71,8 +68,7 @@ public final class AbyssIdleTransfiguration {
             // Keep Jujutsucraft's normal target restrictions.
             if (!betrayal &&
                     !LogicAttackProcedure.execute(
-                            world, attacker, target
-                    )) {
+                            world, attacker, target)) {
                 continue;
             }
 
@@ -93,12 +89,10 @@ public final class AbyssIdleTransfiguration {
 
     private static void applySoulDamage(
             LivingEntity attacker,
-            LivingEntity target
-    ) {
+            LivingEntity target) {
         float damage =
                 SoulAwareness.calculateDamage(
-                        attacker, target
-                );
+                        attacker, target);
 
         if (damage <= 0.0F) {
             return;
@@ -108,7 +102,6 @@ public final class AbyssIdleTransfiguration {
         // damage without armor or resistance reductions.
         target.hurt(
                 target.damageSources().genericKill(),
-                damage
-        );
+                damage);
     }
 }

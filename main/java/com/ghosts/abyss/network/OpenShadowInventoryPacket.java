@@ -31,10 +31,8 @@ public class OpenShadowInventoryPacket {
                 NetworkHooks.openScreen(player,
                         new SimpleMenuProvider(
                                 (id, inv, p) -> new ShadowInventoryMenu(id, inv, slots),
-                                Component.literal("Shadow Inventory")
-                        ),
-                        buf -> buf.writeInt(slots)
-                );
+                                Component.literal("Shadow Inventory")),
+                        buf -> buf.writeInt(slots));
                 return;
             }
 
@@ -43,9 +41,7 @@ public class OpenShadowInventoryPacket {
                 NetworkHooks.openScreen(player,
                         new SimpleMenuProvider(
                                 (id, inv, p) -> new InnerselfInventoryMenu(id, inv),
-                                Component.literal("Innerself")
-                        )
-                );
+                                Component.literal("Innerself")));
             }
         });
         ctx.get().setPacketHandled(true);

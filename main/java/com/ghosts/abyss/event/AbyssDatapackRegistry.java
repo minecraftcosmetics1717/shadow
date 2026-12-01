@@ -18,8 +18,7 @@ import java.nio.file.Path;
 
 @Mod.EventBusSubscriber(
         modid = Abyss.MOD_ID,
-        bus = Mod.EventBusSubscriber.Bus.MOD
-)
+        bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class AbyssDatapackRegistry {
 
     private AbyssDatapackRegistry() {}
@@ -43,21 +42,17 @@ public final class AbyssDatapackRegistry {
                 id -> new PathPackResources(id, packPath, true),
                 PackType.SERVER_DATA,
                 Pack.Position.TOP,
-                PackSource.BUILT_IN
-        );
+                PackSource.BUILT_IN);
 
         if (pack != null) {
             event.addRepositorySource(
-                    consumer -> consumer.accept(pack)
-            );
+                    consumer -> consumer.accept(pack));
 
             Abyss.LOGGER.info(
-                    "Registered Abyss starting items datapack"
-            );
+                    "Registered Abyss starting items datapack");
         } else {
             Abyss.LOGGER.warn(
-                    "Failed to register Abyss starting items datapack"
-            );
+                    "Failed to register Abyss starting items datapack");
         }
     }
 }

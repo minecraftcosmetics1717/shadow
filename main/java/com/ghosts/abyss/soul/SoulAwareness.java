@@ -28,8 +28,7 @@ public final class SoulAwareness {
         initialize(entity);
         entity.getPersistentData().putInt(
                 KEY,
-                Math.max(0, Math.min(MAX, value))
-        );
+                Math.max(0, Math.min(MAX, value)));
     }
 
     public static void add(LivingEntity entity, int amount) {
@@ -76,8 +75,7 @@ public final class SoulAwareness {
 
             var effect = entity.getEffect(
                     JujutsucraftModMobEffects
-                            .PHYSICAL_GIFTED_EFFECT.get()
-            );
+                            .PHYSICAL_GIFTED_EFFECT.get());
 
             if (effect != null && effect.getAmplifier() > 0) {
                 starting = 50;
@@ -94,8 +92,7 @@ public final class SoulAwareness {
 
     public static double damageMultiplier(
             LivingEntity attacker,
-            LivingEntity defender
-    ) {
+            LivingEntity defender) {
         int attackAwareness = get(attacker);
         int defenseAwareness = get(defender);
 
@@ -110,17 +107,14 @@ public final class SoulAwareness {
 
         return Math.max(
                 minimumDamage,
-                attackPower * defenseFactor
-        );
+                attackPower * defenseFactor);
     }
 
     public static float calculateDamage(
             LivingEntity attacker,
-            LivingEntity defender
-    ) {
+            LivingEntity defender) {
         return (float) (
                 defender.getMaxHealth()
-                        * damageMultiplier(attacker, defender)
-        );
+                        * damageMultiplier(attacker, defender));
     }
 }

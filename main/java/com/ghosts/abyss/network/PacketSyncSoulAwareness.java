@@ -17,8 +17,7 @@ public class PacketSyncSoulAwareness {
 
     public PacketSyncSoulAwareness(
             int awareness,
-            int availablePoints
-    ) {
+            int availablePoints) {
         this.awareness = awareness;
         this.availablePoints = availablePoints;
     }
@@ -34,17 +33,13 @@ public class PacketSyncSoulAwareness {
     }
 
     public void handle(
-            Supplier<NetworkEvent.Context> contextSupplier
-    ) {
+            Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context ctx = contextSupplier.get();
 
         ctx.enqueueWork(() ->
                 DistExecutor.unsafeRunWhenOn(
                         Dist.CLIENT,
-                        () -> this::handleClient
-                )
-        );
-
+                        () -> this::handleClient));
         ctx.setPacketHandled(true);
     }
 
@@ -58,17 +53,14 @@ public class PacketSyncSoulAwareness {
 
         player.getPersistentData().putInt(
                 "abyss_soul_awareness",
-                Math.max(0, Math.min(50, awareness))
-        );
+                Math.max(0, Math.min(50, awareness)));
 
         player.getPersistentData().putBoolean(
                 "abyss_soul_awareness_initialized",
-                true
-        );
+                true);
 
         player.getPersistentData().putInt(
                 "abyss_soul_points_available",
-                Math.max(0, availablePoints)
-        );
+                Math.max(0, availablePoints));
     }
 }
