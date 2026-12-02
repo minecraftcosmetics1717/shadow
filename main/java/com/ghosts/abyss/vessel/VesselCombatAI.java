@@ -210,6 +210,8 @@ public final class VesselCombatAI {
         ServerPlayer owner = activeOwner();
         if (owner == null || !body.isAlive()) return;
         LivingEntity target = updateTarget(owner);
+        VesselShrineAI.observeJogoMeteor(body, target);
+        VesselShrineAI.observeDomainRequest(body, owner, target);
         CompoundTag data = body.getPersistentData();
         // JC's EntityActiveProcedure already increments cnt_target.
         // Do not grant native RCT/HWB/DA tags; paid adapters handle them.
@@ -230,6 +232,29 @@ public final class VesselCombatAI {
             data.putBoolean("PRESS_Z", false);
             ResetCounterProcedure.execute(body);
         }
+        VesselShrineAI.observeIdleDomainRequest(body, owner, target);
+        // The previous effect may have ended during this tick, after the healing adapter ran.
+        // Give RCT the next pre-effect tick instead of starting another attack immediately.
+        if (VesselShrineAI.prioritizeHealing(body, owner)) {
+            body.getNavigation().stop();
+            body.setSprinting(false);
+            return;
+        }
+        // A queued domain must not compete with the normal 11-tick attack selector.
+        // For a closed arena, VesselDomainClash.tick handles the actual challenge.
+        if (VesselShrineAI.isPreparingDomain(body, owner)) {
+            if (body.hasEffect(JujutsucraftModMobEffects.STUN.get())
+                    || body.hasEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get())) return;
+            VesselDefenseAI.stopAmplification(body);
+            if (target != null && target.isAlive()) {
+                RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
+                        target.getZ(), body);
+                if (VesselShrineAI.tryOpenDomain(body, target, GetDistanceProcedure.execute(body))) {
+                    data.putDouble("cnt_x", 0.0D);
+                }
+            }
+            return;
+        }
         if (target == null || !target.isAlive() || data.getDouble("cnt_target") <= 6.0D) {
             data.putDouble("cnt_x", 0.0D);
             return;
@@ -244,6 +269,17 @@ public final class VesselCombatAI {
         RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
                 target.getZ(), body);
         if (VesselShrineAI.tryOpenDomain(body, target, distance)) return;
+        // Native Sukuna waits for Meteor before responding with Furnace. Keep our resource gates.
+        if (VesselShrineAI.hasJogoResponse(body, target)) {
+            if (VesselShrineAI.tryCast(body, target, distance)) return;
+            // Do not freeze indefinitely when Furnace is unavailable or Jogo is out of range.
+            if (target.getPersistentData().getDouble("skill") == 415.0D) return;
+            CalculateAttackProcedure.execute(body.level(), body);
+            int physical = (int) data.getDouble("skill");
+            if (physical >= 4200 && physical <= 4206) body.setPossessionSkill(physical);
+            return;
+        }
+        if (VesselKamutokeAI.tryUse(body, owner, target, distance)) return;
         if (VesselShrineAI.tryCast(body, target, distance)) return;
         CalculateAttackProcedure.execute(body.level(), body);
         int skill = (int) data.getDouble("skill");

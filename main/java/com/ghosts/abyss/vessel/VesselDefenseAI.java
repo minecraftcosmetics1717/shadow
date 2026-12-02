@@ -162,15 +162,21 @@ public final class VesselDefenseAI {
                 && !target.hasEffect(JujutsucraftModMobEffects.NEUTRALIZATION.get())
                 && body.distanceToSqr(target) <= 12.0D * 12.0D;
         boolean requested = body.tickCount < data.getInt(DA_REQUEST);
-        // Do not activate DA while Shrine/RCT/HWB is executing. If badly hurt,
-        // allow Stage 4's RCT to take priority once the current attack finishes.
-        boolean needsHealing = body.getHealth() <= body.getMaxHealth() * 0.65F;
+        // Health alone must never disable DA. RCT runs immediately after this method.
         if (body.getPersistentData().getBoolean("abyss_vessel_open_challenger")
-                || isBasketActive(body) || healing(body) || stunned(body) || needsHealing
+                || isBasketActive(body) || healing(body) || stunned(body)
                 || (!idle(body) && !physical) || (!infinity && !requested)) {
             stopAmplification(body);
             return;
         }
+        // An idle vessel with a feasible domain request must be able to leave DA.
+        if (idle(body) && VesselShrineAI.isPreparingDomain(body, owner)) {
+            stopAmplification(body);
+            return;
+        }
+        // Do not spend CE on a DA refresh when RCT is about to use that CE.
+        // Leave the effect intact until tickHealing successfully pays and starts RCT.
+        if (VesselShrineAI.willStartHealing(body, owner)) return;
         if (body.tickCount >= data.getInt(DA_PAYMENT) || !body.hasEffect(effect)) {
             // JC charges 10 CE every five ticks; Sukuna's reduction makes this 5.
             if (!VesselShrineAI.spend(owner, 5.0D)) {
@@ -182,7 +188,7 @@ public final class VesselDefenseAI {
         }
     }
 
-    private static void stopAmplification(VesselBodyEntity body) {
+    static void stopAmplification(VesselBodyEntity body) {
         body.removeEffect(JujutsucraftModMobEffects.DOMAIN_AMPLIFICATION.get());
         body.getPersistentData().remove(DA_PAYMENT);
     }
