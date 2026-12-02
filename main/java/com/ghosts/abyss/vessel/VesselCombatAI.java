@@ -24,7 +24,9 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.Goal;
+import net.mcreator.jujutsucraft.procedures.AIActiveProcedure;
+import net.mcreator.jujutsucraft.procedures.LogicAttackTargetProcedure;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -35,32 +37,34 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Comparator;
-import java.util.EnumSet;
 import java.util.UUID;
 
 /** Stage 5A: physical combat, Shrine, shared-resource RCT and defense. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
-public final class VesselCombatAI extends Goal {
-    private static final double SEARCH_RANGE = 24.0D;
-    private static final double MELEE_RANGE = 1.6D; // JC distance between bounding boxes
-    private static final double CHASE_SPEED = 1.2D;
-    private static final int MAX_ATTACK_TICKS = 240;
+public final class VesselCombatAI {
+    private static final double SEARCH_RANGE = 200.0D;
     private static final TagKey<EntityType<?>> NOT_LIVING = TagKey.create(
             Registries.ENTITY_TYPE, new ResourceLocation("forge", "not_living"));
     private static final TagKey<EntityType<?>> RANGED_AMMO = TagKey.create(
             Registries.ENTITY_TYPE, new ResourceLocation("forge", "ranged_ammo"));
 
     private final VesselBodyEntity body;
-    private LivingEntity target;
     private int nextSearch;
-    private int nextPath;
-    private int attackTicks;
-    private int lostSightTicks;
-    private int nextDecision;
+    private UUID lastTarget;
 
-    public VesselCombatAI(VesselBodyEntity body) {
-        this.body = body;
-        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+    public VesselCombatAI(VesselBodyEntity body) { this.body = body; }
+
+    public static MeleeAttackGoal pursuit(VesselBodyEntity body) {
+        return new MeleeAttackGoal(body, 1.2D, true) {
+            @Override protected double getAttackReachSqr(LivingEntity target) { return 0.0D; }
+            @Override protected void checkAndPerformAttack(LivingEntity target, double distance) {
+                // JC procedures perform the hits, not vanilla melee.
+            }
+            @Override public boolean canUse() {
+                return body.getTarget() != null && super.canUse()
+                        && LogicAttackTargetProcedure.execute(body);
+            }
+        };
     }
 
     /** Native JC player-Sukuna power floor, capped at Fushiguro Sukuna's NPC strength. */
@@ -79,25 +83,30 @@ public final class VesselCombatAI extends Goal {
         int strengthAmp = Math.min(30, Math.max(0, (int) Math.round(level)));
 
         CompoundTag identity = body.getPersistentData();
+        identity.putBoolean("jjkChara", true);
+        identity.putBoolean("UseCursedTechnique", true);
         identity.putBoolean("CurseUser", true);
         identity.putBoolean("JujutsuSorcerer", false);
         identity.putBoolean("CursedSpirit", false);
 
-        // Retain Abyss's custom health and movement scaling. Armor follows JC's
-        // Yuji formula, capped at Fushiguro's 30. His native toughness is zero.
-        body.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60.0D + 790.0D * progress);
+        // Modest possession durability: 100 HP at one finger, 160 HP at twenty.
+        // Never reduce the owner's existing max health or copy NPC boss health.
+        body.getAttribute(Attributes.MAX_HEALTH)
+                .setBaseValue(Math.max(100.0D + 60.0D * progress, player.getMaxHealth()));
         body.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1.0D);
         body.getAttribute(Attributes.ARMOR).setBaseValue(Math.min(30.0D, level + 4.0D));
         body.getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(0.0D);
         body.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.05D + 0.45D * progress);
         body.getAttribute(Attributes.ATTACK_KNOCKBACK).setBaseValue(0.05D + 0.45D * progress);
         body.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.28D + 0.02D * progress);
-        body.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(24.0D);
+        body.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(SEARCH_RANGE);
 
         body.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
                 -1, strengthAmp, false, false));
         body.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
                 -1, 3, false, false));
+        body.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE,
+                -1, 0, false, false));
         body.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.SUKUNA_EFFECT.get(),
                 -1, fingers - 1, false, false));
 
@@ -118,12 +127,12 @@ public final class VesselCombatAI extends Goal {
 
     private ServerPlayer activeOwner() {
         ServerPlayer owner = ownerOf(body);
-        return owner != null && owner.isAlive() && owner.isSpectator()
+        return owner != null && owner.isAlive() && VesselPossession.ownsBody(owner, body)
                 && owner.level() == body.level() && VesselPossession.isActive(owner) ? owner : null;
     }
 
     private static boolean allowsPvp(ServerPlayer owner, Player other) {
-        return other != owner && !other.isCreative() && !other.isSpectator()
+        return other != owner && !VesselGhostState.hidden(other) && !other.isCreative() && !other.isSpectator()
                 && owner.serverLevel().getGameRules().getBoolean(JujutsucraftModGameRules.JUJUTSUPVP)
                 && owner.canHarmPlayer(other) && !owner.isAlliedTo(other);
     }
@@ -166,150 +175,79 @@ public final class VesselCombatAI extends Goal {
         return true;
     }
 
-    @Override public boolean canUse() {
-        ServerPlayer owner = activeOwner();
-        if (owner == null || body.tickCount < nextSearch) return false;
-        nextSearch = body.tickCount + 10;
-        LivingEntity attacker = body.getLastHurtByMob();
-        if (validTarget(owner, attacker, SEARCH_RANGE) && body.getSensing().hasLineOfSight(attacker)) {
-            target = attacker;
-        } else {
-            target = body.level().getEntitiesOfClass(LivingEntity.class,
-                            body.getBoundingBox().inflate(SEARCH_RANGE),
-                            e -> validTarget(owner, e, SEARCH_RANGE) && body.getSensing().hasLineOfSight(e))
-                    .stream().min(Comparator.<LivingEntity>comparingInt(e -> e instanceof Monster ? 0 : 1)
-                            .thenComparingDouble(e -> body.distanceToSqr(e))).orElse(null);
-        }
-        if (target == null) {
-            body.setTarget(null);
+    /** Target policy stays separate from navigation and native decision ticking. */
+    private LivingEntity updateTarget(ServerPlayer owner) {
+        LivingEntity current = body.getTarget();
+        if (!validTarget(owner, current, SEARCH_RANGE)) {
+            if (current != null) body.setTarget(null);
+            current = null;
             body.getPersistentData().putString("TARGET_UUID", "");
+            if (lastTarget != null) nextSearch = 0;
+            if (body.tickCount >= nextSearch) {
+                nextSearch = body.tickCount + 10;
+                LivingEntity attacker = body.getLastHurtByMob();
+                if (validTarget(owner, attacker, SEARCH_RANGE)) current = attacker;
+                else current = body.level().getEntitiesOfClass(LivingEntity.class,
+                        body.getBoundingBox().inflate(SEARCH_RANGE),
+                        e -> validTarget(owner, e, SEARCH_RANGE)).stream()
+                        .min(Comparator.<LivingEntity>comparingInt(e -> e instanceof Monster ? 0 : 1)
+                                .thenComparingDouble(e -> body.distanceToSqr(e))).orElse(null);
+                if (current != null) body.setTarget(current);
+                current = body.getTarget();
+            }
         }
-        return target != null;
+        UUID id = current == null ? null : current.getUUID();
+        if (!java.util.Objects.equals(lastTarget, id)) {
+            body.getPersistentData().putDouble("cnt_target", 0.0D);
+            body.getPersistentData().putDouble("cnt_x", 0.0D);
+            lastTarget = id;
+        }
+        return current;
     }
 
-    @Override public boolean canContinueToUse() {
+    /** Run once per server aiStep, independent of the movement goal. */
+    public void tick() {
         ServerPlayer owner = activeOwner();
-        return owner != null && validTarget(owner, target, SEARCH_RANGE + 8.0D)
-                && lostSightTicks < 60;
-    }
-
-    @Override public boolean requiresUpdateEveryTick() { return true; }
-
-    @Override public void start() {
-        setCombatTarget();
-        attackTicks = 0;
-        lostSightTicks = 0;
-        nextPath = 0;
-        nextDecision = 0;
-    }
-
-    private void setCombatTarget() {
-        if (target == null) return;
-        body.setTarget(target);
-        if (body.getTarget() == target) {
-            CompoundTag data = body.getPersistentData();
-            data.putString("TARGET_UUID", target.getUUID().toString());
-            // JC's attack checks recognize an established target above six ticks.
-            data.putDouble("cnt_target", Math.max(7.0D, data.getDouble("cnt_target")));
-        }
-    }
-
-    @Override public void tick() {
-        if (target == null) return;
-        // Other JC target handlers can run independently; restore our validated target.
-        if (body.getTarget() != target) setCombatTarget();
-        if (body.getTarget() != target) return;
+        if (owner == null || !body.isAlive()) return;
+        LivingEntity target = updateTarget(owner);
         CompoundTag data = body.getPersistentData();
-        data.putDouble("cnt_target", Math.min(12000.0D, data.getDouble("cnt_target") + 1.0D));
-        boolean visible = body.getSensing().hasLineOfSight(target);
-        lostSightTicks = visible ? 0 : lostSightTicks + 1;
-        body.getLookControl().setLookAt(target, 30.0F, 30.0F);
-
-        double distance = GetDistanceProcedure.execute(body);
-        if (body.hasEffect(JujutsucraftModMobEffects.STUN.get())) {
-            body.getNavigation().stop();
-            body.setSprinting(false);
-            cancelPhysicalAttack();
+        // JC's EntityActiveProcedure already increments cnt_target.
+        // Do not grant native RCT/HWB/DA tags; paid adapters handle them.
+        if (!VesselDefenseAI.isBasketActive(body)
+                && !body.hasEffect(JujutsucraftModMobEffects.STUN.get())) {
+            AIActiveProcedure.execute(body.level(), body.getX(), body.getY(), body.getZ(), body);
+            VesselDefenseAI.observeNativeGuard(body, target);
+        }
+        if (body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) {
+            if (target != null && data.getDouble("cnt_target") > 6.0D)
+                data.putDouble("cnt_x", data.getDouble("cnt_x") + 1.0D);
             return;
         }
-
-        boolean executing = body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
-        double skill = data.getDouble("skill");
-        if (executing || skill != 0.0D) {
-            body.getNavigation().stop();
-            body.setSprinting(false);
-            // Native attacks include movement skills. Do not cancel them just for distance.
-            if (!executing || ++attackTicks > MAX_ATTACK_TICKS) cancelPhysicalAttack();
-            return;
-        }
-        attackTicks = 0;
-        if (VesselDefenseAI.isBasketActive(body)
-                || body.hasEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get())) {
-            body.getNavigation().stop();
-            body.setSprinting(false);
-            return;
-        }
-
-        // Defense uses native JC procedures, but never calls the unrestricted boss AI.
-        if (VesselDefenseAI.handleCombat(body, target, distance, visible)) return;
-
-        // Native Sukuna reconsiders attacks after roughly ten ticks. CalculateAttackProcedure
-        // selects physical skills 4200-4206 and applies JC's native cooldown and execution effect.
-        // It does not run Shrine or the boss's automatic stat initialization.
-        if (visible && body.onGround() && body.tickCount >= nextDecision) {
-            nextDecision = body.tickCount + 10;
-            RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
-                    target.getZ(), body);
-            if (VesselShrineAI.tryOpenDomain(body, target, distance)) return;
-            if (VesselShrineAI.tryCast(body, target, distance)) return;
-            CalculateAttackProcedure.execute(body.level(), body);
-            int selected = (int) data.getDouble("skill");
-            if (selected >= 4200 && selected <= 4206) body.setPossessionSkill(selected);
-            if (data.getDouble("skill") != 0.0D
-                    || body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) {
-                body.getNavigation().stop();
-                body.setSprinting(false);
-                return;
-            }
-        }
-
-        if (!visible || distance > MELEE_RANGE) {
-            if (body.tickCount >= nextPath) {
-                body.getNavigation().moveTo(target, CHASE_SPEED);
-                nextPath = body.tickCount + 5;
-            }
-            body.setSprinting(visible && distance > 3.0D && !body.getNavigation().isDone());
-        } else {
-            body.getNavigation().stop();
-            body.setSprinting(false);
-            nextPath = 0;
-        }
-    }
-
-    private void cancelPhysicalAttack() {
-        double skill = body.getPersistentData().getDouble("skill");
-        if (skill == VesselShrineAI.DIVINE_FLAME
-                && body.getPersistentData().getDouble("cnt1") <= 30.0D) {
-            VesselShrineAI.discardHeldFlame(body);
-        }
-        if (VesselShrineAI.isShrineSkill((int) skill) || (skill >= 4200.0D && skill <= 4206.0D)
-                || (skill == 0.0D && body.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get()))) {
-            body.getPersistentData().putDouble("skill", 0.0D);
-            body.getPersistentData().putBoolean("PRESS_Z", false);
-            body.removeEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
+        if (data.getDouble("skill") != 0.0D) {
+            if ((int)data.getDouble("skill") == VesselShrineAI.DIVINE_FLAME)
+                VesselShrineAI.discardHeldFlame(body);
+            data.putDouble("skill", 0.0D);
+            data.putBoolean("PRESS_Z", false);
             ResetCounterProcedure.execute(body);
         }
-        attackTicks = 0;
-    }
-
-    @Override public void stop() {
-        cancelPhysicalAttack();
-        body.getNavigation().stop();
-        body.setSprinting(false);
-        body.setTarget(null);
-        body.getPersistentData().putString("TARGET_UUID", "");
-        body.getPersistentData().putDouble("cnt_target", 0.0D);
-        target = null;
+        if (target == null || !target.isAlive() || data.getDouble("cnt_target") <= 6.0D) {
+            data.putDouble("cnt_x", 0.0D);
+            return;
+        }
+        data.putDouble("cnt_x", data.getDouble("cnt_x") + 1.0D);
+        if (data.getDouble("cnt_x") <= 10.0D
+                || body.hasEffect(JujutsucraftModMobEffects.STUN.get())
+                || VesselDefenseAI.isBasketActive(body)
+                || body.hasEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get())) return;
+        data.putDouble("cnt_x", 0.0D);
+        double distance = GetDistanceProcedure.execute(body);
+        RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
+                target.getZ(), body);
+        if (VesselShrineAI.tryOpenDomain(body, target, distance)) return;
+        if (VesselShrineAI.tryCast(body, target, distance)) return;
+        CalculateAttackProcedure.execute(body.level(), body);
+        int skill = (int) data.getDouble("skill");
+        if (skill >= 4200 && skill <= 4206) body.setPossessionSkill(skill);
     }
 
     /** Resolve JC attack entities back to their vessel when possible. */
@@ -331,10 +269,11 @@ public final class VesselCombatAI extends Goal {
         LivingEntity source = event.getEntity();
         LivingEntity target = event.getNewTarget();
         if (target == null) return;
-        if ((source instanceof VesselBodyEntity && isSukuna(target))
-                || (target instanceof VesselBodyEntity && isSukuna(source))) {
+        if (source instanceof VesselBodyEntity body && !permitsDomainTarget(body, target)) {
             event.setNewTarget(null);
+            return;
         }
+        if (target instanceof VesselBodyEntity && isSukuna(source)) event.setNewTarget(null);
     }
 
     /** JC punches use area damage; also enforce player protection on attributable hits. */

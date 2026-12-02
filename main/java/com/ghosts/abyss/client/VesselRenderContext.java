@@ -1,5 +1,7 @@
 package com.ghosts.abyss.client;
 
+import com.ghosts.abyss.vessel.VesselGhostState;
+
 import com.ghosts.abyss.entity.VesselBodyEntity;
 import com.ghosts.abyss.vessel.VesselShrineAI;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
@@ -24,11 +26,13 @@ public final class VesselRenderContext {
         Entity camera = mc.getCameraEntity();
         if (camera instanceof VesselBodyEntity body
                 && body.vesselOwner().filter(mc.player.getUUID()::equals).isPresent()
-                && mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return body;
+                ) return body;
         return null;
     }
 
-    public static boolean isViewing() { return viewedBody() != null; }
+    public static boolean isViewing() {
+        return VesselGhostState.hidden(Minecraft.getInstance().player) || viewedBody() != null;
+    }
     public static VesselBodyEntity hudBody() { return hudBody; }
     public static VesselBodyEntity handBody() { return handBody; }
     public static boolean rendering() { return hudBody != null || handBody != null; }

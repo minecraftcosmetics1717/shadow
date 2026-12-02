@@ -187,81 +187,15 @@ public final class VesselDefenseAI {
         body.getPersistentData().remove(DA_PAYMENT);
     }
 
-    /** Adapt AIActive2's threat checks and call its native defensive actions. */
-    public static boolean handleCombat(VesselBodyEntity body, LivingEntity target,
-                                       double distance, boolean visible) {
-        if (!idle(body) || healing(body) || stunned(body)) return false;
-        if (isBasketActive(body)) return holdPosition(body);
+    /** Translate the native guard signal into the existing paid DA adapter. */
+    public static void observeNativeGuard(VesselBodyEntity body, LivingEntity target) {
+        if (target == null || !target.isAlive() || isBasketActive(body) || healing(body)) return;
         CompoundTag data = body.getPersistentData();
-        int now = body.tickCount;
-        if (now < data.getInt(DODGE_UNTIL)) return holdPosition(body);
-        if (body.hasEffect(JujutsucraftModMobEffects.GUARD.get())) return holdPosition(body);
-        if (!visible) return false;
-
-        if (now % 5 == 0) {
-            boolean attack = target.getPersistentData().getDouble("skill") != 0.0D
-                    && (target.getPersistentData().getDouble("Damage") > 0.0D
-                        || target.getPersistentData().getBoolean("PRESS_Z"));
-            boolean rangedThreat = false;
-            // Native Sukuna scans an 18-block half-width for enemy projectiles.
-            for (Entity other : body.level().getEntities(body, body.getBoundingBox().inflate(18.0D))) {
-                if (other instanceof Projectile) {
-                    if (DetectEnemyProjectileProcedure.execute(body, other)) {
-                        rangedThreat = true;
-                        break;
-                    }
-                } else if (other.getPersistentData().getDouble("Damage") > 0.0D
-                        && (other.getPersistentData().getDouble("skill") != 0.0D
-                            || other.getType().is(net.minecraft.tags.TagKey.create(
-                                net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                                new net.minecraft.resources.ResourceLocation("forge", "ranged_ammo"))))
-                        && LogicAttackProcedure.execute(body.level(), body, other)) {
-                    rangedThreat = true;
-                    break;
-                }
-            }
-            boolean threat = rangedThreat || (attack && distance <= 8.0D);
-            if (threat) {
-                if (rangedThreat || (attack && target.getPersistentData().getDouble("skill") % 100.0D > 2.0D)) {
-                    data.putInt(DA_REQUEST, now + 20);
-                }
-                if (body.onGround() && now >= data.getInt(NEXT_DODGE)
-                        && (rangedThreat || body.getRandom().nextFloat() < 0.25F)) {
-                    RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
-                            target.getZ(), body);
-                    body.getNavigation().stop();
-                    data.putBoolean("PRESS_S", true);
-                    try { WhenBackStepProcedure.execute(body.level(), body); }
-                    finally { data.putBoolean("PRESS_S", false); }
-                    data.putInt(NEXT_DODGE, now + 20);
-                    data.putInt(DODGE_UNTIL, now + 8);
-                    return holdPosition(body);
-                }
-                if (now >= data.getInt(NEXT_GUARD)
-                        && !body.hasEffect(JujutsucraftModMobEffects.COOLDOWN_TIME_GUARD.get())) {
-                    StartGuardProcedure.execute(body.level(), body);
-                    data.putInt(NEXT_GUARD, now + 20);
-                    if (body.hasEffect(JujutsucraftModMobEffects.GUARD.get())) return holdPosition(body);
-                }
-            }
+        if (data.getDouble("cnt_guard") == 20.0D
+                && target.getPersistentData().getDouble("skill") % 100.0D > 2.0D
+                && !target.getPersistentData().getBoolean("attack")
+                && target.hasEffect(JujutsucraftModMobEffects.ATTACKING.get())) {
+            data.putInt(DA_REQUEST, body.tickCount + 20);
         }
-
-        if (!body.onGround() && distance > 8.0D && now >= data.getInt(NEXT_JUMP)
-                && body.hasEffect(JujutsucraftModMobEffects.DOUBLE_JUMP_EFFECT.get())
-                && body.getRandom().nextFloat() < 0.2F) {
-            RotateEntityProcedure.execute(target.getX(), target.getY() + target.getBbHeight() * 0.5D,
-                    target.getZ(), body);
-            try { KeySpaceOnKeyPressedProcedure.execute(body.level(), body.getX(), body.getY(), body.getZ(), body); }
-            finally { data.putBoolean("PRESS_SPACE", false); }
-            data.putInt(NEXT_JUMP, now + 10);
-            return holdPosition(body);
-        }
-        return false;
-    }
-
-    private static boolean holdPosition(VesselBodyEntity body) {
-        body.getNavigation().stop();
-        body.setSprinting(false);
-        return true;
     }
 }

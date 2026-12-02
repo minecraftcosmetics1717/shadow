@@ -150,7 +150,16 @@
     "JjskVesselBlackFlashMixin",
     "VesselCameraLockMixin",
     "VesselPossessionDisplayMixin",
-    "VesselManualSkillInputMixin"
+    "VesselManualSkillInputMixin",
+    "VesselGhostPlayerMixin",
+    "VesselGhostEntityMixin",
+    "VesselGhostLivingMixin",
+    "VesselGhostPickupMixin",
+    "VesselGhostPacketsMixin",
+    "VesselGhostJcAttackMixin",
+    "VesselGhostDomainMixin$Lifecycle",
+    "VesselGhostDomainMixin$Arena",
+    "VesselGhostDomainMixin$Neutralization"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -170,7 +179,8 @@
     "client.VesselViewEntityMixin",
     "client.VesselTechniqueHudMixin",
     "client.VesselItemInHandMixin",
-    "client.VesselGameplayKeyMixin"
+    "client.VesselGameplayKeyMixin",
+    "client.VesselGhostRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

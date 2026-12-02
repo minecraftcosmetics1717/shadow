@@ -80,11 +80,15 @@ public final class TechniqueCooldownManager {
 
             // ===== Uro Takako =====
             3809, 3810,
+
             // ===== Mahito =====
             1503, 1504, 1505, 1506, 1507, 1508, 1509, 1510, 1511, 1515, 1516,
 
             // ===== Cursed Speech =====
             304, 305, 306, 307, 308, 309,
+
+            // ===== Yuji Itadori / Sukuna Possession =====
+            2119,
 
             // ===== Kaori Itadori =====
             4105, 4110,
@@ -365,7 +369,7 @@ public final class TechniqueCooldownManager {
         boolean changedSkills = false;
 
         for (int skillId : MANAGED_SKILLS) {
-            if (usesCombatCooldown(skillId)) {
+            if (usesCombatCooldown(skillId) || skillId == 2119) {
                 continue;
             }
 
@@ -409,7 +413,25 @@ public final class TechniqueCooldownManager {
                     .putLong(POST_DOMAIN_COOLDOWN_KEY, endTick);
         }
     }
+    public static void copyPossessionCooldown(
+            Player original,
+            Player replacement) {
 
+        CompoundTag oldCooldowns = original.getPersistentData()
+                .getCompound(COOLDOWNS_KEY);
+
+        CompoundTag newCooldowns = replacement.getPersistentData()
+                .getCompound(COOLDOWNS_KEY);
+
+        long endTick = oldCooldowns.getLong("2119");
+
+        if (endTick > newCooldowns.getLong("2119")) {
+            newCooldowns.putLong("2119", endTick);
+
+            replacement.getPersistentData()
+                    .put(COOLDOWNS_KEY, newCooldowns);
+        }
+    }
     public static void startCooldown(
             ServerPlayer player,
             int skillId,

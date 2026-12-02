@@ -1,4 +1,3 @@
-
 package com.ghosts.abyss.quest;
 
 import net.minecraft.world.entity.MobSpawnType;

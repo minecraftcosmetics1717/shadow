@@ -36,7 +36,7 @@ public final class MahitoDialogue {
 
     private static final String[] INTRO = {
             "You know, most humans would usually avoid places that smell *this* bad.",
-            "Hold on. Your refinement of cursed energy is above average. Say, are you a sorcerer?",
+            "Hold on. Your cursed energy refinement is.. Say, are you a sorcerer?",
             "Guess it doesn't really matter.",
             "Would you mind aiding me with a little project of mine?",
             "Have you ever wondered about the possibility of removing one's own cursed technique in place for a new technique?",

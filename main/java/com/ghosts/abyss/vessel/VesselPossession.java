@@ -10,6 +10,7 @@ import com.ghosts.abyss.domain.OpenDomainLifecycle;
 import com.ghosts.abyss.entity.VesselBodyEntity;
 import com.ghosts.abyss.quest.QuestDimension;
 import com.ghosts.abyss.grab.GrabManager;
+import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.KeyResetTechniqueOnKeyPressedProcedure;
@@ -33,14 +34,13 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Stage 2A: a short test possession with a damageable, non-combat proxy and spectator camera. */
+/** Possession session with a damageable AI vessel and synchronized hidden controller. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class VesselPossession {
-    // Short duration for testing the handoff. Final possession will use the real Sukuna effect timer.
+    // Fixed five-minute possession and ten-minute recovery cooldown.
     public static final int TEST_DURATION_TICKS = 20 * 60 * 5;
     public static final int POSSESSION_COOLDOWN_TICKS = 20 * 60 * 10;
-    private static final String COOLDOWN_END =
-            "abyss_possession_cooldown_end";
+    private static final String COOLDOWN_END = "abyss_possession_cooldown_end";
     private static final int CHARGE_TICKS = AbyssDomainCast.LONG_PRESS_MAX;
     private static final String RECOVERY = "abyss_possession_recovery";
     private static final Map<UUID, Session> ACTIVE = new HashMap<>();
@@ -144,19 +144,26 @@ public final class VesselPossession {
         }
         return root.getCompound(Player.PERSISTED_NBT_TAG);
     }
-    public static long getRemainingCooldown(ServerPlayer player) {
-        long now = player.server.overworld().getGameTime();
 
-        return Math.max(0L,
-                saved(player).getLong(COOLDOWN_END) - now);
+    public static long getRemainingCooldown(ServerPlayer player) {
+        long persisted = Math.max(0L, saved(player).getLong(COOLDOWN_END)
+                - player.server.overworld().getGameTime());
+        return Math.max(persisted, TechniqueCooldownManager.getRemainingTicks(player, 2119));
     }
 
     private static void startPossessionCooldown(ServerPlayer player) {
-        saved(player).putLong(
-                COOLDOWN_END,
-                player.server.overworld().getGameTime()
-                        + POSSESSION_COOLDOWN_TICKS);
+        saved(player).putLong(COOLDOWN_END,
+                player.server.overworld().getGameTime() + POSSESSION_COOLDOWN_TICKS);
+        TechniqueCooldownManager.startCooldown(player, 2119, POSSESSION_COOLDOWN_TICKS);
     }
+
+    private static void restorePossessionCooldown(ServerPlayer player) {
+        long ticks = Math.max(0L, saved(player).getLong(COOLDOWN_END)
+                - player.server.overworld().getGameTime());
+        if (ticks > 0L) TechniqueCooldownManager.startCooldown(player, 2119,
+                (int)Math.min(Integer.MAX_VALUE, ticks));
+    }
+
     public static boolean isActive(ServerPlayer player) { return ACTIVE.containsKey(player.getUUID()); }
 
     public static boolean ownsBody(ServerPlayer player, VesselBodyEntity body) {
@@ -208,7 +215,7 @@ public final class VesselPossession {
         return null;
     }
 
-    /** Keep the spectator in the body's dimension before attaching its camera. */
+    /** Keep the hidden controller in the body's dimension before attaching its camera. */
     private static void followBody(ServerPlayer player, Session session, VesselBodyEntity body) {
         if (!(body.level() instanceof ServerLevel dest)) return;
         if (player.level() != dest) {
@@ -221,7 +228,16 @@ public final class VesselPossession {
             }
             session.cameraRetry = 20;
         }
-        if (player.level() == dest && player.getCamera() != body) player.setCamera(body);
+        if (player.level() == dest) {
+            if (player.getCamera() != body) player.setCamera(body);
+            // The real player retains a normal game mode. Move its ordinary chunk
+            // tracking center with the vessel, not with the activation position.
+            if (player.distanceToSqr(body) > 0.000001D) {
+                player.moveTo(body.getX(), body.getY(), body.getZ(), body.getYRot(), body.getXRot());
+            }
+            player.setDeltaMovement(Vec3.ZERO);
+            dest.getChunkSource().move(player);
+        }
     }
 
     /** Replaces native 2119 execution using the same long-press duration as Abyss domains. */
@@ -237,13 +253,9 @@ public final class VesselPossession {
             return;
         }
         long remaining = getRemainingCooldown(player);
-
         if (remaining > 0L) {
             VesselAwakening.clearCast(player);
-
-            player.displayClientMessage(
-                    Component.literal(((remaining + 19) / 20) + "s"),
-                    true);
+            player.displayClientMessage(Component.literal(((remaining + 19) / 20) + "s"), true);
             return;
         }
         double count = player.getPersistentData().getDouble("cnt1") + 1;
@@ -286,7 +298,7 @@ public final class VesselPossession {
 
         body.setHealth(body.getMaxHealth() * healthRatio);
         // The original retains its items. Copying inventory/equipment to the body is deliberately avoided.
-        // The real player occupies the same space until switching to spectator.
+        // The controller becomes non-interactive once possession starts.
         // Check block collisions, not entity collisions with that player.
         if (level.getBlockCollisions(body, body.getBoundingBox()).iterator().hasNext()
                 || !level.getWorldBorder().isWithinBounds(body.getBoundingBox())
@@ -300,17 +312,14 @@ public final class VesselPossession {
                 player.gameMode.getGameModeForPlayer(),
                 player.getMaxHealth(),
                 vars.PlayerCursePowerMAX,
-                VesselAwakening.fingerCount(player));
+                VesselAwakening.fingerCount(player)
+        );
         writeRecovery(player, session);
-        // Enter spectator before locking the camera (vanilla mode change may reset it).
+        // Close the inventory before beginning the custom possession state.
         player.closeContainer();
         player.stopUsingItem();
-        if (!player.setGameMode(GameType.SPECTATOR)) {
-            body.discard();
-            saved(player).remove(RECOVERY);
-            return;
-        }
         ACTIVE.put(player.getUUID(), session);
+        VesselGhostState.set(player, true);
         beginEnergy(player, session);
         writeRecovery(player, session);
         // The server tick attaches the camera after the new entity has begun tracking.
@@ -332,7 +341,7 @@ public final class VesselPossession {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         Session session = ACTIVE.get(player.getUUID());
         if (session == null) return;
-        if (!player.isAlive() || !player.isSpectator()) {
+        if (!player.isAlive() || player.gameMode.getGameModeForPlayer() != session.oldMode) {
             finish(player, session, false);
             return;
         }
@@ -407,6 +416,7 @@ public final class VesselPossession {
             // Update the recovery record before attempting the rest of the handoff.
             writeRecovery(player, session);
             player.setCamera(player);
+            VesselGhostState.set(player, false);
             player.setGameMode(session.oldMode);
             startPossessionCooldown(player);
             if (player.isAlive() && !body.isRemoved() && body.level() instanceof ServerLevel dest
@@ -433,6 +443,7 @@ public final class VesselPossession {
             Abyss.LOGGER.error("Could not restore vessel {}", player.getUUID(), ex);
             // Keep the recovery record for next login if restoration failed.
         } finally {
+            VesselGhostState.set(player, false);
             VesselBodyEntity remaining = resolveBody(player, session);
             VesselBodyEntity cleanup = remaining == null ? body : remaining;
             try { VesselShrineAI.discardHeldFlame(cleanup); }
@@ -443,6 +454,8 @@ public final class VesselPossession {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || isActive(player)) return;
+        VesselGhostState.set(player, false);
+        restorePossessionCooldown(player);
         if (!saved(player).contains(RECOVERY, 10)) return;
         CompoundTag recovery = saved(player).getCompound(RECOVERY);
         GameType oldMode = switch (recovery.getString("mode")) {

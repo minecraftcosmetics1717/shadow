@@ -1,5 +1,7 @@
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.vessel.VesselGhostState;
+
 import com.ghosts.abyss.entity.VesselBodyEntity;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import com.ghosts.abyss.vessel.VesselPossession;
@@ -103,7 +105,7 @@ public final class OpenDomainLifecycle {
                 || DomainInstanceManager.getByOwner(body.getUUID()) != null) return false;
         ServerPlayer controller = body.vesselOwner().map(level.getServer().getPlayerList()::getPlayer).orElse(null);
         return controller != null && VesselPossession.ownsBody(controller, body)
-                && controller.isSpectator() && controller.level() == level
+                && controller.level() == level
                 && !DomainCooldown.cannotExpand(controller)
                 && TechniqueCooldownManager.getPostDomainRemainingTicks(controller) == 0
                 && !overlapsDomain(body.getUUID(), level.dimension(), body.position());
@@ -235,7 +237,7 @@ public final class OpenDomainLifecycle {
             if (session.isVessel()) {
                 VesselBodyEntity body = (VesselBodyEntity) caster;
                 if (controller == null || !VesselPossession.ownsBody(controller, body)
-                        || !controller.isSpectator() || controller.level() != level
+                        || controller.level() != level
                         || level.getEntity(body.getUUID()) != body
                         || !body.hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get())
                         || overlapsDomain(body.getUUID(), level.dimension(), session.center())) {
@@ -253,7 +255,7 @@ public final class OpenDomainLifecycle {
         AABB area = new AABB(center.x - RADIUS, center.y - 15.0D, center.z - RADIUS,
                 center.x + RADIUS, center.y + RADIUS - 15.0D, center.z + RADIUS);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                e -> e.isAlive() && e != owner && !e.isSpectator())) {
+                e -> e.isAlive() && e != owner && !e.isSpectator() && !VesselGhostState.hidden(e))) {
             if (target.hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get())) continue;
             if (target.getPersistentData().getDouble("select") != 0.0D) continue;
             if (session.isVessel() && !com.ghosts.abyss.vessel.VesselCombatAI.permitsDomainTarget((VesselBodyEntity) owner, target)) continue;

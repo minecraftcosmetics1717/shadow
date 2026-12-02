@@ -16,10 +16,8 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.network.NetworkHooks;
 
@@ -34,10 +32,13 @@ public final class VesselBodyEntity extends Monster {
     private static final EntityDataAccessor<Integer> POSSESSION_SKILL =
             SynchedEntityData.defineId(VesselBodyEntity.class, EntityDataSerializers.INT);
 
+    private final VesselCombatAI combatAI = new VesselCombatAI(this);
+
     public VesselBodyEntity(EntityType<? extends VesselBodyEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
         xpReward = 0;
+        setMaxUpStep(0.6F);
     }
 
     @Override protected void defineSynchedData() {
@@ -86,6 +87,11 @@ public final class VesselBodyEntity extends Monster {
         if (!level().isClientSide() && isAlive()) VesselShrineAI.syncCooldown(this);
     }
 
+    @Override public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide() && isAlive()) combatAI.tick();
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0D)
@@ -99,11 +105,11 @@ public final class VesselBodyEntity extends Monster {
     }
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new VesselCombatAI(this));
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0D));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        super.registerGoals();
+        goalSelector.addGoal(1, VesselCombatAI.pursuit(this));
+        goalSelector.addGoal(6, new RandomStrollGoal(this, 1.0D));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        goalSelector.addGoal(8, new FloatGoal(this));
     }
 
     // Never independently drop the vessel's inventory or gear.

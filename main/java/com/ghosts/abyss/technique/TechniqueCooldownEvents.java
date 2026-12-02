@@ -80,7 +80,7 @@ public final class TechniqueCooldownEvents {
         }
 
 // Custom abilities that start their own cooldowns.
-        if (skillId == 209 || skillId == 2008) {
+        if (skillId == 209 || skillId == 2008 || skillId == 2119) {
             event.setResult(Event.Result.DENY);
             return;
         }
@@ -207,6 +207,10 @@ public final class TechniqueCooldownEvents {
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
         TechniqueCooldownManager.copyPostDomainCooldown(
+                event.getOriginal(),
+                event.getEntity());
+
+        TechniqueCooldownManager.copyPossessionCooldown(
                 event.getOriginal(),
                 event.getEntity());
     }
