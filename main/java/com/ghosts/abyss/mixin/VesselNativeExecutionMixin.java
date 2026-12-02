@@ -2,6 +2,8 @@ package com.ghosts.abyss.mixin;
 
 import com.ghosts.abyss.vessel.VesselAwakening;
 import com.ghosts.abyss.vessel.VesselPossession;
+import com.ghosts.abyss.vessel.YujiProgression;
+import com.ghosts.abyss.vessel.YujiShrineMoves;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;
@@ -23,8 +25,11 @@ public abstract class VesselNativeExecutionMixin {
             ci.cancel();
             return;
         }
-        if (skill == 2107 || skill == 2118 || VesselPossession.isActive(player)) {
+        if (VesselPossession.isActive(player) || (skill >= 2103 && skill < 2120
+                && !YujiProgression.allowed(player, skill - 2100))) {
             VesselAwakening.clearCast(player);
+            ci.cancel();
+        } else if (YujiShrineMoves.execute(world, x, y, z, player, skill)) {
             ci.cancel();
         }
     }

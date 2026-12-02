@@ -160,10 +160,8 @@ public class BlackFlashPoints {
    public static boolean purchaseAtWill(ServerPlayer p) {
       CompoundTag data = p.getPersistentData();
       if (data.getBoolean("bf_at_will_unlocked")) return false;
-
       int exp = data.getInt("bf_exp");
       if (exp < 20) return false;
-
       data.putBoolean("bf_at_will_unlocked", true);
       data.putInt("bf_exp", exp - 20);
       return true;

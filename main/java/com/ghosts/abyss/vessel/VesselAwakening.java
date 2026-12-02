@@ -8,6 +8,7 @@ import com.ghosts.abyss.technique.TechniqueIds;
 import net.mcreator.jujutsucraft.entity.TodoAoiEntity;
 import net.mcreator.jujutsucraft.init.JujutsucraftModItems;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
+import net.mcreator.jujutsucraft.init.JujutsucraftModSounds;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.AdvancementItadoriProcedure;
 import net.mcreator.jujutsucraft.procedures.KeyResetTechniqueOnKeyPressedProcedure;
@@ -16,14 +17,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
@@ -36,8 +35,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.items.ItemHandlerHelper;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /** Persistent vessel awakening. The separate possession body manages its own test timer. */
@@ -45,14 +44,15 @@ import java.util.UUID;
 public final class VesselAwakening {
     public static final int ITADORI = 21;
     public static final int AWAKEN_TICKS = 100;
+    // Slowness VI: 90% movement-speed reduction without a zero-speed modifier.
+    private static final int AWAKEN_SLOWNESS_AMPLIFIER = 5;
     private static final String REMAINING = "abyss_vessel_awakening_ticks";
     private static final String VESSEL = "abyss_sukuna_vessel";
     private static final ResourceLocation TRAINING = new ResourceLocation("abyss", "todo_black_flash_training");
-    private static final Map<UUID, Anchor> ANCHORS = new HashMap<>();
-    private record Anchor(ResourceKey<Level> dimension, Vec3 pos) {}
+    private static final Set<UUID> AWAKEN_EFFECTS_APPLIED = new HashSet<>();
     private VesselAwakening() {}
 
-    private static CompoundTag saved(ServerPlayer player) {
+    static CompoundTag saved(ServerPlayer player) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(Player.PERSISTED_NBT_TAG, 10)) {
             data.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
@@ -76,7 +76,34 @@ public final class VesselAwakening {
     }
 
     public static boolean isVessel(ServerPlayer player) {
-        return isItadori(player) && (saved(player).getBoolean(VESSEL) || fingerCount(player) > 0);
+        return isItadori(player) && fingerCount(player) > 0;
+    }
+
+    /** Called by the future transfer transaction after the recipient has accepted Sukuna.
+     * The source must still hold the fingers and must have finished active possession.
+     * Returns the removed finger count (0 means the source was not eligible).
+     */
+    public static int releaseAfterSuccessfulTransfer(ServerPlayer player) {
+        if (!isVessel(player) || isAwakening(player) || VesselPossession.isActive(player)) return 0;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null) return 0;
+        int fingers = fingerCount(player);
+        if (YujiProgression.containmentTicks(player) >= YujiProgression.REQUIRED_TICKS) {
+            award(player, YujiProgression.ENGRAVED_SHRINE);
+        }
+        YujiProgression.recordSuccessfulRelease(player);
+        vars.BodyItem = ItemStack.EMPTY;
+        vars.flag_sukuna = false;
+        vars.PlayerCurseTechnique2 = ITADORI;
+        vars.SecondTechnique = false;
+        vars.PlayerSelectCurseTechnique = 0;
+        vars.noChangeTechnique = true;
+        saved(player).remove(VESSEL);
+        YujiProgression.endContainment(player);
+        clearCast(player);
+        vars.syncPlayerVariables(player);
+        KeyResetTechniqueOnKeyPressedProcedure.execute(player.serverLevel(), player.getX(), player.getY(), player.getZ(), player);
+        return fingers;
     }
 
     public static boolean hasTraining(ServerPlayer player) {
@@ -84,7 +111,7 @@ public final class VesselAwakening {
         return isItadori(player) && adv != null && player.getAdvancements().getOrStartProgress(adv).isDone();
     }
 
-    private static void award(ServerPlayer player, ResourceLocation id) {
+    static void award(ServerPlayer player, ResourceLocation id) {
         Advancement adv = player.server.getAdvancements().getAdvancement(id);
         if (adv != null) {
             for (String criterion : player.getAdvancements().getOrStartProgress(adv).getRemainingCriteria()) {
@@ -104,7 +131,8 @@ public final class VesselAwakening {
     public static boolean onFingerConsumed(ServerPlayer player) {
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return false;
-        boolean starter = vars.PlayerCurseTechnique == TechniqueIds.NO_INNATE_TECHNIQUE;
+        boolean starter = vars.PlayerCurseTechnique == TechniqueIds.NO_INNATE_TECHNIQUE
+                || vars.PlayerCurseTechnique == ITADORI;
         boolean existingVessel = isVessel(player);
         if (!starter && !existingVessel) return false;
 
@@ -149,7 +177,10 @@ public final class VesselAwakening {
         }
         saved(player).putInt(REMAINING, AWAKEN_TICKS);
         clearCast(player);
-        beginStun(player, AWAKEN_TICKS);
+        player.stopRiding();
+        applyAwakeningEffects(player, AWAKEN_TICKS);
+        // Play once, privately to the awakening player. Do not replay on reconnect.
+        player.playNotifySound(JujutsucraftModSounds.DEVIL_LAUGH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
         return true;
     }
 
@@ -163,14 +194,11 @@ public final class VesselAwakening {
         player.removeEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
     }
 
-    private static void beginStun(ServerPlayer player, int ticks) {
-        player.stopRiding();
-        ANCHORS.put(player.getUUID(), new Anchor(player.level().dimension(), player.position()));
-        player.setDeltaMovement(Vec3.ZERO);
-        player.hurtMarked = true;
+    private static void applyAwakeningEffects(ServerPlayer player, int ticks) {
+        AWAKEN_EFFECTS_APPLIED.add(player.getUUID());
         player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, ticks, 0, false, false));
         player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, false));
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 10, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, AWAKEN_SLOWNESS_AMPLIFIER, false, false));
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -184,33 +212,29 @@ public final class VesselAwakening {
         if (left <= 0 || !player.isAlive() || player.isSpectator()) return;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return;
-        if (vars.PlayerCurseTechnique != TechniqueIds.NO_INNATE_TECHNIQUE || !vars.BodyItem.isEmpty()) {
+        if ((vars.PlayerCurseTechnique != TechniqueIds.NO_INNATE_TECHNIQUE
+                && vars.PlayerCurseTechnique != ITADORI) || !vars.BodyItem.isEmpty()) {
             saved(player).remove(REMAINING);
-            ANCHORS.remove(player.getUUID());
+            AWAKEN_EFFECTS_APPLIED.remove(player.getUUID());
             refund(player, "Vessel awakening was interrupted by a technique or body-item change.");
             return;
         }
-        Anchor anchor = ANCHORS.get(player.getUUID());
-        if (anchor == null || !anchor.dimension().equals(player.level().dimension())) {
-            beginStun(player, left);
-            anchor = ANCHORS.get(player.getUUID());
+        // Resume the remaining effects after reconnect/clone, without pinning position.
+        if (!AWAKEN_EFFECTS_APPLIED.contains(player.getUUID())) {
+            applyAwakeningEffects(player, left);
         }
-        if (player.position().distanceToSqr(anchor.pos()) > 0.0001D) {
-            player.connection.teleport(anchor.pos().x, anchor.pos().y, anchor.pos().z, player.getYRot(), player.getXRot());
-        }
-        player.setDeltaMovement(Vec3.ZERO);
-        player.fallDistance = 0;
         if (--left > 0) {
             saved(player).putInt(REMAINING, left);
             return;
         }
         saved(player).remove(REMAINING);
-        ANCHORS.remove(player.getUUID());
+        AWAKEN_EFFECTS_APPLIED.remove(player.getUUID());
         double oldCE = vars.PlayerCursePower;
         vars.PlayerCurseTechnique = ITADORI;
         vars.PlayerCurseTechnique2 = ITADORI;
         vars.SecondTechnique = false;
         vars.BodyItem = new ItemStack(JujutsucraftModItems.SUKUNA_FINGER.get());
+        YujiProgression.beginContainment(player);
         vars.PlayerCharge = 0;
         vars.PlayerSelectCurseTechnique = 0;
         vars.noChangeTechnique = true;
@@ -262,14 +286,14 @@ public final class VesselAwakening {
         if (isAwakening(player)) { e.setCanceled(true); return; }
         if (e.getHand() != InteractionHand.MAIN_HAND || !player.isAlive() || player.isSpectator()
                 || !(e.getTarget() instanceof TodoAoiEntity) || !e.getTarget().isAlive()
-                || !isVessel(player) || hasTraining(player)) return;
+                || !isItadori(player) || hasTraining(player)) return;
         award(player, TRAINING);
     }
     @SubscribeEvent public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
-        ANCHORS.remove(e.getEntity().getUUID());
+        AWAKEN_EFFECTS_APPLIED.remove(e.getEntity().getUUID());
     }
     @SubscribeEvent public static void onClone(PlayerEvent.Clone e) {
-        ANCHORS.remove(e.getOriginal().getUUID());
+        AWAKEN_EFFECTS_APPLIED.remove(e.getOriginal().getUUID());
         if (e.getEntity() instanceof ServerPlayer player) {
             CompoundTag old = e.getOriginal().getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
             if (old.getInt(REMAINING) > 0) saved(player).putInt(REMAINING, old.getInt(REMAINING));

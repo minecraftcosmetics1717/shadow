@@ -159,7 +159,15 @@
     "VesselGhostJcAttackMixin",
     "VesselGhostDomainMixin$Lifecycle",
     "VesselGhostDomainMixin$Arena",
-    "VesselGhostDomainMixin$Neutralization"
+    "VesselGhostDomainMixin$Neutralization",
+    "YujiNativeWheelMixin",
+    "YujiAddonWheelMixin",
+    "YujiDeathPaintingMixin",
+    "YujiSecondaryTechniqueMixin",
+    "YujiSwitchTechniqueMixin",
+    "YujiAddonExecutionMixin",
+    "YujiDisableModuloGrantMixin",
+    "YujiDismantleWorldCutMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
