@@ -180,7 +180,7 @@ public final class VesselAwakening {
         player.stopRiding();
         applyAwakeningEffects(player, AWAKEN_TICKS);
         // Play once, privately to the awakening player. Do not replay on reconnect.
-        player.playNotifySound(JujutsucraftModSounds.DEVIL_LAUGH.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.playNotifySound(JujutsucraftModSounds.DEVIL_LAUGH.get(), SoundSource.PLAYERS, 1.0F, 2.0F);
         return true;
     }
 

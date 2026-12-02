@@ -1,7 +1,6 @@
 package com.ghosts.abyss.vessel;
 
 import com.ghosts.abyss.ability.AbilityScanHandler;
-import net.mcreator.jujutsucraft.entity.SukunaPerfectEntity;
 import net.mcreator.jujutsucraft.init.JujutsucraftModItems;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.ChangeTechniqueTestProcedure;
@@ -13,7 +12,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -28,7 +26,7 @@ public final class YujiProgression {
     public static final ResourceLocation FULLY_AWAKENED = new ResourceLocation("abyss", "fully_awakened_yuji");
     private static final String TIME = "abyss_yuji_containment_ticks";
     private static final String TRAINED_RELEASE = "abyss_yuji_trained_release";
-    private static final String PERFECT_DEFEATED = "abyss_yuji_defeated_sukuna_perfect";
+    private static final ResourceLocation SUKUNA_VICTORY = new ResourceLocation("jujutsucraft", "battle_sukuna_3");
     private YujiProgression() {}
 
     public static long containmentTicks(ServerPlayer player) {
@@ -69,17 +67,9 @@ public final class YujiProgression {
             endContainment(player);
         }
         if (VesselAwakening.isItadori(player) && player.tickCount % 20 == 0
-                && paintings(player) >= 6 && VesselAwakening.saved(player).getBoolean(PERFECT_DEFEATED)
+                && paintings(player) >= 6 && has(player, SUKUNA_VICTORY)
                 && !endgameUnlocked(player)) {
             VesselAwakening.award(player, FULLY_AWAKENED);
-        }
-    }
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void defeated(LivingDeathEvent event) {
-        if (event.getEntity() instanceof SukunaPerfectEntity
-                && event.getSource().getEntity() instanceof ServerPlayer player
-                && VesselAwakening.isItadori(player)) {
-            VesselAwakening.saved(player).putBoolean(PERFECT_DEFEATED, true);
         }
     }
     @SubscribeEvent
@@ -88,14 +78,13 @@ public final class YujiProgression {
         CompoundTag old = event.getOriginal().getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (old.getBoolean(TRAINED_RELEASE)) VesselAwakening.saved(player).putBoolean(TRAINED_RELEASE, true);
         if (old.contains(TIME)) VesselAwakening.saved(player).putLong(TIME, old.getLong(TIME));
-        if (old.getBoolean(PERFECT_DEFEATED)) VesselAwakening.saved(player).putBoolean(PERFECT_DEFEATED, true);
     }
 
-    // Endgame attacks are not exposed until their execution exists.
+    // Addon-only attacks are absent when JujutsuCraftS is not installed.
     public static boolean listed(int slot) {
         return switch (slot) {
-            case 0, 1, 2, 5, 6, 9, 13, 14, 15, 17, 19, 20, 21 -> true;
-            case 3 -> ModList.get().isLoaded("jujutsucrafts");
+            case 0, 1, 2, 5, 6, 9, 12, 13, 14, 15, 17, 19, 20, 21 -> true;
+            case 3, 16, 18 -> ModList.get().isLoaded("jujutsucrafts");
             default -> false;
         };
     }
@@ -104,6 +93,7 @@ public final class YujiProgression {
         return switch (slot) {
             case 5 -> has(player, new ResourceLocation("jujutsucraft", "sorcerer_grade_4"));
             case 9, 15, 17 -> shrineAwakened(player);
+            case 12, 16, 18 -> endgameUnlocked(player);
             case 13 -> paintings(player) >= 6;
             case 14 -> paintings(player) >= 3;
             case 19 -> VesselAwakening.isVessel(player);
@@ -112,7 +102,7 @@ public final class YujiProgression {
             default -> true;
         };
     }
-    /** Used by the native wheel and JJSK's independent wheel. */
+    /** Describe one exact skill using JC's native HUD setter. */
     public static boolean describe(ServerPlayer player, int slot) {
         if (!listed(slot)) return false;
         boolean physical = slot <= 6 || slot == 21;
@@ -122,7 +112,9 @@ public final class YujiProgression {
             case 6, 14 -> 100D;
             case 9 -> 100D;
             case 13, 15 -> 200D;
-            case 17 -> 250D;
+            case 12 -> 750D;
+            case 16 -> 500D;
+            case 17, 18 -> 250D;
             case 20 -> 1250D;
             default -> 0D;
         };
@@ -132,9 +124,12 @@ public final class YujiProgression {
             case 5 -> Component.translatable("jujutsu.technique.itadori1").getString();
             case 6 -> Component.translatable("jujutsu.technique.attack9").getString();
             case 9 -> Component.translatable("jujutsu.technique.dismantle").getString();
+            case 12 -> "Divine Flame";
             case 13 -> "Piercing Blood";
             case 15 -> Component.translatable("jujutsu.technique.cleave").getString();
+            case 16 -> "Were You Always This Weak?";
             case 17 -> "Soul-Cutting Dismantle";
+            case 18 -> "Auto-Homing Piercing Blood";
             case 14 -> "Supernova";
             case 19 -> "Sukuna";
             case 20 -> Component.translatable(ModList.get().isLoaded("jujutsucrafts")
@@ -145,17 +140,46 @@ public final class YujiProgression {
         TechniqueDecideProcedure.execute(player, passive, physical, cost, 21D, slot, name);
         return true;
     }
-    public static void selectNative(ServerPlayer player, int initial) {
-        if (AbilityScanHandler.isPermissive()) {
-            describe(player, initial);
-            return;
+    // Keep the execution IDs stable; only the order on the wheel changes.
+    private static final int[] WHEEL_ORDER = {
+            0, 1, 2, 3, 5, 6, 9, 15, 17, 12, 13, 14, 18, 16, 19, 20, 21
+    };
+
+    // Pure selection: no capability or HUD writes until a final slot is chosen.
+    static int orderedSlot(int current, int direction, boolean refresh,
+                           java.util.function.IntPredicate available) {
+        int index = -1;
+        for (int i = 0; i < WHEEL_ORDER.length; i++) {
+            if (WHEEL_ORDER[i] == current) { index = i; break; }
         }
-        int direction = player.isShiftKeyDown() ? -1 : 1;
-        int slot = Math.floorMod(initial, 22);
-        for (int i = 0; i < 22; ++i, slot = Math.floorMod(slot + direction, 22)) {
-            if (allowed(player, slot) && describe(player, slot)) return;
+        if (index < 0) index = direction > 0 ? 0 : WHEEL_ORDER.length - 1;
+        else if (!refresh) index = Math.floorMod(index + direction, WHEEL_ORDER.length);
+        for (int i = 0; i < WHEEL_ORDER.length; i++, index = Math.floorMod(index + direction, WHEEL_ORDER.length)) {
+            int candidate = WHEEL_ORDER[index];
+            if (available.test(candidate)) return candidate;
         }
+        return -1;
     }
+
+    private static int nextSlot(ServerPlayer player) {
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null) return -1;
+        return orderedSlot((int) Math.round(vars.PlayerSelectCurseTechnique),
+                player.isShiftKeyDown() ? -1 : 1, vars.noChangeTechnique,
+                slot -> allowed(player, slot));
+    }
+
+    public static void selectNative(ServerPlayer player, int initial) {
+        selectOrdered(player, initial);
+    }
+
+    /** Main selector: exactly one commit per wheel request, including a noChange refresh. */
+    public static boolean selectOrdered(ServerPlayer player, int initial) {
+        if (AbilityScanHandler.isPermissive()) return describe(player, initial);
+        int slot = nextSlot(player);
+        return slot >= 0 && describe(player, slot);
+    }
+
     /** Prevent only the native Death Painting secondary technique, not tool-granted techniques. */
     public static boolean clearBloodSecondary(ServerPlayer player) {
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);

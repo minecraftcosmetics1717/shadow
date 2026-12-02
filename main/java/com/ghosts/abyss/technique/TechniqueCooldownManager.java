@@ -62,7 +62,7 @@ public final class TechniqueCooldownManager {
             // Cursed Speech
             304, 305, 306, 307, 308, 309,
             // Yuji Itadori / Sukuna Possession (physical attacks remain shared)
-            2109, 2113, 2114, 2115, 2117, 2119,
+            2109, 2112, 2113, 2114, 2115, 2116, 2117, 2118, 2119,
             // Kaori Itadori
             4105, 4110,
             // Masamichi Yaga
@@ -112,7 +112,7 @@ public final class TechniqueCooldownManager {
 
     public static boolean usesCombatCooldown(int skillId) {
         return switch (skillId) {
-            case 111, 112, 113,
+            case 108, 111, 112, 113,
                     1503, 1504, 1511, 1516, 2904,
                     904, 3905, 3906, 3907,
                     1306, 1307, 703, 704, 719,
@@ -238,8 +238,8 @@ public final class TechniqueCooldownManager {
         return getRemainingTicks(player, skillId) > 0;
     }
     public static void captureJcCooldown(ServerPlayer player, int skillId, int durationTicks) {
-        // Rush starts its own cooldown at release or a failed approach.
-        if (skillId == 108 && player.getPersistentData().getDouble("skill") == 108D) return;
+        // Rush uses GrabManager's own cooldown after successful contact.
+        if (skillId == 108) return;
         // Native procedure IDs are temporary; capture the corresponding Yuji skill instead.
         skillId = YujiShrineMoves.cooldownSkill(player, skillId);
         if (!isManaged(skillId) || durationTicks <= 0) return;

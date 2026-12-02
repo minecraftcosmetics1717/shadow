@@ -7,7 +7,10 @@ import com.ghosts.abyss.vessel.VesselPossession;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.init.JujutsucraftModParticleTypes;
 import net.mcreator.jujutsucraft.procedures.DamageFixProcedure;
-import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
+import net.mcreator.jujutsucraft.init.JujutsucraftModGameRules;
+import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +32,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Player Rush. The future Enchain sequence will have a separate NPC controller. */
+/** Player Rush: shared held-left-click input and GrabManager, like Soul Grasp. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RushHandler {
     public static final int SLOT = 8;
@@ -41,40 +44,48 @@ public final class RushHandler {
     private static final int CLEAVE_DELAY = 20;
     private static final double ACQUIRE_RANGE = 12D;
     private static final double CONTACT_RANGE = 2.5D;
-    private static final double RUSH_SPEED = 0.85D;
+    private static final double RUSH_SPEED = 0.65D;
     private static final float CLEAVE_BASE_DAMAGE = 19F;
     private static final GrabConfig GRAB = new GrabConfig(HOLD_TICKS, 8F, 0F, 1.65D,
             SKILL_ID, COOLDOWN_TICKS, GrabFinisher.THROW);
 
     private static final class Cast {
         final ServerLevel level;
-        final UUID target;
-        final long deadline;
+        UUID target;
+        long deadline;
+        long nextBoost;
+        boolean used;
         boolean attached;
         boolean moved;
-        Cast(ServerLevel level, UUID target, long deadline) {
-            this.level = level; this.target = target; this.deadline = deadline;
-        }
+        Cast(ServerLevel level) { this.level = level; }
     }
     private record Pending(ServerLevel level, UUID target, long due, float damage) {}
     private static final Map<UUID, Cast> CASTS = new HashMap<>();
     private static final Map<UUID, Pending> PENDING = new HashMap<>();
     private RushHandler() {}
 
+    public static boolean isSelected(ServerPlayer player) {
+        return TechniqueCooldownManager.getSelectedSkill(player) == SKILL_ID;
+    }
+
     private static boolean eligible(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !VesselGhostState.hidden(player)
                 && !VesselPossession.isActive(player) && !VesselAwakening.isAwakening(player)
-                && TechniqueCooldownManager.getSelectedSkill(player) == SKILL_ID
+                && isSelected(player)
                 && TechniqueCooldownManager.getPostDomainRemainingTicks(player) == 0
+                && !player.isPassenger() && !player.isFallFlying() && !player.isSleeping()
                 && !player.hasEffect(JujutsucraftModMobEffects.UNSTABLE.get())
+                && !player.hasEffect(JujutsucraftModMobEffects.STUN.get())
                 && !GrabManager.isGrabbed(player);
     }
 
     private static boolean validTarget(ServerPlayer player, LivingEntity target) {
         return target != player && target.isAlive() && target.level() == player.level()
                 && !VesselGhostState.hidden(target)
-                && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))
-                && LogicAttackProcedure.execute(player.level(), player, target)
+                && !target.isRemoved() && !target.isInvulnerable() && !(target instanceof ArmorStand)
+                && !(target instanceof Player p && (p.isCreative() || p.isSpectator()
+                        || !player.canHarmPlayer(p) || !player.serverLevel().getServer().isPvpAllowed()
+                        || !player.serverLevel().getGameRules().getBoolean(JujutsucraftModGameRules.JUJUTSUPVP)))
                 && (!target.hasEffect(JujutsucraftModMobEffects.INFINITY_EFFECT.get())
                 || player.hasEffect(JujutsucraftModMobEffects.DOMAIN_AMPLIFICATION.get()));
     }
@@ -90,69 +101,104 @@ public final class RushHandler {
             if (!player.hasLineOfSight(target)) continue;
             double distance = player.distanceToSqr(target);
             if (distance > ACQUIRE_RANGE * ACQUIRE_RANGE || distance >= best) continue;
-            if (target.getBoundingBox().inflate(0.65D).clip(eye, end).isEmpty()) continue;
+            boolean aiming = target.getBoundingBox().inflate(0.65D).clip(eye, end).isPresent();
+            Vec3 toward = target.getBoundingBox().getCenter().subtract(player.getBoundingBox().getCenter());
+            boolean touching = distance < 1.75D * 1.75D && toward.lengthSqr() > 1E-6D
+                    && toward.normalize().dot(player.getLookAngle()) > 0.05D;
+            if (!aiming && !touching) continue;
             nearest = target;
             best = distance;
         }
         return nearest;
     }
 
-    /** JC has already charged CE and reset the cast counters before this runs. */
-    public static void tickCast(ServerPlayer player) {
-        UUID id = player.getUUID();
-        Cast cast = CASTS.get(id);
-        if (!eligible(player)) {
+    /** Same press/release lifecycle as the other Abyss grabs. No native Z cast. */
+    public static void setHolding(ServerPlayer player, boolean pressed) {
+        if (!pressed) {
+            end(player, eligible(player));
+            return;
+        }
+        if (!eligible(player) || TechniqueCooldownManager.isOnCooldown(player, SKILL_ID)
+                || GrabManager.isGrabbing(player)
+                || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) return;
+        CASTS.computeIfAbsent(player.getUUID(), unused -> new Cast(player.serverLevel()));
+    }
+
+    private static void tickHold(ServerPlayer player, Cast cast) {
+        if (!eligible(player) || player.serverLevel() != cast.level
+                || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) {
             end(player, false);
             return;
         }
-        boolean held = player.getPersistentData().getBoolean("PRESS_Z");
-        if (cast == null) {
-            if (!held || TechniqueCooldownManager.isOnCooldown(player, SKILL_ID)
-                    || GrabManager.isGrabbing(player)) {
-                end(player, false);
+        if (cast.used) return; // Never repeat on the same mouse press, even after timeout.
+        if (GrabManager.isGrabbing(player) || TechniqueCooldownManager.isOnCooldown(player, SKILL_ID)) return;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null) return;
+        double cost = Math.max(0D, vars.PlayerSelectCurseTechniqueCost);
+        if (!player.isCreative() && vars.PlayerCursePower + vars.PlayerCursePowerChange < cost) {
+            stopApproach(player, cast);
+            cast.target = null;
+            return;
+        }
+        long now = cast.level.getGameTime();
+        LivingEntity target = null;
+        if (cast.target != null) {
+            Entity found = cast.level.getEntity(cast.target);
+            if (found instanceof LivingEntity living && validTarget(player, living)
+                    && player.distanceToSqr(living) <= ACQUIRE_RANGE * ACQUIRE_RANGE
+                    && player.hasLineOfSight(living) && !GrabManager.isGrabbed(living)
+                    && !living.isPassenger() && now < cast.deadline) target = living;
+            else {
+                stopApproach(player, cast);
+                cast.target = null;
+                cast.used = true; // A failed dash cannot restart until a new press.
                 return;
             }
-            LivingEntity target = findTarget(player);
-            if (target == null) { end(player, false); return; }
-            cast = new Cast(player.serverLevel(), target.getUUID(),
-                    player.serverLevel().getGameTime() + APPROACH_TICKS);
-            CASTS.put(id, cast);
         }
-        if (player.serverLevel() != cast.level) { end(player, false); return; }
-        if (cast.attached) {
-            if (!GrabManager.isGrabbing(player)) { end(player, false); return; }
-            if (!held) end(player, true);
-            return;
-        }
-        if (!held || cast.level.getGameTime() >= cast.deadline) { end(player, false); return; }
-        Entity e = cast.level.getEntity(cast.target);
-        if (!(e instanceof LivingEntity target) || !validTarget(player, target)
-                || !player.hasLineOfSight(target) || GrabManager.isGrabbed(target)) {
-            end(player, false);
-            return;
+        if (target == null) {
+            target = findTarget(player);
+            if (target == null) return; // Hold the grab-ready icon until something is aimed at.
+            cast.target = target.getUUID();
+            cast.deadline = now + APPROACH_TICKS;
+            cast.nextBoost = now;
         }
         if (player.distanceToSqr(target) <= CONTACT_RANGE * CONTACT_RANGE) {
+            stopApproach(player, cast);
             if (GrabManager.tryStart(player, target, GRAB)) {
+                cast.used = true;
                 cast.attached = true;
-                stopApproach(player, cast);
-                player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-            } else end(player, false);
+                if (!player.isCreative() && cost > 0D) {
+                    vars.PlayerCursePowerChange -= cost;
+                    vars.syncPlayerVariables(player);
+                }
+            } else {
+                cast.target = null;
+                cast.used = true;
+            }
             return;
         }
-        Vec3 delta = target.position().subtract(player.position());
-        Vec3 horizontal = new Vec3(delta.x, 0D, delta.z);
-        if (horizontal.lengthSqr() < 1.0E-6D) { end(player, false); return; }
-        Vec3 direction = horizontal.normalize().scale(RUSH_SPEED);
-        player.setDeltaMovement(direction.x, player.getDeltaMovement().y, direction.z);
-        player.hurtMarked = true;
-        player.hasImpulse = true;
-        cast.moved = true;
+        // The player's client normally owns locomotion. Send explicit motion updates
+        // instead of relying on a server-side velocity that movement packets overwrite.
+        // No teleportation or forced camera rotation during the approach.
+        if (now >= cast.nextBoost) {
+            Vec3 delta = target.position().subtract(player.position());
+            Vec3 horizontal = new Vec3(delta.x, 0D, delta.z);
+            if (horizontal.lengthSqr() < 1E-6D) { cast.used = true; stopApproach(player, cast); return; }
+            Vec3 velocity = horizontal.normalize().scale(Math.min(RUSH_SPEED, Math.max(0D, horizontal.length() - 1.5D)));
+            player.setDeltaMovement(velocity.x, player.getDeltaMovement().y, velocity.z);
+            player.hasImpulse = true;
+            player.hurtMarked = true;
+            player.connection.send(new ClientboundSetEntityMotionPacket(player));
+            cast.moved = true;
+            cast.nextBoost = now + 3L;
+        }
     }
 
     private static void stopApproach(ServerPlayer player, Cast cast) {
         if (cast == null || !cast.moved) return;
         player.setDeltaMovement(0D, player.getDeltaMovement().y, 0D);
         player.hurtMarked = true;
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
         cast.moved = false;
     }
 
@@ -162,19 +208,15 @@ public final class RushHandler {
         if (cast != null && cast.attached && GrabManager.isGrabbing(player)) {
             if (throwTarget) GrabManager.release(player); else GrabManager.interrupt(player);
         }
-        // A failed rush also consumes the cast's cost and starts cooldown.
-        if (cast != null || player.getPersistentData().getDouble("skill") == SKILL_ID) {
-            TechniqueCooldownManager.startCooldown(player, SKILL_ID, COOLDOWN_TICKS);
-        }
-        if (player.getPersistentData().getDouble("skill") == SKILL_ID) {
-            VesselAwakening.clearCast(player);
-        }
+        // GrabManager starts cooldown after actual contact, just as for Soul Grasp.
     }
 
     @SubscribeEvent
     public static void onReleased(GrabReleasedEvent event) {
         if (event.config().skillId() != SKILL_ID) return;
         ServerPlayer player = event.grabber();
+        Cast cast = CASTS.get(player.getUUID());
+        if (cast != null) cast.attached = false;
         // Amplification permits the physical grab, not the cursed-technique finisher.
         if (GrabManager.amplificationWasUsed(player)) return;
         var data = player.getPersistentData();
@@ -200,9 +242,7 @@ public final class RushHandler {
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
         Cast cast = CASTS.get(player.getUUID());
-        if (cast != null && (player.getPersistentData().getDouble("skill") != SKILL_ID
-                || !player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())
-                || !eligible(player))) end(player, false);
+        if (cast != null) tickHold(player, cast);
         Pending pending = PENDING.get(player.getUUID());
         if (pending == null) return;
         if (!player.isAlive() || player.serverLevel() != pending.level()

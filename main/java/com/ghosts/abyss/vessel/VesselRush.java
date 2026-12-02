@@ -21,6 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
@@ -128,9 +129,14 @@ public final class VesselRush {
             Vec3 delta = target.position().subtract(body.position());
             Vec3 horizontal = new Vec3(delta.x, 0D, delta.z);
             if (horizontal.lengthSqr() < 1E-6D) { cancel(body); return; }
-            Vec3 velocity = horizontal.normalize().scale(SPEED);
+            // Scripted AI is suspended; a velocity alone may never be integrated.
+            // Move on the server through Minecraft's normal block collision resolver.
+            // This approach does not depend on the movement-speed attribute (ritual slowness).
+            Vec3 step = horizontal.normalize().scale(Math.min(SPEED, Math.max(0D, horizontal.length() - 1.5D)));
+            body.getNavigation().stop();
             body.setSprinting(true);
-            body.setDeltaMovement(velocity.x, body.getDeltaMovement().y, velocity.z);
+            body.setDeltaMovement(0D, body.getDeltaMovement().y, 0D);
+            body.move(MoverType.SELF, step);
             body.hasImpulse = true;
             body.hurtMarked = true;
         } else if (s.phase == Phase.HOLD) {

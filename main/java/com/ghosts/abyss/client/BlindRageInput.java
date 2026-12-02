@@ -2,6 +2,8 @@ package com.ghosts.abyss.client;
 
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketBlindRageInput;
+import com.ghosts.abyss.grab.RushHandler;
+import com.ghosts.abyss.vessel.VesselGhostState;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
@@ -11,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-/** Existing left-click grab input, shared by Uro and Mahito. */
+/** Shared left-click grab input: Uro, Mahito and Sukuna. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE,
         value = Dist.CLIENT)
 public final class BlindRageInput {
@@ -25,15 +27,13 @@ public final class BlindRageInput {
         Minecraft mc = Minecraft.getInstance();
 
         if (event.getAction() == GLFW.GLFW_PRESS && canGrab(mc)) {
-            // Prevent regular punching/block breaking while a grab is armed.
             event.setCanceled(true);
             if (!pressed) {
                 pressed = true;
-                GrabHudState.beginHold(); // Show custom icon immediately.
+                GrabHudState.beginHold();
                 ModNetwork.CHANNEL.sendToServer(new PacketBlindRageInput(true));
             }
         } else if (event.getAction() == GLFW.GLFW_RELEASE && pressed) {
-            // Let vanilla clear mouse-release state.
             stop(mc);
         }
     }
@@ -58,8 +58,8 @@ public final class BlindRageInput {
     }
 
     private static boolean canGrab(Minecraft mc) {
-        if (mc.player == null || mc.screen != null || mc.player.isSpectator())
-            return false;
+        if (mc.player == null || mc.screen != null || mc.player.isSpectator()
+                || VesselGhostState.hidden(mc.player)) return false;
         var vars = mc.player.getCapability(
                 JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return false;
@@ -67,8 +67,8 @@ public final class BlindRageInput {
                 ? vars.PlayerCurseTechnique2 : vars.PlayerCurseTechnique;
         int technique = (int) Math.round(ct);
         int selected = (int) Math.round(vars.PlayerSelectCurseTechnique);
-        // Shared input for Uro's Blind Rage and Mahito's Soul Grasp.
         return (technique == 38 && selected == 9)
-                || (technique == 15 && selected == 11);
+                || (technique == 15 && selected == 11)
+                || (technique == 1 && selected == RushHandler.SLOT);
     }
 }

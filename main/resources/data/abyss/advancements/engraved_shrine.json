@@ -1,4 +1,5 @@
 {
+  "parent": "jujutsucraft:skill_itadori",
   "display": {
     "icon": {
       "item": "jujutsucraft:sukuna_finger"

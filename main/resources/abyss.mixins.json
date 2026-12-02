@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.ghosts.abyss.mixin",
+  "plugin": "com.ghosts.abyss.compat.AbyssMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "abyss.refmap.json",
   "mixins": [
@@ -161,16 +162,13 @@
     "VesselGhostDomainMixin$Arena",
     "VesselGhostDomainMixin$Neutralization",
     "YujiNativeWheelMixin",
-    "YujiAddonWheelMixin",
     "YujiDeathPaintingMixin",
     "YujiSecondaryTechniqueMixin",
     "YujiSwitchTechniqueMixin",
     "YujiAddonExecutionMixin",
     "YujiDisableModuloGrantMixin",
-    "YujiDismantleWorldCutMixin",
     "RushExecutionMixin",
     "RushNativeWheelMixin",
-    "RushAddonWheelMixin",
     "ScriptedGrabReservationMixin",
     "EnchainMahoragaRitualMixin",
     "EnchainHeldActionsMixin$PlayerStart",
@@ -179,7 +177,10 @@
     "VesselPossessionSessionAccess",
     "MegumiTransferredShrineMixin",
     "TransferredSukunaFingerCountMixin$Level",
-    "TransferredSukunaFingerCountMixin$BodyItem"
+    "TransferredSukunaFingerCountMixin$BodyItem",
+    "RushStartMixin",
+    "JjskPlayerValidationBypassMixin",
+    "YujiWheelEntryMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

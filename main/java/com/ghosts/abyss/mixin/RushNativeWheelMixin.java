@@ -34,7 +34,7 @@ public abstract class RushNativeWheelMixin {
                 if (!ChangeTechniqueTestProcedure.execute(world, x, y, z, player, 1D, slot)) return;
                 continue;
             }
-            TechniqueDecideProcedure.execute(player, false, false, RushHandler.CE_COST, 1D, slot, "Rush");
+            TechniqueDecideProcedure.execute(player, false, true, RushHandler.CE_COST, 1D, slot, "Rush");
             ci.cancel();
             return;
         }

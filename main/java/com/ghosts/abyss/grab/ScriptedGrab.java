@@ -50,7 +50,9 @@ public final class ScriptedGrab {
         Vec3 horizontal = grabber.getLookAngle().multiply(1D, 0D, 1D);
         if (horizontal.lengthSqr() < 1E-4D) horizontal = Vec3.directionFromRotation(0F, grabber.getYRot());
         Vec3 desired = grabber.position().subtract(horizontal.normalize().scale(1.25D));
-        if (!grabber.level().noCollision(target, target.getBoundingBox().move(desired.subtract(target.position())))) return false;
+        // Like GrabManager, wait at the current safe position rather than aborting
+        // the entire grab just because the preferred attachment point is obstructed.
+        if (!grabber.level().noCollision(target, target.getBoundingBox().move(desired.subtract(target.position())))) return true;
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0F;
         if (target instanceof ServerPlayer player) {
