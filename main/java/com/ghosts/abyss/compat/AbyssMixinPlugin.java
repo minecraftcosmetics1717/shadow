@@ -24,7 +24,7 @@ import java.util.logging.Logger;
 public final class AbyssMixinPlugin implements IMixinConfigPlugin {
     private static final Logger LOG = Logger.getLogger("AbyssMixinPlugin");
     private static final String TARGET = "net.mcreator.jujutsucraft.procedures.KeyChangeTechniqueOnKeyPressedProcedure";
-    private static final String TRIGGER = "com.ghosts.abyss.mixin.YujiWheelEntryMixin";
+    private static final String TRIGGER = "com.ghosts.abyss.mixin.YujiSkillSelectionMixin";
     private static final String OWNER = "net.mcreator.jujutsucrafts.mixins.KeyChangeTechniqueOnKeyPressedProcedureMixin";
     private static final String MERGED = "Lorg/spongepowered/asm/mixin/transformer/meta/MixinMerged;";
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";

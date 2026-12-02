@@ -161,7 +161,6 @@
     "VesselGhostDomainMixin$Lifecycle",
     "VesselGhostDomainMixin$Arena",
     "VesselGhostDomainMixin$Neutralization",
-    "YujiNativeWheelMixin",
     "YujiDeathPaintingMixin",
     "YujiSecondaryTechniqueMixin",
     "YujiSwitchTechniqueMixin",
@@ -180,7 +179,8 @@
     "TransferredSukunaFingerCountMixin$BodyItem",
     "RushStartMixin",
     "JjskPlayerValidationBypassMixin",
-    "YujiWheelEntryMixin"
+    "YujiSkillSelectionMixin",
+    "YujiSkillSelectionMixin$Scan"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
