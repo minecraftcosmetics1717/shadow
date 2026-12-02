@@ -176,7 +176,10 @@
     "EnchainHeldActionsMixin$PlayerStart",
     "EnchainHeldActionsMixin$MegumiAI",
     "VesselPossessionAccess",
-    "VesselPossessionSessionAccess"
+    "VesselPossessionSessionAccess",
+    "MegumiTransferredShrineMixin",
+    "TransferredSukunaFingerCountMixin$Level",
+    "TransferredSukunaFingerCountMixin$BodyItem"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
