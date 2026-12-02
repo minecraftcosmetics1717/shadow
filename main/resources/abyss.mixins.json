@@ -167,7 +167,16 @@
     "YujiSwitchTechniqueMixin",
     "YujiAddonExecutionMixin",
     "YujiDisableModuloGrantMixin",
-    "YujiDismantleWorldCutMixin"
+    "YujiDismantleWorldCutMixin",
+    "RushExecutionMixin",
+    "RushNativeWheelMixin",
+    "RushAddonWheelMixin",
+    "ScriptedGrabReservationMixin",
+    "EnchainMahoragaRitualMixin",
+    "EnchainHeldActionsMixin$PlayerStart",
+    "EnchainHeldActionsMixin$MegumiAI",
+    "VesselPossessionAccess",
+    "VesselPossessionSessionAccess"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

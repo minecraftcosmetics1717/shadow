@@ -18,7 +18,7 @@ public final class TechniqueCooldownManager {
 
     private static final int[] MANAGED_SKILLS = {
             // Sukuna
-            105, 106, 107, 111, 112, 113,
+            105, 106, 107, 108, 111, 112, 113,
             // Gojo
             206, 207, 208, 209, 215,
             // Choso / Blood Manipulation
@@ -238,6 +238,8 @@ public final class TechniqueCooldownManager {
         return getRemainingTicks(player, skillId) > 0;
     }
     public static void captureJcCooldown(ServerPlayer player, int skillId, int durationTicks) {
+        // Rush starts its own cooldown at release or a failed approach.
+        if (skillId == 108 && player.getPersistentData().getDouble("skill") == 108D) return;
         // Native procedure IDs are temporary; capture the corresponding Yuji skill instead.
         skillId = YujiShrineMoves.cooldownSkill(player, skillId);
         if (!isManaged(skillId) || durationTicks <= 0) return;

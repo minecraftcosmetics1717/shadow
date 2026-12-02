@@ -3,6 +3,7 @@ package com.ghosts.abyss.entity;
 import com.ghosts.abyss.vessel.VesselCombatAI;
 import com.ghosts.abyss.vessel.VesselShrineAI;
 import com.ghosts.abyss.vessel.VesselDefenseAI;
+import com.ghosts.abyss.vessel.VesselRush;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -79,17 +80,28 @@ public final class VesselBodyEntity extends Monster {
     }
 
     @Override public void tick() {
-        if (!level().isClientSide()) {
+        boolean scripted = !level().isClientSide() && VesselRush.active(this);
+        if (!level().isClientSide() && !scripted) {
             VesselDefenseAI.tickBeforeEffects(this);
             VesselShrineAI.tickHealing(this);
         }
-        super.tick();
-        if (!level().isClientSide() && isAlive()) VesselShrineAI.syncCooldown(this);
+        // Suppress vanilla goals only for the duration of this tick. Never persist NoAI
+        // on the body as part of a temporary cinematic/session.
+        if (scripted) {
+            boolean previousNoAi = isNoAi();
+            setNoAi(true);
+            try { super.tick(); }
+            finally { setNoAi(previousNoAi); }
+        } else super.tick();
+        if (!level().isClientSide() && isAlive()) {
+            if (VesselRush.active(this)) VesselRush.tick(this);
+            else if (!scripted) VesselShrineAI.syncCooldown(this);
+        }
     }
 
     @Override public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide() && isAlive()) combatAI.tick();
+        if (!level().isClientSide() && isAlive() && !VesselRush.active(this)) combatAI.tick();
     }
 
     public static AttributeSupplier.Builder createAttributes() {
