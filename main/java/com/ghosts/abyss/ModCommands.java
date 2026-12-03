@@ -2,8 +2,8 @@ package com.ghosts.abyss;
 
 import com.ghosts.abyss.blackflash.BlackFlashPoints;
 import com.ghosts.abyss.command.TotalityCommand;
-import com.ghosts.abyss.domain.OpenDomain;
-import com.ghosts.abyss.domain.RefinementPoints;
+import com.ghosts.abyss.domain.open.OpenDomain;
+import com.ghosts.abyss.domain.clash.RefinementPoints;
 import com.ghosts.abyss.event.FirstJoinTechniqueHandler;
 import com.ghosts.abyss.progression.AdvTechPoints;
 import com.ghosts.abyss.quest.QuestCommands;
@@ -11,7 +11,6 @@ import com.ghosts.abyss.rct.RctPoints;
 import com.ghosts.abyss.technique.TechniqueTransferService;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.ghosts.abyss.network.PacketRequestUnlockOpenDomain;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;

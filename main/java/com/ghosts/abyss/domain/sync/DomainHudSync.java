@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.sync;
 
 import com.ghosts.abyss.domain.arena.DomainArenaService;
 import com.ghosts.abyss.domain.clash.DomainClash;

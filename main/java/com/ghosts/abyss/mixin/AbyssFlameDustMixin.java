@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import net.mcreator.jujutsucraft.entity.FlameArrowEntity;
 import net.mcreator.jujutsucraft.procedures.GetEntityFromUUIDProcedure;
 import net.mcreator.jujutsucraft.procedures.LogicOwnerExistProcedure;

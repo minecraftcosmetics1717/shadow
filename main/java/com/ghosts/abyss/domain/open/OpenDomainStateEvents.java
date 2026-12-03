@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.open;
 
 import net.minecraft.server.level.ServerPlayer;
 

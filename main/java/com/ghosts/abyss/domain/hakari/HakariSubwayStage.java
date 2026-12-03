@@ -1,7 +1,7 @@
 package com.ghosts.abyss.domain.hakari;
 
 import com.ghosts.abyss.Abyss;
-import com.ghosts.abyss.domain.DomainDimBlockGuard;
+import com.ghosts.abyss.domain.arena.DomainDimBlockGuard;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstance;
 import com.ghosts.abyss.domain.core.DomainInstanceManager;

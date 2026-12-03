@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.open;
 
 import com.ghosts.abyss.domain.core.DomainDimension;
 import net.mcreator.jujutsucraft.init.JujutsucraftModEntities;

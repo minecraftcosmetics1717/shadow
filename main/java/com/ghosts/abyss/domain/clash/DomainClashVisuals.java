@@ -1,8 +1,8 @@
 
 package com.ghosts.abyss.domain.clash;
 
-import com.ghosts.abyss.domain.DagonDomainTerrain;
-import com.ghosts.abyss.domain.DomainDimBlockGuard;
+import com.ghosts.abyss.domain.arena.DagonDomainTerrain;
+import com.ghosts.abyss.domain.arena.DomainDimBlockGuard;
 import com.ghosts.abyss.domain.arena.DomainArenaBuilder;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstance;

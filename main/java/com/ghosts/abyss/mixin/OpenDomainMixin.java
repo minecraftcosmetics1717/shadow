@@ -2,9 +2,8 @@
 package com.ghosts.abyss.mixin;
 
 import com.ghosts.abyss.AbyssGamerules;
-import com.ghosts.abyss.domain.OpenDomain;
+import com.ghosts.abyss.domain.open.OpenDomain;
 
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;

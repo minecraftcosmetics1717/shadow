@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.arena;
 
 import com.ghosts.abyss.block.ModBlocks;
 import com.ghosts.abyss.domain.clash.DomainClashParticipants;

@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.teleport;
 
 import com.ghosts.abyss.domain.arena.DomainArenaService;
 import com.ghosts.abyss.domain.arena.DomainSpawnPositions;

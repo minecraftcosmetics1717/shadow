@@ -1,6 +1,6 @@
 package com.ghosts.abyss.domain.surehit;
 
-import com.ghosts.abyss.domain.RyuDomainDecorations;
+import com.ghosts.abyss.domain.decorations.RyuDomainDecorations;
 import com.ghosts.abyss.domain.arena.DomainArenaService;
 import com.ghosts.abyss.domain.clash.DomainClash;
 import com.ghosts.abyss.domain.clash.DomainClashParticipants;

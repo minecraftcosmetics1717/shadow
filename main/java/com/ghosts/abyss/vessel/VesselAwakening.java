@@ -3,7 +3,7 @@ package com.ghosts.abyss.vessel;
 import com.ghosts.abyss.ability.CursedTechniqueEvents;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstanceManager;
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import com.ghosts.abyss.technique.TechniqueIds;
 import net.mcreator.jujutsucraft.entity.TodoAoiEntity;
 import net.mcreator.jujutsucraft.init.JujutsucraftModItems;

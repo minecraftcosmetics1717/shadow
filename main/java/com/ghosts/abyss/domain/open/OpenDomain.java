@@ -1,6 +1,7 @@
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.open;
 
 import com.ghosts.abyss.Abyss;
+import com.ghosts.abyss.domain.clash.RefinementPoints;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketSyncOpenDomainData;
 import com.ghosts.abyss.progression.AdvTechPoints;

@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.sync;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;

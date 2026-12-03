@@ -1,7 +1,8 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.sync;
 
 import com.ghosts.abyss.Abyss;
+import com.ghosts.abyss.domain.open.OpenDomain;
 import com.ghosts.abyss.progression.AdvTechPoints;
 
 import java.util.List;

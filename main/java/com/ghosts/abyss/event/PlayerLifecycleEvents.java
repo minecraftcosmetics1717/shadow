@@ -5,14 +5,13 @@ import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.AbyssGamerules;
 import com.ghosts.abyss.KeybindConfig;
 
-import com.ghosts.abyss.ability.AbilityScanHandler;
 import com.ghosts.abyss.ability.CursedTechniqueEvents;
 import com.ghosts.abyss.blackflash.BlackFlashPoints;
 import com.ghosts.abyss.csm.CsmRoster;
 import com.ghosts.abyss.csm.CsmSpiritData;
-import com.ghosts.abyss.domain.HollowWickerBasketEvents;
-import com.ghosts.abyss.domain.OpenDomain;
-import com.ghosts.abyss.domain.RefinementPoints;
+import com.ghosts.abyss.domain.surehit.HollowWickerBasketEvents;
+import com.ghosts.abyss.domain.open.OpenDomain;
+import com.ghosts.abyss.domain.clash.RefinementPoints;
 import com.ghosts.abyss.network.*;
 import com.ghosts.abyss.progression.AdvTechPoints;
 import com.ghosts.abyss.rct.RctPoints;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.EntityType;
 
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;

@@ -1,4 +1,4 @@
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.arena;
 
 public final class DomainDimBlockGuard {
     private static final ThreadLocal<Integer> ALLOW = ThreadLocal.withInitial(() -> 0);

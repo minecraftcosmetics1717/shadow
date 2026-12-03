@@ -1,6 +1,6 @@
 package com.ghosts.abyss.domain.arena;
 
-import com.ghosts.abyss.domain.DomainTeleport;
+import com.ghosts.abyss.domain.teleport.DomainTeleport;
 import com.ghosts.abyss.domain.hakari.HakariSubwayStage;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainEvents;

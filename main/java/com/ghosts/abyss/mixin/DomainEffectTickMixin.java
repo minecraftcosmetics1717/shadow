@@ -4,7 +4,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;

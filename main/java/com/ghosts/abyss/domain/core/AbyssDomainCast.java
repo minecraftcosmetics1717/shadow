@@ -2,8 +2,7 @@
 package com.ghosts.abyss.domain.core;
 
 import com.ghosts.abyss.domain.clash.DomainClash;
-import com.ghosts.abyss.domain.DomainCooldown;
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

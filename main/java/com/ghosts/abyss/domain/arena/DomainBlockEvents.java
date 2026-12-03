@@ -1,4 +1,4 @@
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.arena;
 
 import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.resources.ResourceLocation;

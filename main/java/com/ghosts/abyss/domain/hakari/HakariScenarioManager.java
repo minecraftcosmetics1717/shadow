@@ -1,7 +1,7 @@
 package com.ghosts.abyss.domain.hakari;
 
 import com.ghosts.abyss.Abyss;
-import com.ghosts.abyss.domain.DomainDimBlockGuard;
+import com.ghosts.abyss.domain.arena.DomainDimBlockGuard;
 import com.ghosts.abyss.entity.HakariScenarioActor;
 import com.ghosts.abyss.init.JujutsuSlopEntities;
 import net.minecraft.core.BlockPos;

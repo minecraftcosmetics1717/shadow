@@ -2,7 +2,7 @@ package com.ghosts.abyss.quest;
 
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstanceManager;
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;

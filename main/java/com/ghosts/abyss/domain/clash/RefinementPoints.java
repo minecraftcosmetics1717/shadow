@@ -1,4 +1,4 @@
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.clash;
 
 import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.network.ModNetwork;

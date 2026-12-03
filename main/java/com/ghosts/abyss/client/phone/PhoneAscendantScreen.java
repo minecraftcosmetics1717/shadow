@@ -4,7 +4,7 @@ import com.ghosts.abyss.progression.AdvTechPoints;
 import com.ghosts.abyss.AbyssGamerules;
 import com.ghosts.abyss.ModItems;
 import com.ghosts.abyss.sukuna.PerfectBodySync;
-import com.ghosts.abyss.domain.RefinementPoints;
+import com.ghosts.abyss.domain.clash.RefinementPoints;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketPurchaseBindingVow;
 import com.ghosts.abyss.network.PacketRecoverBindingVow;

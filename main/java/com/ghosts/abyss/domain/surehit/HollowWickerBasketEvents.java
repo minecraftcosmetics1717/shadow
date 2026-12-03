@@ -1,5 +1,5 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.surehit;
 
 import com.ghosts.abyss.Abyss;
 

@@ -1,8 +1,10 @@
 
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.teleport;
 
 import com.ghosts.abyss.client.XaeroMinimapBridge;
 
+import com.ghosts.abyss.domain.sync.DomainPlayerSync;
+import com.ghosts.abyss.domain.clash.RefinementPoints;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainEvents;
 import net.minecraft.nbt.CompoundTag;

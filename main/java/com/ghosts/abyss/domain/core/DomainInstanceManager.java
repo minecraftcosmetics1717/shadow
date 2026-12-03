@@ -1,6 +1,6 @@
 package com.ghosts.abyss.domain.core;
 
-import com.ghosts.abyss.domain.DomainDimBlockGuard;
+import com.ghosts.abyss.domain.arena.DomainDimBlockGuard;
 import com.ghosts.abyss.domain.hakari.HakariSubwayStage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;

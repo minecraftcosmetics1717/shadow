@@ -1,5 +1,6 @@
-package com.ghosts.abyss.domain;
+package com.ghosts.abyss.domain.open;
 
+import com.ghosts.abyss.domain.core.DomainCooldown;
 import com.ghosts.abyss.domain.core.*;
 import com.ghosts.abyss.vessel.VesselGhostState;
 

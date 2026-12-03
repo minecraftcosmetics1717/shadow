@@ -2,7 +2,7 @@ package com.ghosts.abyss.vessel;
 
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstanceManager;
-import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
 import com.ghosts.abyss.entity.VesselBodyEntity;
 import com.ghosts.abyss.grab.GrabManager;
 import com.ghosts.abyss.mixin.VesselPossessionAccess;
