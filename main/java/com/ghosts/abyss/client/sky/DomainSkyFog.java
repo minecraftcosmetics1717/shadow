@@ -1,7 +1,7 @@
 package com.ghosts.abyss.client.sky;
 
 import com.ghosts.abyss.block.ModBlocks;
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;

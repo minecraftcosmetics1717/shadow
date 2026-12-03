@@ -1,5 +1,6 @@
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.level.BlockEvent;

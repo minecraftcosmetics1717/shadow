@@ -1,6 +1,6 @@
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.AbyssDomainCast;
 
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;

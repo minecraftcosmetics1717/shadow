@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.AbyssDomainCast;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

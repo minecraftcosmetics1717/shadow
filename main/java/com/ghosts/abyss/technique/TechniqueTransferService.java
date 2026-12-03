@@ -2,8 +2,8 @@ package com.ghosts.abyss.technique;
 
 import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.ability.CursedTechniqueEvents;
-import com.ghosts.abyss.domain.DomainDimension;
-import com.ghosts.abyss.domain.DomainInstanceManager;
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import com.ghosts.abyss.domain.OpenDomain;
 import com.ghosts.abyss.domain.OpenDomainLifecycle;
 import com.ghosts.abyss.effect.ModEffects;

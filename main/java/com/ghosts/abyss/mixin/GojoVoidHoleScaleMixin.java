@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.mcreator.jujutsucraft.client.particle.ParticleUnlimitedVoidHoleParticle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;

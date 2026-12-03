@@ -1,6 +1,6 @@
 package com.ghosts.abyss.domain.higuruma;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;

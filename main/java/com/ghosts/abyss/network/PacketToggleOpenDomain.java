@@ -3,6 +3,8 @@ package com.ghosts.abyss.network;
 import com.ghosts.abyss.AbyssGamerules;
 import com.ghosts.abyss.domain.OpenDomain;
 import java.util.function.Supplier;
+
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,7 +30,7 @@ public class PacketToggleOpenDomain {
                if (!this.hasDomainExpansionEffect(player)
                        && !com.ghosts.abyss.domain.OpenDomainLifecycle
                        .isActive(player.getUUID())
-                       && com.ghosts.abyss.domain.DomainInstanceManager
+                       && DomainInstanceManager
                        .getByOwner(player.getUUID()) == null) {
 
                   OpenDomain.toggle(player);

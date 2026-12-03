@@ -1,16 +1,14 @@
 
 package com.ghosts.abyss.client.sky;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 public final class DomainSkyTestRenderer {

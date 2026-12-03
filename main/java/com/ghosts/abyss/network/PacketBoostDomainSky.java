@@ -2,7 +2,7 @@
 package com.ghosts.abyss.network;
 
 import com.ghosts.abyss.client.sky.DomainSkyMaskRenderer;
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;

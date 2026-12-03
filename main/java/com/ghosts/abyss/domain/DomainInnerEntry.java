@@ -3,6 +3,11 @@ package com.ghosts.abyss.domain;
 
 import com.ghosts.abyss.Abyss;
 
+import com.ghosts.abyss.domain.arena.DomainOverworldShell;
+import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainInstance;
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

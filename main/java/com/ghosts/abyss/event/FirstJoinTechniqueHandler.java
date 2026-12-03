@@ -10,7 +10,7 @@ import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 

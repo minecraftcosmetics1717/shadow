@@ -1,8 +1,8 @@
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.AbyssDomainCast;
-import com.ghosts.abyss.domain.DomainInstance;
-import com.ghosts.abyss.domain.DomainInstanceManager;
+import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.DomainInstance;
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;

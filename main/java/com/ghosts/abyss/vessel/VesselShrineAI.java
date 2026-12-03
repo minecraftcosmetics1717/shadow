@@ -2,12 +2,12 @@ package com.ghosts.abyss.vessel;
 
 import com.ghosts.abyss.entity.VesselBodyEntity;
 import com.ghosts.abyss.domain.OpenDomainLifecycle;
-import com.ghosts.abyss.domain.AbyssDomainCast;
-import com.ghosts.abyss.domain.DomainArenaService;
-import com.ghosts.abyss.domain.DomainClash;
+import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.arena.DomainArenaService;
+import com.ghosts.abyss.domain.clash.DomainClash;
 import com.ghosts.abyss.domain.DomainCooldown;
-import com.ghosts.abyss.domain.DomainDimension;
-import com.ghosts.abyss.domain.DomainInstance;
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainInstance;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.mcreator.jujutsucraft.entity.FlameArrowEntity;
 import net.mcreator.jujutsucraft.entity.GojoSatoruEntity;

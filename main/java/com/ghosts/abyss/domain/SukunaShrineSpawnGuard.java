@@ -1,6 +1,7 @@
 
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.mcreator.jujutsucraft.init.JujutsucraftModEntities;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;

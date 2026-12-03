@@ -1,5 +1,6 @@
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.domain.core.*;
 import com.ghosts.abyss.vessel.VesselGhostState;
 
 import com.ghosts.abyss.entity.VesselBodyEntity;

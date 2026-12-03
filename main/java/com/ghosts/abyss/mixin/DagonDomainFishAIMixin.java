@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DagonDomainFish;
+import com.ghosts.abyss.domain.surehit.DagonDomainFish;
 import net.mcreator.jujutsucraft.entity.SeaSerpentEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;

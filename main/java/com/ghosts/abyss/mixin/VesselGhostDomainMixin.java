@@ -1,8 +1,8 @@
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DomainArenaService;
-import com.ghosts.abyss.domain.DomainLifecycle;
-import com.ghosts.abyss.domain.DomainNeutralization;
+import com.ghosts.abyss.domain.arena.DomainArenaService;
+import com.ghosts.abyss.domain.core.DomainLifecycle;
+import com.ghosts.abyss.domain.surehit.DomainNeutralization;
 import com.ghosts.abyss.vessel.VesselGhostState;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;

@@ -3,7 +3,7 @@ package com.ghosts.abyss.client.sky;
 import com.ghosts.abyss.block.DomainSkyBlock;
 import com.ghosts.abyss.block.DomainSkyBlock.SkyType;
 import com.ghosts.abyss.block.ModBlocks;
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

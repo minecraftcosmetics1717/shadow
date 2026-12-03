@@ -2,6 +2,8 @@
 package com.ghosts.abyss.domain;
 
 import com.ghosts.abyss.block.ModBlocks;
+import com.ghosts.abyss.domain.clash.DomainClashParticipants;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;

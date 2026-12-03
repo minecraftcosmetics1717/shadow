@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.OpenDomainLifecycle;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;

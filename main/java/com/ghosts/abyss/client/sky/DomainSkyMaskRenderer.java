@@ -1,6 +1,7 @@
 package com.ghosts.abyss.client.sky;
 
 import com.ghosts.abyss.block.DomainSkyBlock.SkyType;
+import com.ghosts.abyss.client.sky.types.MahitoSky;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import net.minecraft.client.Minecraft;
@@ -28,6 +29,7 @@ public final class DomainSkyMaskRenderer {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         DomainSkyCache.tick(Minecraft.getInstance());
+        MahitoSky.tick(Minecraft.getInstance());
     }
 
     @SubscribeEvent
@@ -79,6 +81,10 @@ public final class DomainSkyMaskRenderer {
                     DomainSkyFog.apply(mc);
                     sky.bind();
                     sky.drawWithShader(skyMatrix, projection, GameRenderer.getPositionColorShader());
+                    if (type == SkyType.MAHITO) {
+                        VertexBuffer.unbind();
+                        MahitoSky.renderDecorations(mc, camera, skyMatrix, projection);
+                    }
                 } finally {
                     VertexBuffer.unbind();
                     RenderSystem.setShaderFogStart(oldFogStart);

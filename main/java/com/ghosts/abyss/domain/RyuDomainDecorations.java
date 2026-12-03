@@ -1,6 +1,9 @@
 
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.domain.clash.DomainClashParticipants;
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainInstance;
 import net.mcreator.jujutsucraft.init.JujutsucraftModAttributes;
 import net.mcreator.jujutsucraft.init.JujutsucraftModEntities;
 import net.mcreator.jujutsucraft.procedures.PlayAnimationEntity2Procedure;

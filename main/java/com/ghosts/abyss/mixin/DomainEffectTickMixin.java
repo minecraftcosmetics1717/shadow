@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import com.ghosts.abyss.domain.OpenDomainLifecycle;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;
 
@@ -46,7 +47,7 @@ public class DomainEffectTickMixin {
               && entity.getPersistentData().getDouble("skill_domain") != 1.0D
               && entity.getPersistentData().getDouble("select") != 1.0D
               && !(entity.level().dimension().equals(
-              com.ghosts.abyss.domain.DomainDimension.ID)
+              DomainDimension.ID)
               && entity.getPersistentData()
               .getBoolean("abyss_domain_handled"))) {
 

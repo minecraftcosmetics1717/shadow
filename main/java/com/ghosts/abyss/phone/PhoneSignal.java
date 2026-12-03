@@ -1,6 +1,6 @@
 package com.ghosts.abyss.phone;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.quest.QuestDimension;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PhoneMessagePackets;

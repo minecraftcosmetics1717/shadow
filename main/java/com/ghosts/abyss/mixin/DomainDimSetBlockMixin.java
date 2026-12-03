@@ -2,8 +2,8 @@ package com.ghosts.abyss.mixin;
 
 import com.ghosts.abyss.block.ModBlocks;
 import com.ghosts.abyss.domain.DomainDimBlockGuard;
-import com.ghosts.abyss.domain.DomainDimension;
-import com.ghosts.abyss.domain.DomainOverworldShell;
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.arena.DomainOverworldShell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

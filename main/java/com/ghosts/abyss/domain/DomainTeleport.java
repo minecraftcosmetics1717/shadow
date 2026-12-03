@@ -3,6 +3,8 @@ package com.ghosts.abyss.domain;
 
 import com.ghosts.abyss.client.XaeroMinimapBridge;
 
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainEvents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

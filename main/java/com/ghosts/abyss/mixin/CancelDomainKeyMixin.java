@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DomainInstanceManager;
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import com.ghosts.abyss.domain.OpenDomainLifecycle;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;

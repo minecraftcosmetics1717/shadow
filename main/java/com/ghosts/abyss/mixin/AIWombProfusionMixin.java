@@ -1,6 +1,7 @@
 
 package com.ghosts.abyss.mixin;
 
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;
 
@@ -43,7 +44,7 @@ public class AIWombProfusionMixin {
         // Only apply this inside Abyss's
         // custom domain dimension.
         if (!entity.level().dimension().equals(
-                com.ghosts.abyss.domain.DomainDimension.ID
+                DomainDimension.ID
         )) {
             return;
         }

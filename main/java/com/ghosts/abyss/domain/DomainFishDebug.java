@@ -1,6 +1,9 @@
 
 package com.ghosts.abyss.domain;
 
+import com.ghosts.abyss.domain.core.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainInstance;
+import com.ghosts.abyss.domain.core.DomainInstanceManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;

@@ -1,7 +1,7 @@
 package com.ghosts.abyss.client;
 
 import com.ghosts.abyss.block.ModBlocks;
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Block;

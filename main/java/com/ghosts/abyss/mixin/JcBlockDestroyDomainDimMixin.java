@@ -1,6 +1,6 @@
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.domain.DomainDimension;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.quest.QuestDimension;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
