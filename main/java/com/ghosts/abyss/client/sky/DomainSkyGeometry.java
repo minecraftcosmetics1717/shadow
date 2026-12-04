@@ -30,6 +30,8 @@ public final class DomainSkyGeometry {
                 case INFINITE_VOID -> InfiniteVoidSky.create();
                 case MOUNTAIN -> MountainSky.create();
                 case GAMBLE -> GambleSky.create();
+                case BLOODWATER -> BloodwaterSky.create();
+                case SUKUNA -> SukunaSky.create();
             };
             SKIES.put(type, sky);
         }
@@ -39,6 +41,7 @@ public final class DomainSkyGeometry {
     static void clear() {
         for (VertexBuffer sky : SKIES.values()) sky.close();
         SKIES.clear();
+        BloodwaterSky.clear();
     }
 
     /** Standard 32 x 16 sphere, without extra geometry. */
@@ -87,7 +90,6 @@ public final class DomainSkyGeometry {
                                   float horizontal, float vertical, int brightness) {
         builder.vertex(cx + sx * horizontal + ux * vertical,
                        cy + sy * horizontal + uy * vertical,
-                       cz + sz * horizontal + uz * vertical)
-               .color(brightness, brightness, brightness, 255).endVertex();
+                       cz + sz * horizontal + uz * vertical).color(brightness, brightness, brightness, 255).endVertex();
     }
 }

@@ -2,6 +2,7 @@ package com.ghosts.abyss.domain.open;
 
 import com.ghosts.abyss.domain.core.DomainCooldown;
 import com.ghosts.abyss.domain.core.*;
+import com.ghosts.abyss.domain.decorations.SukunaDomainParticles;
 import com.ghosts.abyss.vessel.VesselGhostState;
 
 import com.ghosts.abyss.entity.VesselBodyEntity;
@@ -249,6 +250,11 @@ public final class OpenDomainLifecycle {
             }
             prepareShrineTargets(level, caster, session);
             tickJcShrineAttacks(level, caster, session, controller);
+            SukunaDomainParticles.tick(
+                    level,
+                    caster,
+                    session.center(),
+                    RADIUS);
         }
     }
 

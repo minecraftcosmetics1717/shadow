@@ -29,47 +29,11 @@ public class DomainArenaBuilder {
     private static BlockState abyssBarrier() {
         return ModBlocks.DOMAIN_BARRIER.get().defaultBlockState();
     }
-    private static BlockState abyssSand() {
-        return ModBlocks.DOMAIN_SAND.get().defaultBlockState();
-    }
-    private static BlockState abyssSandBlack() {
-        return ModBlocks.DOMAIN_SAND_BLACK.get().defaultBlockState();
-    }
-    private static BlockState abyssGravel() {
-        return ModBlocks.DOMAIN_GRAVEL.get().defaultBlockState();
-    }
-    private static BlockState abyssRed() {
-        return ModBlocks.DOMAIN_RED.get().defaultBlockState();
-    }
-    private static BlockState abyssFlower() {
-        return ModBlocks.DOMAIN_FLOWER.get().defaultBlockState();
-    }
-    private static BlockState abyssBone() {
-        return ModBlocks.DOMAIN_BONE.get().defaultBlockState();
-    }
     private static BlockState abyssBirch() {
         return ModBlocks.DOMAIN_BIRCH.get().defaultBlockState();
     }
-    private static BlockState abyssWhite() {
-        return ModBlocks.DOMAIN_WHITE.get().defaultBlockState();
-    }
-    private static BlockState abyssBlueSky() {
-        return ModBlocks.DOMAIN_BLUE_SKY.get().defaultBlockState();
-    }
-    private static BlockState abyssBlack() {
-        return ModBlocks.DOMAIN_BLACK.get().defaultBlockState();
-    }
     private static BlockState abyssRock() {
         return ModBlocks.DOMAIN_ROCK.get().defaultBlockState();
-    }
-    private static BlockState abyssMountain() {
-        return ModBlocks.DOMAIN_MOUNTAIN.get().defaultBlockState();
-    }
-    private static BlockState abyssMountainMagma() {
-        return ModBlocks.DOMAIN_MOUNTAIN_MAGMA.get().defaultBlockState();
-    }
-    private static BlockState abyssMountainDeepslate() {
-        return ModBlocks.DOMAIN_MOUNTAIN_DEEPSLATE.get().defaultBlockState();
     }
 
     /** JC barrier — overworld only */
@@ -91,7 +55,7 @@ public class DomainArenaBuilder {
     public static BlockState floorState(double skillDomain) {
         int id = (int) Math.round(skillDomain);
         return switch (id) {
-            case 1 -> ModBlocks.DOMAIN_RED.get().defaultBlockState();           // Sukuna
+            case 1 -> ModBlocks.DOMAIN_SKY_BLOODWATER.get().defaultBlockState();           // Sukuna
             case 2 -> ModBlocks.DOMAIN_SKY_INFINITE_VOID.get().defaultBlockState(); // Gojo
             case 4 -> ModBlocks.DOMAIN_MOUNTAIN.get().defaultBlockState(); // Jogo
             case 5 -> ModBlocks.DOMAIN_GRAVEL.get().defaultBlockState();        // Yuta
@@ -119,9 +83,9 @@ public class DomainArenaBuilder {
     public static BlockState interiorState(double skillDomain) {
         int id = (int) Math.round(skillDomain);
         return switch (id) {
-            case 1 -> ModBlocks.DOMAIN_SKY_WOMB.get().defaultBlockState();        // Sukuna
+            case 1 -> ModBlocks.DOMAIN_SKY_SUKUNA.get().defaultBlockState();        // Sukuna
             case 2 -> ModBlocks.DOMAIN_SKY_INFINITE_VOID.get().defaultBlockState(); // Gojo
-            case 4 -> ModBlocks.DOMAIN_SKY_MOUNTAIN.get().defaultBlockState(); // Jogo
+            case 4 -> ModBlocks.DOMAIN_MOUNTAIN.get().defaultBlockState(); // Jogo
             case 5 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState();        // Yuta
             case 6 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState();        // Megumi
             case 8 -> ModBlocks.DOMAIN_SKY_DAY.get().defaultBlockState();       // Dagon (no blue_sky block yet)

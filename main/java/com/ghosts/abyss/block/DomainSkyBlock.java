@@ -1,4 +1,3 @@
-
 package com.ghosts.abyss.block;
 
 import net.minecraft.core.BlockPos;
@@ -14,7 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 
 public class DomainSkyBlock extends Block {
-
     public enum SkyType {
         DAY,
         MAHITO,
@@ -24,14 +22,16 @@ public class DomainSkyBlock extends Block {
         WOMB,
         MOUNTAIN,
         GAMBLE,
-        NIGHT
+        NIGHT,
+        SUKUNA,
+        BLOODWATER
     }
 
     private final SkyType skyType;
 
     public DomainSkyBlock(SkyType skyType) {
         super(BlockBehaviour.Properties.of()
-                .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                .mapColor((skyType == SkyType.BLOODWATER || skyType == SkyType.SUKUNA) ? MapColor.COLOR_RED : MapColor.COLOR_LIGHT_BLUE)
                 .strength(-1.0F, 3600000.0F)
                 .noLootTable()
                 .noOcclusion()
@@ -40,8 +40,7 @@ public class DomainSkyBlock extends Block {
                 .isRedstoneConductor((state, level, pos) -> false)
                 .isSuffocating((state, level, pos) -> false)
                 .isViewBlocking((state, level, pos) -> false)
-                .lightLevel(state -> skyType == SkyType.NIGHT ? 0 : 15));
-
+                .lightLevel(state -> skyType == SkyType.NIGHT || skyType == SkyType.BLOODWATER ? 0 : 15));
         this.skyType = skyType;
     }
 
@@ -55,34 +54,19 @@ public class DomainSkyBlock extends Block {
     }
 
     @Override
-    public boolean skipRendering(
-            BlockState state,
-            BlockState adjacentState,
-            net.minecraft.core.Direction direction) {
+    public boolean skipRendering(BlockState state, BlockState adjacentState,
+                                 net.minecraft.core.Direction direction) {
         return adjacentState.getBlock() instanceof DomainSkyBlock;
     }
 
     @Override
-    public boolean addLandingEffects(
-            BlockState state1,
-            ServerLevel level,
-            BlockPos pos,
-            BlockState state2,
-            LivingEntity entity,
-            int numberOfParticles) {
-        // Prevent missing-texture particles
-        // when entities land on domain sky blocks.
+    public boolean addLandingEffects(BlockState state1, ServerLevel level, BlockPos pos,
+                                     BlockState state2, LivingEntity entity, int numberOfParticles) {
         return true;
     }
 
     @Override
-    public boolean addRunningEffects(
-            BlockState state,
-            Level level,
-            BlockPos pos,
-            Entity entity) {
-        // Prevent missing-texture particles
-        // when players sprint on domain sky blocks.
+    public boolean addRunningEffects(BlockState state, Level level, BlockPos pos, Entity entity) {
         return true;
     }
 }

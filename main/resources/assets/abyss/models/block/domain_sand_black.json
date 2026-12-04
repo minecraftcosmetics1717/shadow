@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "abyss:block/domain_sand_black",
-    "particle": "abyss:block/domain_sand_black"
-  },
-  "render_type": "solid"
-}

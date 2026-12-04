@@ -1,6 +1,7 @@
 package com.ghosts.abyss.client.sky;
 
 import com.ghosts.abyss.block.DomainSkyBlock.SkyType;
+import com.ghosts.abyss.client.sky.types.BloodwaterSky;
 import com.ghosts.abyss.client.sky.types.MahitoSky;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -20,7 +21,6 @@ import org.lwjgl.opengl.GL11;
 public final class DomainSkyMaskRenderer {
     private DomainSkyMaskRenderer() {}
 
-    // Public entry point used by the domain sky boost packet.
     public static void requestBoost() {
         DomainSkyCache.requestBoost();
     }
@@ -79,11 +79,19 @@ public final class DomainSkyMaskRenderer {
                 float[] oldFogColor = RenderSystem.getShaderFogColor().clone();
                 try {
                     DomainSkyFog.apply(mc);
+                    if (type == SkyType.BLOODWATER) {
+                        // Its depth darkness is baked into the gradient, not world fog.
+                        RenderSystem.setShaderFogStart(10000F);
+                        RenderSystem.setShaderFogEnd(10001F);
+                    }
                     sky.bind();
                     sky.drawWithShader(skyMatrix, projection, GameRenderer.getPositionColorShader());
                     if (type == SkyType.MAHITO) {
                         VertexBuffer.unbind();
                         MahitoSky.renderDecorations(mc, camera, skyMatrix, projection);
+                    } else if (type == SkyType.BLOODWATER) {
+                        VertexBuffer.unbind();
+                        BloodwaterSky.render(mc, camera, skyMatrix, projection);
                     }
                 } finally {
                     VertexBuffer.unbind();

@@ -82,6 +82,11 @@ public class ModBlocks {
             register("domain_sky_mountain", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.MOUNTAIN));
     public static final RegistryObject<Block> DOMAIN_SKY_GAMBLE =
             register("domain_sky_gamble", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.GAMBLE));
+    public static final RegistryObject<Block> DOMAIN_SKY_BLOODWATER =
+            register("domain_sky_bloodwater", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.BLOODWATER));
+
+    public static final RegistryObject<Block> DOMAIN_SKY_SUKUNA =
+            register("domain_sky_sukuna", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.SUKUNA));
 
     public static final RegistryObject<Block> SEWER_GRATE =
             register("sewer_grate", SewerGrateBlock::new);

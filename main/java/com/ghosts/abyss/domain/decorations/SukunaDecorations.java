@@ -17,7 +17,7 @@ final class SukunaDecorations {
         // Centered when alone; toward the assigned side during clashes.
         double distance = inst.participants.size() > 1 ? 54.0D : 0.0D;
         double x = inst.arenaCenter.getX() + 0.5D;
-        double y = inst.arenaCenter.getY() + 1.0D;
+        double y = inst.arenaCenter.getY() + 0.0D;
         double z = inst.arenaCenter.getZ() + 0.5D;
         float yaw = 0.0F;
         switch (participant.side) {
