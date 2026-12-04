@@ -222,5 +222,6 @@
   "item.abyss.imprint_immobilization": "Imprint of Immobilization",
   "item.abyss.imprint_crystal": "Imprint of Crystal Curse",
   "tooltip.abyss.technique_imprint": "A remnant of an innate cursed technique",
-  "block.abyss.sewer_grate": "Sewer Grate"
+  "block.abyss.sewer_grate": "Sewer Grate",
+  "key.abyss.adrenaline": "Adrenaline"
 }

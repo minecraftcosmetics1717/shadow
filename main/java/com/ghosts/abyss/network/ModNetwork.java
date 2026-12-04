@@ -252,5 +252,11 @@ public class ModNetwork {
               PacketSyncGrabState::encode,
               PacketSyncGrabState::new,
               PacketSyncGrabState::handle);
+      CHANNEL.registerMessage(
+              id++,
+              PacketAdrenalineHold.class,
+              PacketAdrenalineHold::encode,
+              PacketAdrenalineHold::decode,
+              PacketAdrenalineHold::handle);
    }
 }

@@ -1,5 +1,6 @@
 package com.ghosts.abyss.mixin;
 
+import com.ghosts.abyss.blood.AbyssPiercingBlood;
 import com.ghosts.abyss.vessel.VesselAwakening;
 import com.ghosts.abyss.vessel.VesselPossession;
 import com.ghosts.abyss.vessel.YujiProgression;
@@ -28,6 +29,10 @@ public abstract class VesselNativeExecutionMixin {
         if (VesselPossession.isActive(player) || (skill >= 2103 && skill < 2120
                 && !YujiProgression.allowed(player, skill - 2100))) {
             VesselAwakening.clearCast(player);
+            ci.cancel();
+        } else if (skill == AbyssPiercingBlood.YUJI_SKILL) {
+            // The shared server tick owns this move; never run the native release attack.
+            AbyssPiercingBlood.execute(world, x, y, z, player);
             ci.cancel();
         } else if (YujiShrineMoves.execute(world, x, y, z, player, skill)) {
             ci.cancel();

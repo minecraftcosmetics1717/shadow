@@ -27,10 +27,10 @@ final class MahitoFloorHandRenderer {
     private static final ResourceLocation MODEL = new ResourceLocation("abyss", "models/sky/mahito_floor_hand.json");
     private static final ResourceLocation TEXTURE = new ResourceLocation("abyss", "textures/block/mahito.png");
 
-    private static final float SCALE = 24.0F;
-    private static final float TOP_OFFSET = -1.0F;
-    private static final float OFFSET_X = -2.0F;
-    private static final float OFFSET_Z = 0.0F;
+    private static final float SCALE = 18.0F;
+    private static final float TOP_OFFSET = 0.0F;
+    private static final float OFFSET_X = -5.0F;
+    private static final float OFFSET_Z = 10.0F;
     private static final float YAW_DEGREES = 180.0F;
 
     private static VertexBuffer hand;

@@ -16,9 +16,11 @@ public final class MahitoSky {
 
     public static void tick(Minecraft mc) {
         MahitoFloorHandRenderer.tick(mc);
+        MahitoCeilingWebRenderer.tick(mc);
     }
 
     public static void renderDecorations(Minecraft mc, Vec3 camera, Matrix4f pose, Matrix4f projection) {
+        MahitoCeilingWebRenderer.render(mc, camera, pose, projection);
         MahitoFloorHandRenderer.render(mc, camera, pose, projection);
     }
 

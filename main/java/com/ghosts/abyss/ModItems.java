@@ -1,6 +1,7 @@
 package com.ghosts.abyss;
 
 import com.ghosts.abyss.item.BindingVowItem;
+import com.ghosts.abyss.item.BloodBagItem;
 import com.ghosts.abyss.item.CursedFingerItem;
 import com.ghosts.abyss.item.HeadwearItem;
 import com.ghosts.abyss.item.TechniqueImprintItem;
@@ -13,8 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ModItems {
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, Abyss.MOD_ID);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, Abyss.MOD_ID);
+    public static final RegistryObject<Item> BLOOD_BAG = ITEMS.register("blood_bag", BloodBagItem::new);
     public static final RegistryObject<Item> BINDING_VOW = ITEMS.register("binding_vow", BindingVowItem::new);
     public static final RegistryObject<Item> CURSED_FINGER = ITEMS.register("cursed_finger", CursedFingerItem::new);
     public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", HeadwearItem::new);
@@ -26,7 +27,6 @@ public class ModItems {
     public static final RegistryObject<Item> IMPRINT_SOUL = ITEMS.register("imprint_soul", () -> new TechniqueImprintItem(15));
     public static final RegistryObject<Item> IMPRINT_COPY = ITEMS.register("imprint_copy", () -> new TechniqueImprintItem(5));
     public static final List<RegistryObject<Item>> NEW_IMPRINTS = registerNewImprints();
-
     private static List<RegistryObject<Item>> registerNewImprints() {
         List<RegistryObject<Item>> items = new ArrayList<>();
         for (var entry : TechniqueImprintCatalog.ENTRIES) {

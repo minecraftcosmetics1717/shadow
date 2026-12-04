@@ -94,6 +94,7 @@
     "YutaDomainExecuteMixin",
     "IdleTransfigurationMixin",
     "BloodTechniqueOverrideMixin",
+    "BloodSkillGateMixin",
     "PiercingBloodCostMixin",
     "GojoBluePunchBlackFlashMixin",
     "SixEyesInfinityUnlockMixin",
@@ -180,7 +181,12 @@
     "RushStartMixin",
     "JjskPlayerValidationBypassMixin",
     "YujiSkillSelectionMixin",
-    "YujiSkillSelectionMixin$Scan"
+    "YujiSkillSelectionMixin$Scan",
+    "BloodWeatherCooldownMixin",
+    "BloodAddonSelectionMixin",
+    "BloodAddonSelectionMixin$Scan",
+    "BloodAddonExecutionMixin",
+    "BloodMeteoriteCooldownMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

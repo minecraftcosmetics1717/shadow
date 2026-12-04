@@ -22,7 +22,7 @@ public final class TechniqueCooldownManager {
             // Gojo
             206, 207, 208, 209, 215,
             // Choso / Blood Manipulation
-            1005, 1006, 1007, 1008, 1016, 1018, 1019,
+            1005, 1006, 1007, 1008, 1010, 1011, 1016, 1018, 1019,
             // Hakari
             2904, 2905, 2906, 2907,
             // Naoya
@@ -197,6 +197,29 @@ public final class TechniqueCooldownManager {
             }
         }
         if (changedSkills) data.put(COOLDOWNS_KEY, cooldowns);
+        return changed;
+    }
+    public static boolean acceleratePhysicalCooldowns(
+            ServerPlayer player, int extraTicks) {
+        if (extraTicks <= 0) return false;
+        CompoundTag data = player.getPersistentData();
+        long currentTick = now(player);
+        CompoundTag cooldowns =
+                data.getCompound(COOLDOWNS_KEY);
+        boolean changed = false;
+        for (int skillId : MANAGED_SKILLS) {
+            if (!usesCombatCooldown(skillId)) continue;
+            String key = Integer.toString(skillId);
+            long end = cooldowns.getLong(key);
+            if (end > currentTick) {
+                cooldowns.putLong(
+                        key, Math.max(currentTick, end - extraTicks));
+                changed = true;
+            }
+        }
+        if (changed) {
+            data.put(COOLDOWNS_KEY, cooldowns);
+        }
         return changed;
     }
     public static boolean isSelectedPhysicalSkill(ServerPlayer player) {

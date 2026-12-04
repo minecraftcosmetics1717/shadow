@@ -1,10 +1,10 @@
 package com.ghosts.abyss.mixin;
 
+import com.ghosts.abyss.blood.AbyssPiercingBlood;
 import com.ghosts.abyss.vessel.VesselAwakening;
 import com.ghosts.abyss.vessel.VesselPossession;
 import com.ghosts.abyss.vessel.YujiProgression;
 import com.ghosts.abyss.vessel.YujiShrineMoves;
-import net.mcreator.jujutsucraft.procedures.PiercingBloodProcedure;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;
@@ -26,9 +26,9 @@ public abstract class YujiAddonExecutionMixin {
             cir.setReturnValue(true);
         } else if (YujiShrineMoves.execute(world, x, y, z, player, skill)) {
             cir.setReturnValue(true);
-        } else if (skill == 2113) {
-            // Normal Piercing Blood stays normal even on old Modulo saves.
-            PiercingBloodProcedure.execute(world, x, y, z, player);
+        } else if (skill == AbyssPiercingBlood.YUJI_SKILL) {
+            // Neither the original release attack nor the Modulo homing attack runs for 2113.
+            AbyssPiercingBlood.execute(world, x, y, z, player);
             cir.setReturnValue(true);
         }
     }

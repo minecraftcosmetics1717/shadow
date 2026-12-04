@@ -1,5 +1,7 @@
 package com.ghosts.abyss.mixin;
 
+import com.ghosts.abyss.blood.BloodSkillAvailability;
+import com.ghosts.abyss.blood.BloodManipulationEvents;
 import com.ghosts.abyss.vessel.VesselAwakening;
 import com.ghosts.abyss.vessel.VesselPossession;
 import com.ghosts.abyss.vessel.YujiProgression;
@@ -15,20 +17,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "net.mcreator.jujutsucraft.procedures.StartCursedTechniqueProcedure", priority = 20000, remap = false)
+@Mixin(targets="net.mcreator.jujutsucraft.procedures.StartCursedTechniqueProcedure",priority=20000,remap=false)
 public abstract class VesselSkillStartMixin {
-    @Inject(method = "execute", at = @At("HEAD"), cancellable = true, remap = false)
-    private static void abyss$gate(LevelAccessor world, double x, double y, double z, Entity entity, CallbackInfo ci) {
-        if (!(entity instanceof ServerPlayer player)) return;
-        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
-        if (vars == null) return;
-        double ct = vars.SecondTechnique ? vars.PlayerCurseTechnique2 : vars.PlayerCurseTechnique;
-        int slot = (int) vars.PlayerSelectCurseTechnique;
-        if (VesselAwakening.isAwakening(player) || VesselPossession.isActive(player)
-                || (ct == 21 && slot != 20 && slot != 21 && !YujiProgression.allowed(player, slot))
-                || (VesselAwakening.isItadori(player) && player.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get()))) {
-            player.getPersistentData().putBoolean("PRESS_Z", false);
-            ci.cancel();
+    @Inject(method="execute",at=@At("HEAD"),cancellable=true,remap=false)
+    private static void abyss$gate(LevelAccessor w,double x,double y,double z,Entity entity,CallbackInfo ci){
+        if(!(entity instanceof ServerPlayer p))return;
+        var vars=p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);if(vars==null)return;
+        double ct=vars.SecondTechnique?vars.PlayerCurseTechnique2:vars.PlayerCurseTechnique;int slot=(int)vars.PlayerSelectCurseTechnique;
+        if(VesselAwakening.isAwakening(p)||VesselPossession.isActive(p)||(ct==21&&slot!=20&&slot!=21&&!YujiProgression.allowed(p,slot))
+            ||(VesselAwakening.isItadori(p)&&p.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get()))
+            ||((ct==10||ct==21)&&!BloodSkillAvailability.allowed(p,(int)ct*100+slot))
+            ||(ct==10&&!BloodManipulationEvents.canPay(p,1000+slot))){
+            p.getPersistentData().putBoolean("PRESS_Z",false);ci.cancel();
         }
     }
 }

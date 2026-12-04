@@ -1,280 +1,76 @@
-
 package com.ghosts.abyss.blood;
 
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketPiercingBloodPose;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
+import com.ghosts.abyss.vessel.VesselAwakening;
+import com.ghosts.abyss.vessel.VesselPossession;
+import com.ghosts.abyss.vessel.YujiProgression;
 import net.mcreator.jujutsucraft.init.JujutsucraftModAttributes;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
-
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.PlayAnimationProcedure;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
+/** Both regular Piercing Blood skills now require a prepared reserve. */
 public final class AbyssPiercingBlood {
-
-    public static final int PREPARATION_TICKS = 40;
-    private static final double FIRING_CE_PER_TICK = 3.0D;
-    private static final String CHARGE_KEY =
-            "abyss_piercing_blood_charge";
-
-    private static final String READY_KEY =
-            "abyss_piercing_blood_ready";
-    private static final String POSE_KEY =
-            "abyss_piercing_blood_pose_active";
-    // Slowness II
-    private static final int SLOWNESS_AMPLIFIER = 3;
-
+    public static final int BLOOD_SKILL=1007, YUJI_SKILL=2113;
+    public static final int PREPARATION_TICKS=0;
+    private static final String CHARGE_KEY="abyss_piercing_blood_charge", READY_KEY="abyss_piercing_blood_ready", POSE_KEY="abyss_piercing_blood_pose_active", ACTIVE_SKILL_KEY="abyss_piercing_blood_active_skill", FIXED_KEY="abyss_piercing_blood_fixed";
+    private static final int CONTINUOUS_TICKS=100, BURST_TICKS=4;
     private AbyssPiercingBlood() {}
-
-    private static void playPiercingBloodAnimation(
-            ServerPlayer player) {
-        AttributeInstance animation = player.getAttribute(
-                JujutsucraftModAttributes.ANIMATION_1.get());
-
-        if (animation == null) {
-            return;
+    public static boolean supportsSkill(int id){return id==BLOOD_SKILL||id==YUJI_SKILL;}
+    public static void execute(LevelAccessor world,double x,double y,double z,Entity entity) { /* server tick owns cast */ }
+    public static boolean isRunning(Entity e){return e.getPersistentData().getBoolean(READY_KEY);}
+    public static boolean isReady(Entity e){return isRunning(e);}
+    public static void tick(ServerPlayer p){
+        var d=p.getPersistentData(); int skill=(int)d.getDouble("skill"); boolean holding=d.getBoolean("PRESS_Z");
+        if(isRunning(p)){
+            int active=d.getInt(ACTIVE_SKILL_KEY); boolean fixed=d.getBoolean(FIXED_KEY);
+            boolean same=skill==active || (fixed&&skill==0);
+            if(!same||!valid(p,active)||(!fixed&&!holding)){stop(p);return;}
+            int ticks=d.getInt(CHARGE_KEY);
+            if(ticks>=(fixed?BURST_TICKS:CONTINUOUS_TICKS)){stop(p);return;}
+            if(!fixed&&!consumeEnergy(p,3)){stop(p);return;}
+            if(!fixed)animate(p);
+            if(!PiercingBloodBeam.update(p)){stop(p);return;}
+            d.putInt(CHARGE_KEY,ticks+1); return;
         }
-
-        // This is the same animation value used by
-        // Jujutsucraft's original Piercing Blood.
-        animation.setBaseValue(-4.0D);
-
-        PlayAnimationProcedure.execute(
-                player.level(),
-                player);
+        if(!supportsSkill(skill)) { syncPose(p,false); return; }
+        if(!valid(p,skill)||!holding){clear(p,skill);return;}
+        var bag=BloodReserveManager.bag(p); var ball=bag==null?BloodReserveManager.ball(p):null;
+        if(bag==null&&ball==null){clear(p,skill);return;}
+        boolean fixed=bag!=null; double cost=fixed?12:3;
+        if(!hasEnergy(p,cost)){clear(p,skill);return;}
+        Vec3 origin=null,dir=null;
+        if(fixed){origin=bag.position().add(0,bag.getBbHeight()*.5,0); dir=PiercingBloodBeam.aimPoint(p).subtract(origin).normalize(); if(dir.lengthSqr()<.001)dir=p.getLookAngle();}
+        if(!PiercingBloodBeam.begin(p,origin,dir)){clear(p,skill);return;}
+        consumeEnergy(p,cost);
+        if(fixed)bag.discard();else BloodReserveManager.consumeBall(ball);
+        d.putInt(ACTIVE_SKILL_KEY,skill);d.putBoolean(FIXED_KEY,fixed);d.putBoolean(READY_KEY,true);d.putInt(CHARGE_KEY,1);
+        if(!fixed)animate(p);
+        if(!PiercingBloodBeam.update(p))stop(p);
     }
-
-    public static void execute(
-            LevelAccessor world,
-            double x,
-            double y,
-            double z,
-            Entity entity) {
-        // The original Piercing Blood procedure
-        // is intentionally disabled.
-        //
-        // Our server tick handler controls the
-        // preparation and firing states.
+    private static boolean valid(ServerPlayer p,int skill){
+        return supportsSkill(skill)&&p.isAlive()&&!p.isSpectator()&&!VesselAwakening.isAwakening(p)&&!VesselPossession.isActive(p)
+            &&!BloodSkillAvailability.wetBlocked(p,skill)
+            &&(skill!=YUJI_SKILL||YujiProgression.allowed(p,13));
     }
-
-    public static void tick(ServerPlayer player) {
-
-        CompoundTag data = player.getPersistentData();
-
-        boolean activeSkill =
-                (int) data.getDouble("skill") == 1007;
-
-        boolean holding =
-                data.getBoolean("PRESS_Z");
-
-        // If our technique was previously running
-        // but is no longer active, clean it up.
-        if (!activeSkill || !holding) {
-
-            syncFirstPersonPose(player, false);
-
-            if (isRunning(player)) {
-                stop(player);
-            }
-
-            return;
-        }
-
-// Start the first-person hand pose.
-        syncFirstPersonPose(player, true);
-
-        // Apply short-duration slowness continuously
-        // during both preparation and firing.
-        applySlowness(player);
-        playPiercingBloodAnimation(player);
-        int charge = data.getInt(CHARGE_KEY);
-
-        if (data.getBoolean(READY_KEY)) {
-
-            if (!consumeFiringEnergy(player)) {
-                stop(player);
-                return;
-            }
-
-            PiercingBloodBeam.update(player);
-            return;
-        }
-
-        charge++;
-
-        data.putInt(CHARGE_KEY, charge);
-
-        // Spawn critical-hit particles only
-        // during the preparation phase.
-        if (charge <= PREPARATION_TICKS) {
-            spawnPreparationParticles(player);
-        }
-
-        if (charge >= PREPARATION_TICKS) {
-            data.putBoolean(READY_KEY, true);
-
-            if (!consumeFiringEnergy(player)) {
-                stop(player);
-                return;
-            }
-
-            PiercingBloodBeam.update(player);
-        }
+    private static void animate(ServerPlayer p){
+        syncPose(p,true); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,3,3,false,false,false));
+        var a=p.getAttribute(JujutsucraftModAttributes.ANIMATION_1.get());if(a!=null){a.setBaseValue(-4D);PlayAnimationProcedure.execute(p.level(),p);}
     }
-    private static void syncFirstPersonPose(
-            ServerPlayer player,
-            boolean active) {
-        CompoundTag data = player.getPersistentData();
-        if (data.getBoolean(POSE_KEY) == active) {
-            return;
-        }
-
-        data.putBoolean(POSE_KEY, active);
-
-        ModNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new PacketPiercingBloodPose(active));
-    }
-    private static void applySlowness(
-            ServerPlayer player) {
-
-        player.addEffect(
-                new MobEffectInstance(
-                        MobEffects.MOVEMENT_SLOWDOWN,
-                        3,
-                        SLOWNESS_AMPLIFIER,
-                        false,
-                        false,
-                        false));
-    }
-
-    private static void spawnPreparationParticles(
-            ServerPlayer player) {
-
-        if (!(player.level() instanceof ServerLevel level)) {
-            return;
-        }
-
-        level.sendParticles(
-                ParticleTypes.CRIT,
-
-                player.getX(),
-                player.getY() + player.getBbHeight() * 0.5D,
-                player.getZ(),
-
-                4,
-
-                player.getBbWidth() * 0.6D,
-                player.getBbHeight() * 0.4D,
-                player.getBbWidth() * 0.6D,
-
-                0.03D);
-    }
-
-    private static boolean isRunning(Entity entity) {
-
-        CompoundTag data = entity.getPersistentData();
-
-        return data.contains(CHARGE_KEY)
-                || data.getBoolean(READY_KEY);
-    }
-
-    public static void stop(ServerPlayer player) {
-
-        CompoundTag data = player.getPersistentData();
-        syncFirstPersonPose(player, false);
-        boolean wasRunning = isRunning(player);
-
-
-        if (wasRunning) {
-            PiercingBloodBeam.stop(player);
-
-            // Start Piercing Blood's individual cooldown
-            // when firing ends or the technique is interrupted.
-            if (!player.isCreative()) {
-                TechniqueCooldownManager.startCooldown(
-                        player,
-                        1007,
-                        100);
-            }
-        }
-
-        reset(player);
-
-
-        reset(player);
-        // Only end JC's technique if our Piercing
-        // Blood was actually running.
-        if (!wasRunning) {
-            return;
-        }
-
-        // Clear the active skill.
-        if ((int) data.getDouble("skill") == 1007) {
-            data.putDouble("skill", 0.0D);
-
-            // JC uses this effect to track
-            // whether a technique is active.
-            player.removeEffect(
-                    JujutsucraftModMobEffects
-                            .CURSED_TECHNIQUE.get());
-        }
-
-        // Do not remove JC's cooldown effects.
-        // The temporary slowness expires naturally.
-    }
-
-    public static void reset(ServerPlayer player) {
-
-        CompoundTag data = player.getPersistentData();
-
-        data.remove(CHARGE_KEY);
-        data.remove(READY_KEY);
-        syncFirstPersonPose(player, false);
-    }
-
-    private static boolean consumeFiringEnergy(
-            ServerPlayer player) {
-        // Creative players do not consume CE.
-        if (player.isCreative()) {
-            return true;
-        }
-
-        JujutsucraftModVariables.PlayerVariables vars =
-                player.getCapability(
-                        JujutsucraftModVariables
-                                .PLAYER_VARIABLES_CAPABILITY
-                ).orElse(null);
-
-        if (vars == null) {
-            return false;
-        }
-
-        if (vars.PlayerCursePower < FIRING_CE_PER_TICK) {
-            return false;
-        }
-
-        vars.PlayerCursePower -= FIRING_CE_PER_TICK;
-
-        // Synchronize the CE display with the client.
-        vars.syncPlayerVariables(player);
-
-        return true;
-    }
-
-    public static boolean isReady(Entity entity) {
-
-        return entity.getPersistentData()
-                .getBoolean(READY_KEY);
-    }
+    private static void syncPose(ServerPlayer p,boolean active){var d=p.getPersistentData();if(d.getBoolean(POSE_KEY)==active)return;d.putBoolean(POSE_KEY,active);ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new PacketPiercingBloodPose(active));}
+    private static boolean hasEnergy(ServerPlayer p,double cost){return p.isCreative()||p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).map(v->v.PlayerCursePower>=cost).orElse(false);}
+    private static boolean consumeEnergy(ServerPlayer p,double cost){if(p.isCreative())return true;var v=p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);if(v==null||v.PlayerCursePower<cost)return false;v.PlayerCursePower-=cost;v.syncPlayerVariables(p);return true;}
+    private static void clear(ServerPlayer p,int skill){if((int)p.getPersistentData().getDouble("skill")==skill){p.getPersistentData().putDouble("skill",0);p.getPersistentData().putBoolean("PRESS_Z",false);p.removeEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());}syncPose(p,false);}
+    public static void stop(ServerPlayer p){var d=p.getPersistentData();int skill=d.getInt(ACTIVE_SKILL_KEY);boolean running=isRunning(p);reset(p);if(running&&supportsSkill(skill)&&!p.isCreative())TechniqueCooldownManager.startCooldown(p,skill,100);if(supportsSkill(skill))clear(p,skill);else syncPose(p,false);}
+    public static void reset(ServerPlayer p){PiercingBloodBeam.stop(p);var d=p.getPersistentData();d.remove(CHARGE_KEY);d.remove(READY_KEY);d.remove(ACTIVE_SKILL_KEY);d.remove(FIXED_KEY);syncPose(p,false);}
 }
