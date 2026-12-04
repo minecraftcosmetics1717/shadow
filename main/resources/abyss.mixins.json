@@ -191,7 +191,11 @@
     "TenShadowsAddonExecutionMixin",
     "SavageJawStrikeFixMixin",
     "SavageJawStrikeFixMixin$Expire",
-    "TenShadowsAddonExecutionMixin$Start"
+    "TenShadowsAddonExecutionMixin$Start",
+    "ToadAIMixin",
+    "ToadAIMixin$Wells",
+    "ToadAIMixin$GenericAttack",
+    "TechniqueSwitchSoundMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

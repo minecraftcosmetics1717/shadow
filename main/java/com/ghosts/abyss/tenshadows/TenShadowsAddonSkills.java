@@ -14,9 +14,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /** Restores the JJSK Ten Shadows wheel without enabling its global selector. */
+@Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class TenShadowsAddonSkills {
     public static final int SAVAGE_JAW = 603;
     public static final int CANCEL_SAVAGE_JAW = 622;
@@ -72,9 +76,16 @@ public final class TenShadowsAddonSkills {
                 || player.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get());
     }
 
+    /** The extension requires both shikigami to be tamed, not unsummoned.
+     * JC uses -1 for an active summon and -2 for a destroyed shikigami. */
+    private static boolean tamedForFusion(ServerPlayer player, int index, String advancement) {
+        double state = shadowState(player, index);
+        return state > -2D && (state == 1D || hasAdvancement(player, advancement));
+    }
+
     private static boolean canUseWells(ServerPlayer player) {
-        return tamedAndAvailable(player, 4, "skill_nue")
-                && tamedAndAvailable(player, 6, "skill_toad");
+        return tamedForFusion(player, 4, "skill_nue")
+                && tamedForFusion(player, 6, "skill_toad");
     }
 
     private static boolean canUseElephantPiercing(ServerPlayer player) {
@@ -258,11 +269,38 @@ public final class TenShadowsAddonSkills {
             Selection selection = describeSlot(player, slot, false);
             if (selection == null) continue;
             // Shadow Dive already bypasses native shikigami progression in Abyss.
-            if (slot != 19 && ChangeTechniqueTestProcedure.execute(world, x, y, z, player, 6D, slot)) continue;
+            // JC rejects ordinary Toad while its summon is active (-1).
+            // The fusion has its own stricter taming/destroyed-state checks.
+            boolean wells = slot == 10 && WELLS_NAME.equals(selection.name()) && canUseWells(player);
+            if (slot != 19 && !wells
+                    && ChangeTechniqueTestProcedure.execute(world, x, y, z, player, 6D, slot)) continue;
             apply(player, slot, selection);
             return;
         }
         apply(player, 0, describeSlot(player, 0, false));
+    }
+
+    /** Refresh only the Toad/fusion slot when crouching changes or a taming
+     * advancement is earned. Do not disturb a cast or the ability catalog. */
+    @SubscribeEvent
+    public static void refreshWellsSelection(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                || player.tickCount % 2 != 0 || !player.isAlive() || !isLoaded()
+                || !activeTenShadows(player) || AbilityScanHandler.isPermissive()
+                || player.getPersistentData().getDouble("skill") != 0D
+                || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) return;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null || vars.PlayerSelectCurseTechnique != 10D) return;
+        Selection selection = describeSlot(player, 10, false);
+        if (selection == null || (selection.name().equals(vars.PlayerSelectCurseTechniqueName)
+                && selection.cost() == vars.PlayerSelectCurseTechniqueCostOrgin)) return;
+        if (!WELLS_NAME.equals(selection.name()) && ChangeTechniqueTestProcedure.execute(
+                player.level(), player.getX(), player.getY(), player.getZ(), player, 6D, 10D)) {
+            vars.noChangeTechnique = true;
+            select(player, player.level(), player.getX(), player.getY(), player.getZ());
+            return;
+        }
+        apply(player, 10, selection);
     }
 
     /** Update the contextual entry without stepping the wheel after form changes. */

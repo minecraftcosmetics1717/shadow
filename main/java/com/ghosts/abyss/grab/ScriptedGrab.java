@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Explicitly controlled, non-player grab sessions. Never selected by combat AI. */
+/** Explicitly controlled non-player grab reservations. */
 public final class ScriptedGrab {
     private static final Map<UUID, LivingEntity> HELD = new HashMap<>();
     private static final Map<UUID, UUID> BY_GRABBER = new HashMap<>();
@@ -23,9 +23,15 @@ public final class ScriptedGrab {
     public static boolean isHolding(LivingEntity entity) { return BY_GRABBER.containsKey(entity.getUUID()); }
 
     public static boolean start(LivingEntity grabber, LivingEntity target) {
+        return startAtRange(grabber, target, 4D);
+    }
+
+    /** Share the existing reservations with ranged grab callers, without changing melee ranges. */
+    public static boolean startAtRange(LivingEntity grabber, LivingEntity target, double range) {
         if (!(grabber.level() instanceof ServerLevel) || grabber == target
                 || !grabber.isAlive() || !target.isAlive() || target.level() != grabber.level()
-                || grabber.distanceToSqr(target) > 16D || target.isPassenger()
+                || !Double.isFinite(range) || range < 0D
+                || grabber.distanceToSqr(target) > range * range || target.isPassenger()
                 || (target instanceof Player p && (p.isCreative() || p.isSpectator()))
                 || isHolding(grabber) || isHeld(grabber) || isHolding(target)
                 || isHeld(target) || GrabManager.isGrabbed(grabber) || GrabManager.isGrabbed(target)
@@ -50,8 +56,6 @@ public final class ScriptedGrab {
         Vec3 horizontal = grabber.getLookAngle().multiply(1D, 0D, 1D);
         if (horizontal.lengthSqr() < 1E-4D) horizontal = Vec3.directionFromRotation(0F, grabber.getYRot());
         Vec3 desired = grabber.position().subtract(horizontal.normalize().scale(1.25D));
-        // Like GrabManager, wait at the current safe position rather than aborting
-        // the entire grab just because the preferred attachment point is obstructed.
         if (!grabber.level().noCollision(target, target.getBoundingBox().move(desired.subtract(target.position())))) return true;
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0F;

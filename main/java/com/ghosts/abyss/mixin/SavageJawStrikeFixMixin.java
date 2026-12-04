@@ -50,7 +50,7 @@ public abstract class SavageJawStrikeFixMixin {
     @Mixin(targets = "net.mcreator.jujutsucrafts.procedures.SavageJawStrikeEffectExpiresProcedure", remap = false)
     public static abstract class Expire {
         @Inject(method = "execute", at = @At("HEAD"), cancellable = true, remap = false)
-        private static void abyss$savageCooldown(Entity entity, CallbackInfo ci) {
+        private static void abyss$savageCooldown(LevelAccessor world, Entity entity, CallbackInfo ci) {
             if (!(entity instanceof ServerPlayer player)) return;
             if (!player.isCreative()) {
                 TechniqueCooldownManager.startCooldown(player, TenShadowsAddonSkills.SAVAGE_JAW,
