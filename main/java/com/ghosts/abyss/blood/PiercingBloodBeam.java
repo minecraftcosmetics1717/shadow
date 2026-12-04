@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import java.util.*;
 
-/** Shared damage for Choso and Yuji. Bag shots are fixed in world space. */
+/** Shared beam geometry and grade scaling. Water never applies blood poisoning. */
 public final class PiercingBloodBeam {
     public static final double MAX_RANGE=48D;
     private static final double HIT_RADIUS=.20;
@@ -84,7 +84,7 @@ public final class PiercingBloodBeam {
             float before=target.getHealth();
             if(target.hurt(level.damageSources().magic(),damage)) {
                 state.lastHit.put(target.getUUID(),state.ticks);
-                if(target.getHealth()<before) BloodPoisoningHandler.apply(p,target);
+                if(!beam.isWaterVariant() && target.getHealth()<before) BloodPoisoningHandler.apply(p,target);
             }
         }
         state.ticks++; return true;

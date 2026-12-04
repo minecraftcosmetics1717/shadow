@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;
@@ -136,9 +135,6 @@ public final class TenShadowsAddonSkills {
         data.putInt(CAST_VARIANT, variantAllowed(player, variant) ? variant : 0);
         // Match JC's normal shikigami initialization, using the accepted cast's cost.
         data.putDouble("cnt10", Math.max(vars.PlayerSelectCurseTechniqueCost, 1D));
-        if (skill == SHADOW_DOG || skill == WELLS_ABYSS) {
-            data.putDouble("cnt5", data.getInt(CAST_VARIANT) == skill ? 1D : 0D);
-        }
     }
 
     private static int castVariant(ServerPlayer player, int skill) {
@@ -149,19 +145,10 @@ public final class TenShadowsAddonSkills {
         return variantAllowed(player, variant) ? variant : 0;
     }
 
-    /** Used only by the JJSK summon callbacks. Nonplayer behavior is untouched.
-     * A normal cast returns false so crouching cannot replace it mid-execution. */
-    public static boolean allowAddonSummon(Entity entity) {
-        if (!(entity instanceof ServerPlayer player)) return true;
-        var data = player.getPersistentData();
-        int skill = (int) data.getDouble("skill");
-        if (skill != SHADOW_DOG && skill != WELLS_ABYSS) return true;
-        if (data.getInt(CAST_SKILL) != skill && !activeTenShadows(player)) return true;
-        boolean addon = castVariant(player, skill) == skill;
-        // Both original JJSK callbacks use cnt5 == 1 to run their full summon.
-        if (addon) data.putDouble("cnt5", 1D);
-        else if (data.getDouble("cnt1") == 0D) data.putDouble("cnt5", 0D);
-        return addon;
+    /** The accepted cast, not a later crouch or a changed wheel entry, owns the variant. */
+    public static boolean isAddonSummonCast(ServerPlayer player, int skill) {
+        return (skill == SHADOW_DOG || skill == WELLS_ABYSS)
+                && isLoaded() && castVariant(player, skill) == skill;
     }
 
     public static boolean ownsElephantCast(ServerPlayer player) {
@@ -171,7 +158,7 @@ public final class TenShadowsAddonSkills {
     }
 
     public static boolean isElephantPiercingCast(ServerPlayer player) {
-        return castVariant(player, ELEPHANT_PIERCING) == ELEPHANT_PIERCING;
+        return ownsElephantCast(player) && castVariant(player, ELEPHANT_PIERCING) == ELEPHANT_PIERCING;
     }
 
     public static void initializeNativeSummonCost(ServerPlayer player) {
@@ -212,14 +199,14 @@ public final class TenShadowsAddonSkills {
             case 4 -> new Selection(translated("jujutsu.technique.cancel"), 0D, true, true);
             case 5 -> new Selection(shikigami("divine_dog_white"), 100D);
             case 6 -> new Selection(shikigami("divine_dog_black"), 100D);
-            case 7 -> shift && canUseShadowDog(player)
+            case 7 -> shift && isLoaded() && canUseShadowDog(player)
                     ? new Selection(SHADOW_DOG_NAME, 500D)
                     : new Selection(shikigami("divine_dog_totality"), 400D);
             case 8 -> shift && (creative || hasAdvancement(player, "skill_nue_titan"))
                     ? new Selection(shikigami("nue_totality"), 500D)
                     : new Selection(shikigami("nue"), 250D);
             case 9 -> new Selection(shikigami("great_serpent"), 300D);
-            case 10 -> shift && canUseWells(player)
+            case 10 -> shift && isLoaded() && canUseWells(player)
                     ? new Selection(WELLS_NAME, 200D)
                     : new Selection(shikigami("toad"), 150D);
             case 11 -> {

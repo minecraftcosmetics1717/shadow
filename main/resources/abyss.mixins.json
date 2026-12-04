@@ -191,8 +191,7 @@
     "TenShadowsAddonExecutionMixin",
     "SavageJawStrikeFixMixin",
     "SavageJawStrikeFixMixin$Expire",
-    "TenShadowsAddonExecutionMixin$Start",
-    "TenShadowsAddonExecutionMixin$SummonHooks"
+    "TenShadowsAddonExecutionMixin$Start"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
