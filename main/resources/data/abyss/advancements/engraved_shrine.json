@@ -1,0 +1,23 @@
+{
+  "parent": "jujutsucraft:skill_itadori",
+  "display": {
+    "icon": {
+      "item": "jujutsucraft:sukuna_finger"
+    },
+    "title": {
+      "text": "Engraved Shrine"
+    },
+    "description": {
+      "text": "Contain Sukuna for one hour and transfer him out of your body."
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

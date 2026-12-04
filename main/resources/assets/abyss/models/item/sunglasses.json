@@ -1,0 +1,12 @@
+{
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "abyss:item/i_sunglasses"
+  },
+  "perspectives": {
+    "head": {
+      "parent": "abyss:item/m_sunglasses"
+    }
+  }
+}
