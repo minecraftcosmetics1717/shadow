@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;
@@ -22,6 +23,13 @@ public final class TenShadowsAddonSkills {
     public static final int CANCEL_SAVAGE_JAW = 622;
     public static final int SAVAGE_JAW_END_COOLDOWN = 300;
     private static final int SLOT_COUNT = 23;
+    public static final int SHADOW_DOG = 607;
+    public static final int WELLS_ABYSS = 610;
+    public static final int ELEPHANT_PIERCING = 611;
+    private static final String CAST_SKILL = "abyss_tenshadows_cast_skill";
+    private static final String CAST_VARIANT = "abyss_tenshadows_cast_variant";
+    private static final String SHADOW_DOG_NAME = "Divine Dog: Shadow";
+    private static final String WELLS_NAME = "The Well's Unknown Abyss";
     private static final ResourceLocation SAVAGE_EFFECT =
             new ResourceLocation("jujutsucrafts", "savage_jaw_strike");
 
@@ -52,6 +60,124 @@ public final class TenShadowsAddonSkills {
 
     private static double shadowState(ServerPlayer player, int index) {
         return player.getPersistentData().getDouble("TenShadowsTechnique" + index);
+    }
+
+    /** Zero also means an untamed shikigami is available for its ritual. */
+    private static boolean tamedAndAvailable(ServerPlayer player, int index, String advancement) {
+        double state = shadowState(player, index);
+        return state >= 0D && (state > 0D || hasAdvancement(player, advancement));
+    }
+
+    private static boolean canUseShadowDog(ServerPlayer player) {
+        return hasAdvancement(player, "sorcerer_grade_special")
+                || player.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get());
+    }
+
+    private static boolean canUseWells(ServerPlayer player) {
+        return tamedAndAvailable(player, 4, "skill_nue")
+                && tamedAndAvailable(player, 6, "skill_toad");
+    }
+
+    private static boolean canUseElephantPiercing(ServerPlayer player) {
+        return player.isCreative() || (tamedAndAvailable(player, 7, "skill_max_elephant")
+                && hasAdvancement(player, "skill_max_elephant_piercing_blood"));
+    }
+
+    private static boolean isVariantSlot(int skill) {
+        return skill == SHADOW_DOG || skill == WELLS_ABYSS || skill == ELEPHANT_PIERCING;
+    }
+
+    private static int requestedVariant(ServerPlayer player, int skill) {
+        if (!isVariantSlot(skill) || !activeTenShadows(player)) return 0;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null || (int) vars.PlayerSelectCurseTechnique != skill - 600) return 0;
+        String name = vars.PlayerSelectCurseTechniqueName;
+        return switch (skill) {
+            case SHADOW_DOG -> isLoaded() && SHADOW_DOG_NAME.equals(name) ? skill : 0;
+            case WELLS_ABYSS -> isLoaded() && WELLS_NAME.equals(name) ? skill : 0;
+            case ELEPHANT_PIERCING -> translated("jujutsu.technique.choso3").equals(name) ? skill : 0;
+            default -> 0;
+        };
+    }
+
+    private static boolean variantAllowed(ServerPlayer player, int variant) {
+        return switch (variant) {
+            case SHADOW_DOG -> isLoaded() && canUseShadowDog(player);
+            case WELLS_ABYSS -> isLoaded() && canUseWells(player);
+            case ELEPHANT_PIERCING -> canUseElephantPiercing(player);
+            default -> true;
+        };
+    }
+
+    /** Reject stale unlocked variants BEFORE JC charges the player's CE. */
+    public static boolean validateSelectedVariant(ServerPlayer player) {
+        if (!activeTenShadows(player)) return true;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null) return true;
+        int slot = (int) vars.PlayerSelectCurseTechnique;
+        int variant = requestedVariant(player, 600 + slot);
+        if (variantAllowed(player, variant)) return true;
+        Selection selection = describeSlot(player, slot, false);
+        if (selection != null) apply(player, slot, selection);
+        return false;
+    }
+
+    /** Called only after JC commits a cast and resets its counters. */
+    public static void captureCast(ServerPlayer player) {
+        var data = player.getPersistentData();
+        data.remove(CAST_SKILL);
+        data.remove(CAST_VARIANT);
+        int skill = (int) data.getDouble("skill");
+        if (!activeTenShadows(player) || !isVariantSlot(skill)) return;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars == null || (int) vars.PlayerSelectCurseTechnique != skill - 600) return;
+        int variant = requestedVariant(player, skill);
+        data.putInt(CAST_SKILL, skill);
+        data.putInt(CAST_VARIANT, variantAllowed(player, variant) ? variant : 0);
+        // Match JC's normal shikigami initialization, using the accepted cast's cost.
+        data.putDouble("cnt10", Math.max(vars.PlayerSelectCurseTechniqueCost, 1D));
+        if (skill == SHADOW_DOG || skill == WELLS_ABYSS) {
+            data.putDouble("cnt5", data.getInt(CAST_VARIANT) == skill ? 1D : 0D);
+        }
+    }
+
+    private static int castVariant(ServerPlayer player, int skill) {
+        var data = player.getPersistentData();
+        if (data.getInt(CAST_SKILL) == skill) return data.getInt(CAST_VARIANT);
+        // Support an already-running native cast with no saved snapshot.
+        int variant = requestedVariant(player, skill);
+        return variantAllowed(player, variant) ? variant : 0;
+    }
+
+    /** Used only by the JJSK summon callbacks. Nonplayer behavior is untouched.
+     * A normal cast returns false so crouching cannot replace it mid-execution. */
+    public static boolean allowAddonSummon(Entity entity) {
+        if (!(entity instanceof ServerPlayer player)) return true;
+        var data = player.getPersistentData();
+        int skill = (int) data.getDouble("skill");
+        if (skill != SHADOW_DOG && skill != WELLS_ABYSS) return true;
+        if (data.getInt(CAST_SKILL) != skill && !activeTenShadows(player)) return true;
+        boolean addon = castVariant(player, skill) == skill;
+        // Both original JJSK callbacks use cnt5 == 1 to run their full summon.
+        if (addon) data.putDouble("cnt5", 1D);
+        else if (data.getDouble("cnt1") == 0D) data.putDouble("cnt5", 0D);
+        return addon;
+    }
+
+    public static boolean ownsElephantCast(ServerPlayer player) {
+        return player.getPersistentData().getDouble("skill") == ELEPHANT_PIERCING
+                && (player.getPersistentData().getInt(CAST_SKILL) == ELEPHANT_PIERCING
+                    || activeTenShadows(player));
+    }
+
+    public static boolean isElephantPiercingCast(ServerPlayer player) {
+        return castVariant(player, ELEPHANT_PIERCING) == ELEPHANT_PIERCING;
+    }
+
+    public static void initializeNativeSummonCost(ServerPlayer player) {
+        if (player.getPersistentData().getDouble("cnt10") != 0D) return;
+        var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if (vars != null) player.getPersistentData().putDouble("cnt10", Math.max(vars.PlayerSelectCurseTechniqueCost, 1D));
     }
 
     private static boolean canUseSavage(ServerPlayer player) {
@@ -86,21 +212,18 @@ public final class TenShadowsAddonSkills {
             case 4 -> new Selection(translated("jujutsu.technique.cancel"), 0D, true, true);
             case 5 -> new Selection(shikigami("divine_dog_white"), 100D);
             case 6 -> new Selection(shikigami("divine_dog_black"), 100D);
-            case 7 -> shift && (hasAdvancement(player, "sorcerer_grade_special")
-                    || player.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get()))
-                    ? new Selection("Divine Dog: Shadow", 500D)
+            case 7 -> shift && canUseShadowDog(player)
+                    ? new Selection(SHADOW_DOG_NAME, 500D)
                     : new Selection(shikigami("divine_dog_totality"), 400D);
             case 8 -> shift && (creative || hasAdvancement(player, "skill_nue_titan"))
                     ? new Selection(shikigami("nue_totality"), 500D)
                     : new Selection(shikigami("nue"), 250D);
             case 9 -> new Selection(shikigami("great_serpent"), 300D);
-            case 10 -> shift && shadowState(player, 6) >= 0D && shadowState(player, 4) >= 0D
-                    ? new Selection("The Well's Unknown Abyss", 200D)
+            case 10 -> shift && canUseWells(player)
+                    ? new Selection(WELLS_NAME, 200D)
                     : new Selection(shikigami("toad"), 150D);
             case 11 -> {
-                boolean elephant = (hasAdvancement(player, "skill_max_elephant") && shadowState(player, 7) >= 0D)
-                        || shadowState(player, 7) > 0D;
-                boolean piercing = shift && (creative || (elephant && hasAdvancement(player, "skill_max_elephant_piercing_blood")));
+                boolean piercing = shift && canUseElephantPiercing(player);
                 yield piercing ? new Selection(translated("jujutsu.technique.choso3"), 200D)
                         : new Selection(shikigami("max_elephant"), 750D);
             }
