@@ -1,5 +1,6 @@
 package com.ghosts.abyss.mixin;
 
+import com.ghosts.abyss.tenshadows.MaxElephantDrop;
 import com.ghosts.abyss.tenshadows.TenShadowsAddonMoves;
 import com.ghosts.abyss.tenshadows.TenShadowsAddonSkills;
 import com.ghosts.abyss.tenshadows.TenShadowsSlotBindings;
@@ -49,13 +50,25 @@ public abstract class TenShadowsAddonExecutionMixin {
             ci.cancel();
             return;
         }
+        // The independent water beam is handled by the same AbyssPiercingBlood tick.
+        // Do not let JC remove the effect or convert the cast to blood skill 1007.
+        if (skill == TenShadowsAddonSkills.ELEPHANT_PIERCING
+                && (TenShadowsAddonSkills.hasCapturedCast(player, skill)
+                    || TenShadowsAddonSkills.activeTenShadows(player))) {
+            if (!TenShadowsAddonSkills.isElephantPiercingCast(player)) {
+                data.putDouble("skill", 0D);
+                player.removeEffect(net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
+            }
+            ci.cancel();
+            return;
+        }
         if (TenShadowsAddonSkills.ownsElephantCast(player)) {
             TenShadowsAddonSkills.initializeNativeSummonCost(player);
-            if (!TenShadowsAddonSkills.isElephantPiercingCast(player)) {
+            if (TenShadowsAddonSkills.isCapturedVariant(player, skill)) {
+                MaxElephantDrop.summon(player, world, x, y, z);
+            } else {
                 SummonMaxElephantProcedure.execute(world, x, y, z, player);
             }
-            // Water beam: AbyssPiercingBlood's existing server tick owns skill 611.
-            // Never convert it to the blood-reserve skill 1007.
             ci.cancel();
             return;
         }
@@ -93,6 +106,15 @@ public abstract class TenShadowsAddonExecutionMixin {
             TenShadowsAddonSkills.refreshSavageSelection(player);
         }
         ci.cancel();
+    }
+
+    /** Prevent native follow-teleporting from cancelling a targeted aerial descent. */
+    @Mixin(targets = "net.mcreator.jujutsucraft.procedures.FollowEntityProcedure", remap = false)
+    public static abstract class DropFollow {
+        @Inject(method = "execute", at = @At("HEAD"), cancellable = true, remap = false)
+        private static void abyss$holdDrop(LevelAccessor world, Entity entity, CallbackInfo ci) {
+            if (MaxElephantDrop.pauseFollow(entity)) ci.cancel();
+        }
     }
 
     @Mixin(targets = "net.mcreator.jujutsucraft.procedures.StartCursedTechniqueProcedure", remap = false)

@@ -23,10 +23,13 @@ public final class TenShadowsAddonSkills {
     public static final int SAVAGE_JAW = 603;
     public static final int CANCEL_SAVAGE_JAW = 622;
     public static final int SAVAGE_JAW_END_COOLDOWN = 300;
-    private static final int SLOT_COUNT = 23;
+    // Explicit order keeps every existing JC selection ID intact. Slot 23 goes after Elephant.
+    private static final int[] WHEEL = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+            TenShadowsSlotBindings.PIERCING_SLOT, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22};
     public static final int SHADOW_DOG = 607;
     public static final int WELLS_ABYSS = 610;
-    public static final int ELEPHANT_PIERCING = 611;
+    public static final int MAX_ELEPHANT = 611;
+    public static final int ELEPHANT_PIERCING = 600 + TenShadowsSlotBindings.PIERCING_SLOT;
     private static final String CAST_SKILL = "abyss_tenshadows_cast_skill";
     private static final String CAST_VARIANT = "abyss_tenshadows_cast_variant";
     private static final ResourceLocation SAVAGE_EFFECT =
@@ -77,11 +80,19 @@ public final class TenShadowsAddonSkills {
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return true;
         int slot = (int) vars.PlayerSelectCurseTechnique;
+        if (slot == TenShadowsSlotBindings.PIERCING_SLOT) return TenShadowsSlotBindings.piercingAvailable(player);
         if (!TenShadowsSlotBindings.paired(slot)) return true;
+        // Crouch may have changed since the last contextual refresh. Explicit hotkeys
+        // have already selected their exact variant and must not be overridden.
+        if (slot == 11 && !TenShadowsSlotBindings.isForced(player)) {
+            TenShadowsSlotBindings.apply(player, slot, TenShadowsSlotBindings.contextual(player, slot));
+        }
         boolean variant = requestedVariant(player, 600 + slot) != 0;
-        if (TenShadowsSlotBindings.available(player, slot, variant)) return true;
-        // In particular do not advance into a different summon on a stale hotkey.
-        return false;
+        if (!TenShadowsSlotBindings.available(player, slot, variant)) return false;
+        if (slot == 11 && variant) return MaxElephantDrop.prepare(player);
+        // Clear any target from a rejected/previous drop; normal summons never use it.
+        MaxElephantDrop.clear(player);
+        return true;
     }
 
     /** Called only after JC commits a cast and resets its counters. */
@@ -90,7 +101,7 @@ public final class TenShadowsAddonSkills {
         data.remove(CAST_SKILL);
         data.remove(CAST_VARIANT);
         int skill = (int) data.getDouble("skill");
-        if (!activeTenShadows(player) || !isVariantSlot(skill)) return;
+        if (!activeTenShadows(player) || (!isVariantSlot(skill) && skill != ELEPHANT_PIERCING)) return;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null || (int) vars.PlayerSelectCurseTechnique != skill - 600) return;
         int variant = requestedVariant(player, skill);
@@ -123,13 +134,14 @@ public final class TenShadowsAddonSkills {
     }
 
     public static boolean ownsElephantCast(ServerPlayer player) {
-        return player.getPersistentData().getDouble("skill") == ELEPHANT_PIERCING
-                && (player.getPersistentData().getInt(CAST_SKILL) == ELEPHANT_PIERCING
-                || activeTenShadows(player));
+        return player.getPersistentData().getDouble("skill") == MAX_ELEPHANT
+                && (hasCapturedCast(player, MAX_ELEPHANT) || activeTenShadows(player));
     }
 
     public static boolean isElephantPiercingCast(ServerPlayer player) {
-        return ownsElephantCast(player) && castVariant(player, ELEPHANT_PIERCING) == ELEPHANT_PIERCING;
+        return player.getPersistentData().getDouble("skill") == ELEPHANT_PIERCING
+                && (hasCapturedCast(player, ELEPHANT_PIERCING) || activeTenShadows(player))
+                && TenShadowsSlotBindings.piercingAvailable(player);
     }
 
     public static void initializeNativeSummonCost(ServerPlayer player) {
@@ -157,8 +169,9 @@ public final class TenShadowsAddonSkills {
     }
 
     private static Selection describeSlot(ServerPlayer player, int slot, boolean scan) {
-        if (TenShadowsSlotBindings.paired(slot)) {
-            var selection = TenShadowsSlotBindings.contextual(player, slot);
+        if (TenShadowsSlotBindings.paired(slot) || slot == TenShadowsSlotBindings.PIERCING_SLOT) {
+            var selection = slot == TenShadowsSlotBindings.PIERCING_SLOT
+                    ? TenShadowsSlotBindings.normal(player, slot) : TenShadowsSlotBindings.contextual(player, slot);
             return new Selection(selection.name(), selection.cost(), selection.passive(), selection.physical());
         }
         boolean transformed = savageActive(player);
@@ -193,6 +206,7 @@ public final class TenShadowsAddonSkills {
 
     private static boolean slotAvailable(ServerPlayer player, LevelAccessor world, double x, double y, double z,
                                          int slot, Selection selection) {
+        if (slot == TenShadowsSlotBindings.PIERCING_SLOT) return TenShadowsSlotBindings.piercingAvailable(player);
         if (TenShadowsSlotBindings.paired(slot)) {
             return TenShadowsSlotBindings.available(player, slot,
                     TenShadowsSlotBindings.isVariantName(slot, selection.name()));
@@ -211,8 +225,12 @@ public final class TenShadowsAddonSkills {
             return;
         }
         int step = player.isShiftKeyDown() ? -1 : 1;
-        int slot = Math.floorMod(initial + (vars.noChangeTechnique ? 0 : step), SLOT_COUNT);
-        for (int i = 0; i < SLOT_COUNT; i++, slot = Math.floorMod(slot + step, SLOT_COUNT)) {
+        int index = -1;
+        for (int i = 0; i < WHEEL.length; i++) if (WHEEL[i] == initial) { index = i; break; }
+        if (index < 0) index = step > 0 ? WHEEL.length - 1 : 0;
+        index = Math.floorMod(index + (vars.noChangeTechnique ? 0 : step), WHEEL.length);
+        for (int i = 0; i < WHEEL.length; i++, index = Math.floorMod(index + step, WHEEL.length)) {
+            int slot = WHEEL[index];
             Selection selection = describeSlot(player, slot, false);
             if (selection == null || !slotAvailable(player, world, x, y, z, slot, selection)) continue;
             apply(player, slot, selection);
@@ -225,14 +243,14 @@ public final class TenShadowsAddonSkills {
     @SubscribeEvent
     public static void refreshWellsSelection(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-                || player.tickCount % 2 != 0 || !player.isAlive() || !isLoaded()
+                || player.tickCount % 2 != 0 || !player.isAlive()
                 || !activeTenShadows(player) || AbilityScanHandler.isPermissive()
                 || player.getPersistentData().getDouble("skill") != 0D
                 || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) return;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return;
         int slot = (int) vars.PlayerSelectCurseTechnique;
-        if (!TenShadowsSlotBindings.paired(slot)) return;
+        if (!TenShadowsSlotBindings.paired(slot) && slot != TenShadowsSlotBindings.PIERCING_SLOT) return;
         Selection selection = describeSlot(player, slot, false);
         if (!slotAvailable(player, player.level(), player.getX(), player.getY(), player.getZ(), slot, selection)) {
             vars.noChangeTechnique = true;

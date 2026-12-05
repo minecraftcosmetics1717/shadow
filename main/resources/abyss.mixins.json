@@ -199,7 +199,8 @@
     "RoundDeerAIMixin",
     "TenShadowsSlotMixin",
     "TenShadowsSlotMixin$Scan",
-    "TenShadowsSlotMixin$Recall"
+    "TenShadowsSlotMixin$Recall",
+    "ExactAbilityStartMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

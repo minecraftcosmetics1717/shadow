@@ -23,7 +23,6 @@ public abstract class TenShadowsAddonSelectionMixin {
             ci.cancel();
             return;
         }
-        if (!TenShadowsAddonSkills.isLoaded()) return;
         TenShadowsAddonSkills.select(player, world, x, y, z);
         ci.cancel();
     }

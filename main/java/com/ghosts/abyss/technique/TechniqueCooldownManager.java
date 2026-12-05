@@ -44,7 +44,7 @@ public final class TechniqueCooldownManager {
             // Jogo
             405, 406, 407, 408, 409, 415,
             // Megumi / Ten Shadows
-            603, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 617,
+            603, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 617, 623,
             // Kashimo
             703, 704, 716, 717, 719,
             // Physical Gifted

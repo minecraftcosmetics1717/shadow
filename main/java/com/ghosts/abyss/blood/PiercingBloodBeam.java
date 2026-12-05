@@ -1,6 +1,7 @@
 package com.ghosts.abyss.blood;
 
 import com.ghosts.abyss.entity.PiercingBloodEntity;
+import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,8 +48,12 @@ public final class PiercingBloodBeam {
         Vec3 closest=end; double best=eye.distanceToSqr(end);
         for(LivingEntity e:p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(eye,end).inflate(1),e->e!=p&&e.isAlive()&&!e.isSpectator())) {
             var hit=e.getBoundingBox().inflate(.1).clip(eye,end);
-            if(hit.isPresent()&&eye.distanceToSqr(hit.get())<best){closest=hit.get();best=eye.distanceToSqr(closest);}
-        }
+            if (hit.isPresent()
+                    && eye.distanceToSqr(hit.get()) < best
+                    && LogicAttackProcedure.execute(p.serverLevel(), p, e)) {
+                closest = hit.get();
+                best = eye.distanceToSqr(closest);
+            }}
         return closest;
     }
     public static boolean begin(ServerPlayer p,Vec3 origin,Vec3 direction) {
@@ -78,6 +83,7 @@ public final class PiercingBloodBeam {
         for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(HIT_RADIUS+1),e->e.isAlive()&&e!=p&&!e.isSpectator())) {
             AABB hitbox=target.getBoundingBox().inflate(HIT_RADIUS);
             if(!hitbox.contains(start)&&hitbox.clip(start,end).isEmpty())continue;
+            if (!LogicAttackProcedure.execute(level, p, target)) continue;
             Integer last=state.lastHit.get(target.getUUID());
             if(last!=null && state.ticks-last<interval)continue;
             // Keep the existing magic source and target defenses; do NOT apply JC Strength again.
