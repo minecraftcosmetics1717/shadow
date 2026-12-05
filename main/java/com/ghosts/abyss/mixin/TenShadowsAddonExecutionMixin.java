@@ -2,8 +2,11 @@ package com.ghosts.abyss.mixin;
 
 import com.ghosts.abyss.tenshadows.TenShadowsAddonMoves;
 import com.ghosts.abyss.tenshadows.TenShadowsAddonSkills;
+import com.ghosts.abyss.tenshadows.TenShadowsSlotBindings;
+import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.SummonDivineDogTotalityProcedure;
 import net.mcreator.jujutsucraft.procedures.SummonMaxElephantProcedure;
+import net.mcreator.jujutsucraft.procedures.SummonNueProcedure;
 import net.mcreator.jujutsucraft.procedures.SummonToadProcedure;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -28,9 +31,7 @@ public abstract class TenShadowsAddonExecutionMixin {
             if (TenShadowsAddonSkills.isAddonSummonCast(player, skill)) {
                 TenShadowsAddonMoves.summon(player, skill);
             } else {
-                // JJSK's native mixins choose the alternate summon at cnt1 == 0
-                // if sneaking. Temporarily suppress only that first-tick check;
-                // the original ordinary summon procedure still runs normally.
+                // Preserve the existing native-summon compatibility path for JJSK.
                 boolean first = data.getDouble("cnt1") == 0D;
                 boolean wasSneaking = player.isShiftKeyDown();
                 if (first) {
@@ -57,6 +58,30 @@ public abstract class TenShadowsAddonExecutionMixin {
             // Never convert it to the blood-reserve skill 1007.
             ci.cancel();
             return;
+        }
+        // JC reads Nue's selected name on the first summon tick. Supply the accepted
+        // name, even if the player has since released crouch or changed the wheel.
+        if (skill == 608 && data.getDouble("cnt1") == 0D && TenShadowsAddonSkills.hasCapturedCast(player, skill)) {
+            var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+            if (vars != null) {
+                TenShadowsAddonSkills.initializeNativeSummonCost(player);
+                String original = vars.PlayerSelectCurseTechniqueName;
+                String accepted = (TenShadowsAddonSkills.isCapturedVariant(player, skill)
+                        ? TenShadowsSlotBindings.variant(8) : TenShadowsSlotBindings.normal(player, 8)).name();
+                vars.PlayerSelectCurseTechniqueName = accepted;
+                try {
+                    SummonNueProcedure.execute(world, x, y, z, player);
+                } finally {
+                    if (accepted.equals(vars.PlayerSelectCurseTechniqueName)) vars.PlayerSelectCurseTechniqueName = original;
+                }
+                ci.cancel();
+                return;
+            }
+        }
+        // JC's own dispatcher uses cnt9=1 for summoning Mahoraga and 2 for
+        // equipping the wheel. Initialize from the accepted cast, not current crouch.
+        if (skill == 618 && data.getDouble("cnt9") == 0D && TenShadowsAddonSkills.hasCapturedCast(player, skill)) {
+            data.putDouble("cnt9", TenShadowsAddonSkills.isCapturedVariant(player, skill) ? 2D : 1D);
         }
         if (!TenShadowsAddonSkills.isLoaded() || skill != TenShadowsAddonSkills.CANCEL_SAVAGE_JAW) return;
         double ticks = data.getDouble("cnt1") + 1D;

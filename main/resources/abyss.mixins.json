@@ -195,7 +195,11 @@
     "ToadAIMixin",
     "ToadAIMixin$Wells",
     "ToadAIMixin$GenericAttack",
-    "TechniqueSwitchSoundMixin"
+    "TechniqueSwitchSoundMixin",
+    "RoundDeerAIMixin",
+    "TenShadowsSlotMixin",
+    "TenShadowsSlotMixin$Scan",
+    "TenShadowsSlotMixin$Recall"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -216,7 +220,8 @@
     "client.VesselTechniqueHudMixin",
     "client.VesselItemInHandMixin",
     "client.VesselGameplayKeyMixin",
-    "client.VesselGhostRenderMixin"
+    "client.VesselGhostRenderMixin",
+    "client.TenShadowsSlotClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1

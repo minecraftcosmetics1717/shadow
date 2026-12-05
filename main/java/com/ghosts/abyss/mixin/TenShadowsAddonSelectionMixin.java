@@ -1,6 +1,7 @@
 package com.ghosts.abyss.mixin;
 
 import com.ghosts.abyss.tenshadows.TenShadowsAddonSkills;
+import com.ghosts.abyss.tenshadows.TenShadowsSlotBindings;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.LevelAccessor;
@@ -16,8 +17,13 @@ public abstract class TenShadowsAddonSelectionMixin {
     @Inject(method = "execute", at = @At("HEAD"), cancellable = true, remap = false)
     private static void abyss$tenShadowsWheel(LevelAccessor world, double x, double y, double z,
                                               Entity entity, CallbackInfo ci) {
-        if (!TenShadowsAddonSkills.isLoaded() || !(entity instanceof ServerPlayer player)
-                || !TenShadowsAddonSkills.activeTenShadows(player)) return;
+        if (!(entity instanceof ServerPlayer player) || !TenShadowsAddonSkills.activeTenShadows(player)) return;
+        // A virtual keybind forces only this synchronous selection/cast transaction.
+        if (TenShadowsSlotBindings.applyForced(player)) {
+            ci.cancel();
+            return;
+        }
+        if (!TenShadowsAddonSkills.isLoaded()) return;
         TenShadowsAddonSkills.select(player, world, x, y, z);
         ci.cancel();
     }

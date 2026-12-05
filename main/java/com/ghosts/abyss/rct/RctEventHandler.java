@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.ghosts.abyss.AbyssGamerules;
+import com.ghosts.abyss.tenshadows.RoundDeerBehavior;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
@@ -70,9 +71,11 @@ public class RctEventHandler {
 
       MobEffect rctFx = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("jujutsucraft", "reverse_cursed_technique"));
       MobEffect fatigueFx = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("jujutsucraft", "fatigue"));
+      // Round Deer's output has a fixed power, independent of the recipient's personal perks.
+      boolean deerOutput = RoundDeerBehavior.isAuraRct(player);
 
       // --- RCT Efficiency Bonus Healing ---
-      if (rctFx != null && player.hasEffect(rctFx)) {
+      if (!deerOutput && rctFx != null && player.hasEffect(rctFx)) {
          float multiplier = RctPoints.getEfficiencyMultiplier(player);
          if (multiplier > 1.0F) {
             MobEffectInstance inst = player.getEffect(rctFx);
@@ -96,9 +99,8 @@ public class RctEventHandler {
 
       // --- Proficiency fatigue reduction ---
       float divisor = RctPoints.getProficiencyDivisor(player);
-      if (divisor > 1.0F && rctFx != null && player.hasEffect(rctFx)
-              && fatigueFx != null && player.hasEffect(fatigueFx)
-              && player.getHealth() < player.getMaxHealth()) {
+      if (!deerOutput && divisor > 1.0F && rctFx != null && player.hasEffect(rctFx)
+              && fatigueFx != null && player.hasEffect(fatigueFx) && player.getHealth() < player.getMaxHealth()) {
 
          MobEffectInstance inst = player.getEffect(fatigueFx);
          if (inst != null) {

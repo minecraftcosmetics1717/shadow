@@ -1,7 +1,6 @@
 package com.ghosts.abyss.tenshadows;
 
 import com.ghosts.abyss.ability.AbilityScanHandler;
-import net.mcreator.jujutsucraft.init.JujutsucraftModItems;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.ChangeTechniqueTestProcedure;
@@ -10,7 +9,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraftforge.fml.ModList;
@@ -31,8 +29,6 @@ public final class TenShadowsAddonSkills {
     public static final int ELEPHANT_PIERCING = 611;
     private static final String CAST_SKILL = "abyss_tenshadows_cast_skill";
     private static final String CAST_VARIANT = "abyss_tenshadows_cast_variant";
-    private static final String SHADOW_DOG_NAME = "Divine Dog: Shadow";
-    private static final String WELLS_NAME = "The Well's Unknown Abyss";
     private static final ResourceLocation SAVAGE_EFFECT =
             new ResourceLocation("jujutsucrafts", "savage_jaw_strike");
 
@@ -56,79 +52,35 @@ public final class TenShadowsAddonSkills {
         return vars != null && (vars.SecondTechnique ? vars.PlayerCurseTechnique2 : vars.PlayerCurseTechnique) == 6D;
     }
 
-    private static boolean hasAdvancement(ServerPlayer player, String path) {
-        var advancement = player.server.getAdvancements().getAdvancement(new ResourceLocation("jujutsucraft", path));
-        return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
-    }
-
     private static double shadowState(ServerPlayer player, int index) {
         return player.getPersistentData().getDouble("TenShadowsTechnique" + index);
     }
 
-    /** Zero also means an untamed shikigami is available for its ritual. */
-    private static boolean tamedAndAvailable(ServerPlayer player, int index, String advancement) {
-        double state = shadowState(player, index);
-        return state >= 0D && (state > 0D || hasAdvancement(player, advancement));
-    }
-
-    private static boolean canUseShadowDog(ServerPlayer player) {
-        return hasAdvancement(player, "sorcerer_grade_special")
-                || player.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get());
-    }
-
-    /** The extension requires both shikigami to be tamed, not unsummoned.
-     * JC uses -1 for an active summon and -2 for a destroyed shikigami. */
-    private static boolean tamedForFusion(ServerPlayer player, int index, String advancement) {
-        double state = shadowState(player, index);
-        return state > -2D && (state == 1D || hasAdvancement(player, advancement));
-    }
-
-    private static boolean canUseWells(ServerPlayer player) {
-        return tamedForFusion(player, 4, "skill_nue")
-                && tamedForFusion(player, 6, "skill_toad");
-    }
-
-    private static boolean canUseElephantPiercing(ServerPlayer player) {
-        return player.isCreative() || (tamedAndAvailable(player, 7, "skill_max_elephant")
-                && hasAdvancement(player, "skill_max_elephant_piercing_blood"));
-    }
-
     private static boolean isVariantSlot(int skill) {
-        return skill == SHADOW_DOG || skill == WELLS_ABYSS || skill == ELEPHANT_PIERCING;
+        return TenShadowsSlotBindings.paired(skill - 600);
     }
 
     private static int requestedVariant(ServerPlayer player, int skill) {
         if (!isVariantSlot(skill) || !activeTenShadows(player)) return 0;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null || (int) vars.PlayerSelectCurseTechnique != skill - 600) return 0;
-        String name = vars.PlayerSelectCurseTechniqueName;
-        return switch (skill) {
-            case SHADOW_DOG -> isLoaded() && SHADOW_DOG_NAME.equals(name) ? skill : 0;
-            case WELLS_ABYSS -> isLoaded() && WELLS_NAME.equals(name) ? skill : 0;
-            case ELEPHANT_PIERCING -> translated("jujutsu.technique.choso3").equals(name) ? skill : 0;
-            default -> 0;
-        };
+        return TenShadowsSlotBindings.isVariantName(skill - 600, vars.PlayerSelectCurseTechniqueName) ? skill : 0;
     }
 
     private static boolean variantAllowed(ServerPlayer player, int variant) {
-        return switch (variant) {
-            case SHADOW_DOG -> isLoaded() && canUseShadowDog(player);
-            case WELLS_ABYSS -> isLoaded() && canUseWells(player);
-            case ELEPHANT_PIERCING -> canUseElephantPiercing(player);
-            default -> true;
-        };
+        return variant == 0 || TenShadowsSlotBindings.available(player, variant - 600, true);
     }
 
-    /** Reject stale unlocked variants BEFORE JC charges the player's CE. */
+    /** Reject stale/unavailable variants BEFORE JC charges the player's CE. */
     public static boolean validateSelectedVariant(ServerPlayer player) {
         if (!activeTenShadows(player)) return true;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
         if (vars == null) return true;
         int slot = (int) vars.PlayerSelectCurseTechnique;
-        int variant = requestedVariant(player, 600 + slot);
-        if (variantAllowed(player, variant)) return true;
-        Selection selection = describeSlot(player, slot, false);
-        if (selection != null) apply(player, slot, selection);
+        if (!TenShadowsSlotBindings.paired(slot)) return true;
+        boolean variant = requestedVariant(player, 600 + slot) != 0;
+        if (TenShadowsSlotBindings.available(player, slot, variant)) return true;
+        // In particular do not advance into a different summon on a stale hotkey.
         return false;
     }
 
@@ -143,17 +95,25 @@ public final class TenShadowsAddonSkills {
         if (vars == null || (int) vars.PlayerSelectCurseTechnique != skill - 600) return;
         int variant = requestedVariant(player, skill);
         data.putInt(CAST_SKILL, skill);
-        data.putInt(CAST_VARIANT, variantAllowed(player, variant) ? variant : 0);
-        // Match JC's normal shikigami initialization, using the accepted cast's cost.
+        // This is the accepted selection. Do not re-evaluate crouch or availability
+        // once the cast has been charged (summon state may change during execution).
+        data.putInt(CAST_VARIANT, variant);
         data.putDouble("cnt10", Math.max(vars.PlayerSelectCurseTechniqueCost, 1D));
+    }
+
+    public static boolean hasCapturedCast(ServerPlayer player, int skill) {
+        return player.getPersistentData().getInt(CAST_SKILL) == skill;
     }
 
     private static int castVariant(ServerPlayer player, int skill) {
         var data = player.getPersistentData();
         if (data.getInt(CAST_SKILL) == skill) return data.getInt(CAST_VARIANT);
-        // Support an already-running native cast with no saved snapshot.
         int variant = requestedVariant(player, skill);
         return variantAllowed(player, variant) ? variant : 0;
+    }
+
+    public static boolean isCapturedVariant(ServerPlayer player, int skill) {
+        return hasCapturedCast(player, skill) && castVariant(player, skill) == skill;
     }
 
     /** The accepted cast, not a later crouch or a changed wheel entry, owns the variant. */
@@ -165,7 +125,7 @@ public final class TenShadowsAddonSkills {
     public static boolean ownsElephantCast(ServerPlayer player) {
         return player.getPersistentData().getDouble("skill") == ELEPHANT_PIERCING
                 && (player.getPersistentData().getInt(CAST_SKILL) == ELEPHANT_PIERCING
-                    || activeTenShadows(player));
+                || activeTenShadows(player));
     }
 
     public static boolean isElephantPiercingCast(ServerPlayer player) {
@@ -197,8 +157,10 @@ public final class TenShadowsAddonSkills {
     }
 
     private static Selection describeSlot(ServerPlayer player, int slot, boolean scan) {
-        boolean shift = player.isShiftKeyDown();
-        boolean creative = player.isCreative();
+        if (TenShadowsSlotBindings.paired(slot)) {
+            var selection = TenShadowsSlotBindings.contextual(player, slot);
+            return new Selection(selection.name(), selection.cost(), selection.passive(), selection.physical());
+        }
         boolean transformed = savageActive(player);
         return switch (slot) {
             case 0, 1, 2 -> new Selection(translated("jujutsu.technique.attack" + (slot + 1)), 0D, false, true);
@@ -210,37 +172,12 @@ public final class TenShadowsAddonSkills {
             case 4 -> new Selection(translated("jujutsu.technique.cancel"), 0D, true, true);
             case 5 -> new Selection(shikigami("divine_dog_white"), 100D);
             case 6 -> new Selection(shikigami("divine_dog_black"), 100D);
-            case 7 -> shift && isLoaded() && canUseShadowDog(player)
-                    ? new Selection(SHADOW_DOG_NAME, 500D)
-                    : new Selection(shikigami("divine_dog_totality"), 400D);
-            case 8 -> shift && (creative || hasAdvancement(player, "skill_nue_titan"))
-                    ? new Selection(shikigami("nue_totality"), 500D)
-                    : new Selection(shikigami("nue"), 250D);
             case 9 -> new Selection(shikigami("great_serpent"), 300D);
-            case 10 -> shift && isLoaded() && canUseWells(player)
-                    ? new Selection(WELLS_NAME, 200D)
-                    : new Selection(shikigami("toad"), 150D);
-            case 11 -> {
-                boolean piercing = shift && canUseElephantPiercing(player);
-                yield piercing ? new Selection(translated("jujutsu.technique.choso3"), 200D)
-                        : new Selection(shikigami("max_elephant"), 750D);
-            }
             case 12 -> new Selection(shikigami("rabbit_escape"), 125D);
             case 13 -> new Selection(shikigami("round_deer"), 600D);
             case 14 -> new Selection(shikigami("piercing_ox"), 400D);
             case 15 -> new Selection(shikigami("tiger_funeral"), 400D);
             case 17 -> new Selection(shikigami("merged_beast_agito"), 600D);
-            case 18 -> {
-                String mahoraga = shikigami("eight_handled_sword_divergent_sila_divine_general_mahoraga");
-                if (player.getItemBySlot(EquipmentSlot.HEAD).is(JujutsucraftModItems.MAHORAGA_WHEEL_HELMET.get())) {
-                    yield new Selection(mahoraga, 0D, true, false);
-                }
-                boolean tamed = (hasAdvancement(player, "skill_mahoraga") && shadowState(player, 14) >= 0D)
-                        || shadowState(player, 14) > 0D;
-                boolean wheel = shift && (creative || (tamed && hasAdvancement(player, "skill_mahoraga_wheel")));
-                yield wheel ? new Selection(translated("item.jujutsucraft.mahoraga_wheel_helmet"), 1000D, true, false)
-                        : new Selection(mahoraga, 1000D);
-            }
             case 19 -> new Selection("Shadow Dive", 50D);
             case 20 -> new Selection("Chimera Shadow Garden", 1250D);
             case 21 -> new Selection(translated("jujutsu.technique.cancel_domain"), 0D, true, true);
@@ -252,6 +189,16 @@ public final class TenShadowsAddonSkills {
     private static void apply(ServerPlayer player, int slot, Selection selection) {
         TechniqueDecideProcedure.execute(player, selection.passive(), selection.physical(),
                 selection.cost(), 6D, slot, selection.name());
+    }
+
+    private static boolean slotAvailable(ServerPlayer player, LevelAccessor world, double x, double y, double z,
+                                         int slot, Selection selection) {
+        if (TenShadowsSlotBindings.paired(slot)) {
+            return TenShadowsSlotBindings.available(player, slot,
+                    TenShadowsSlotBindings.isVariantName(slot, selection.name()));
+        }
+        // Shadow Dive already bypasses native shikigami progression in Abyss.
+        return slot == 19 || !ChangeTechniqueTestProcedure.execute(world, x, y, z, player, 6D, slot);
     }
 
     public static void select(ServerPlayer player, LevelAccessor world, double x, double y, double z) {
@@ -267,21 +214,14 @@ public final class TenShadowsAddonSkills {
         int slot = Math.floorMod(initial + (vars.noChangeTechnique ? 0 : step), SLOT_COUNT);
         for (int i = 0; i < SLOT_COUNT; i++, slot = Math.floorMod(slot + step, SLOT_COUNT)) {
             Selection selection = describeSlot(player, slot, false);
-            if (selection == null) continue;
-            // Shadow Dive already bypasses native shikigami progression in Abyss.
-            // JC rejects ordinary Toad while its summon is active (-1).
-            // The fusion has its own stricter taming/destroyed-state checks.
-            boolean wells = slot == 10 && WELLS_NAME.equals(selection.name()) && canUseWells(player);
-            if (slot != 19 && !wells
-                    && ChangeTechniqueTestProcedure.execute(world, x, y, z, player, 6D, slot)) continue;
+            if (selection == null || !slotAvailable(player, world, x, y, z, slot, selection)) continue;
             apply(player, slot, selection);
             return;
         }
         apply(player, 0, describeSlot(player, 0, false));
     }
 
-    /** Refresh only the Toad/fusion slot when crouching changes or a taming
-     * advancement is earned. Do not disturb a cast or the ability catalog. */
+    /** Keep the contextual wheel in sync with crouch and component availability. */
     @SubscribeEvent
     public static void refreshWellsSelection(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
@@ -290,17 +230,18 @@ public final class TenShadowsAddonSkills {
                 || player.getPersistentData().getDouble("skill") != 0D
                 || player.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())) return;
         var vars = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
-        if (vars == null || vars.PlayerSelectCurseTechnique != 10D) return;
-        Selection selection = describeSlot(player, 10, false);
-        if (selection == null || (selection.name().equals(vars.PlayerSelectCurseTechniqueName)
-                && selection.cost() == vars.PlayerSelectCurseTechniqueCostOrgin)) return;
-        if (!WELLS_NAME.equals(selection.name()) && ChangeTechniqueTestProcedure.execute(
-                player.level(), player.getX(), player.getY(), player.getZ(), player, 6D, 10D)) {
+        if (vars == null) return;
+        int slot = (int) vars.PlayerSelectCurseTechnique;
+        if (!TenShadowsSlotBindings.paired(slot)) return;
+        Selection selection = describeSlot(player, slot, false);
+        if (!slotAvailable(player, player.level(), player.getX(), player.getY(), player.getZ(), slot, selection)) {
             vars.noChangeTechnique = true;
             select(player, player.level(), player.getX(), player.getY(), player.getZ());
             return;
         }
-        apply(player, 10, selection);
+        if (selection.name().equals(vars.PlayerSelectCurseTechniqueName)
+                && selection.cost() == vars.PlayerSelectCurseTechniqueCostOrgin) return;
+        apply(player, slot, selection);
     }
 
     /** Update the contextual entry without stepping the wheel after form changes. */
@@ -314,7 +255,7 @@ public final class TenShadowsAddonSkills {
         Selection selection = describeSlot(player, slot, false);
         if (selection == null) {
             slot = 0;
-            selection = describeSlot(player, slot, false);
+            selection = describeSlot(player, 0, false);
         }
         if (vars.PlayerSelectCurseTechnique != slot || !selection.name().equals(vars.PlayerSelectCurseTechniqueName)) {
             apply(player, slot, selection);

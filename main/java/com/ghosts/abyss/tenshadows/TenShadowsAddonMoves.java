@@ -63,6 +63,7 @@ public final class TenShadowsAddonMoves {
                 tag.putDouble("CurseUser", data.getDouble("CurseUser"));
                 tag.putDouble("BaseCursePower", dogs ? 0D : data.getDouble("cnt10") / 3D);
                 tag.putBoolean("Ambush", true);
+                if (!dogs) WellsSummonTracker.register(player, summoned);
                 summoned.setYRot(player.getYRot());
                 summoned.setXRot(player.getXRot());
                 summoned.yRotO = player.getYRot();
