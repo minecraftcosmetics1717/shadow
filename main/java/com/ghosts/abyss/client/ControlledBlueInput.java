@@ -39,12 +39,11 @@ public final class ControlledBlueInput {
             return;
         }
 
-        if ((int) mc.player.getPersistentData()
-                .getDouble("skill") != 206) {
+        if (!BlueControlClientState.isControlling()) {
             return;
         }
 
-        // The server validates the actual held state.
+        event.setCanceled(true);
         ModNetwork.CHANNEL.sendToServer(
                 new PacketAnchorBlue());
     }

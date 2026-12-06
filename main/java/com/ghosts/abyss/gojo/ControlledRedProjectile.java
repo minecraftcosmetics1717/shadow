@@ -4,6 +4,7 @@ package com.ghosts.abyss.gojo;
 import net.mcreator.jujutsucraft.entity.BlueEntity;
 import net.mcreator.jujutsucraft.entity.RedEntity;
 
+import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -101,10 +102,12 @@ public final class ControlledRedProjectile {
             }
         }
 
-        // Damage and repel mobs Red passes through.
+// Find the closest enemy intersecting Red's flight path.
+        Vec3 impactPoint = null;
+        double closestDistance = Double.POSITIVE_INFINITY;
+
         for (LivingEntity target :
-                level.getEntitiesOfClass(
-                        LivingEntity.class, path)) {
+                level.getEntitiesOfClass(LivingEntity.class, path)) {
 
             if (target == red
                     || !target.isAlive()
@@ -114,54 +117,44 @@ public final class ControlledRedProjectile {
             }
 
             if (target instanceof Player player
-                    && (player.isCreative()
-                    || player.isSpectator())) {
+                    && (player.isCreative() || player.isSpectator())) {
                 continue;
             }
 
-            // Do not hit the caster.
             if (tag.hasUUID("abyss_red_caster")
                     && tag.getUUID("abyss_red_caster")
                     .equals(target.getUUID())) {
                 continue;
             }
 
-            AABB hitbox = target.getBoundingBox()
-                    .inflate(0.5D);
+            AABB hitbox = target.getBoundingBox().inflate(0.5D);
 
-            if (!hitbox.contains(start)
-                    && hitbox.clip(
-                    start, reachableEnd).isEmpty()) {
+            Vec3 hit = hitbox.contains(start)
+                    ? start
+                    : hitbox.clip(start, reachableEnd).orElse(null);
+
+            if (hit == null) continue;
+
+            if (!LogicAttackProcedure.execute(level, red, target)) {
                 continue;
             }
 
-            if (target.hurt(
-                    red.damageSources().magic(),
-                    18F)) {
+            double distance = start.distanceToSqr(hit);
 
-                Vec3 away = target.position()
-                        .subtract(red.position());
-
-                Vec3 push = new Vec3(
-                        away.x, 0.0D, away.z);
-
-                if (push.lengthSqr() < 0.0001D) {
-                    push = new Vec3(
-                            direction.x, 0.0D,
-                            direction.z);
-                }
-
-                if (push.lengthSqr() > 0.0001D) {
-                    push = push.normalize();
-
-                    target.push(
-                            push.x * 1.6D,
-                            0.35D,
-                            push.z * 1.6D);
-
-                    target.hurtMarked = true;
-                }
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                impactPoint = hit;
             }
+        }
+
+// Trigger Jujutsucraft's original Red attack on collision.
+        if (impactPoint != null) {
+            red.setPos(impactPoint.x, impactPoint.y, impactPoint.z);
+            red.setDeltaMovement(Vec3.ZERO);
+            red.hasImpulse = true;
+
+            impact(red, direction);
+            return;
         }
 
         // Move Red visibly.
@@ -184,9 +177,10 @@ public final class ControlledRedProjectile {
             return;
         }
 
-        // Expire at maximum range.
+// Detonate at maximum range.
         if (traveled >= MAX_TRAVEL) {
-            red.discard();
+            impact(red, direction);
+            return;
         }
     }
 

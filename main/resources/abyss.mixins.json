@@ -197,10 +197,18 @@
     "ToadAIMixin$GenericAttack",
     "TechniqueSwitchSoundMixin",
     "RoundDeerAIMixin",
+    "RoundDeerAIMixin$NativeRCT",
+    "RoundDeerAIMixin$SelfRCT",
     "TenShadowsSlotMixin",
     "TenShadowsSlotMixin$Scan",
     "TenShadowsSlotMixin$Recall",
-    "ExactAbilityStartMixin"
+    "ExactAbilityStartMixin",
+    "CursedToolNullificationMixin",
+    "CursedToolNullificationMixin$EffectAttack",
+    "RctSuppressionMixin",
+    "RctSuppressionMixin$NativeHealing",
+    "RctSuppressionMixin$Output",
+    "RctSuppressionMixin$Burnout"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

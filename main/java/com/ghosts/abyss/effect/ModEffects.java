@@ -15,6 +15,8 @@ public class ModEffects {
             () -> new FlightEffect(MobEffectCategory.BENEFICIAL, 0x66CCFF));
     public static final RegistryObject<MobEffect> BLOOD_POISONING = MOB_EFFECTS.register(
             "blood_poisoning", BloodPoisoningEffect::new);
+    public static final RegistryObject<MobEffect> RCT_SUPPRESSED = MOB_EFFECTS.register(
+            "rct_suppressed", RctSuppressedEffect::new);
     public static void register(IEventBus eventBus) {
         MOB_EFFECTS.register(eventBus);
     }

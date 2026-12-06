@@ -223,5 +223,6 @@
   "item.abyss.imprint_crystal": "Imprint of Crystal Curse",
   "tooltip.abyss.technique_imprint": "A remnant of an innate cursed technique",
   "block.abyss.sewer_grate": "Sewer Grate",
-  "key.abyss.adrenaline": "Adrenaline"
+  "key.abyss.adrenaline": "Adrenaline",
+  "effect.abyss.rct_suppressed": "RCT Suppressed"
 }
