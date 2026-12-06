@@ -39,7 +39,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 )
 public class GojoTeleportExecuteMixin {
    private static final double TELEPORT_RANGE = 30.0D;
-   private static final int COOLDOWN_TICKS = 30;
+   private static final int COOLDOWN_TICKS = 5;
 
    @Inject(
            method = {"execute"},

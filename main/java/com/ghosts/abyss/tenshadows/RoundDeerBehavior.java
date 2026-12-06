@@ -11,7 +11,7 @@ public final class RoundDeerBehavior {
     public static final double AURA_RADIUS = 6.0D;
     public static final int OWNER_RCT_AMPLIFIER = 1;
     public static final int DEER_RCT_AMPLIFIER = 2;
-    public static final int SELF_HEAL_INTERVAL = 25;
+    public static final int SELF_HEAL_INTERVAL = 1;
     private static final String REFUND_SNAPSHOT = "abyss_round_deer_refund_snapshot";
     private static final String BASE_CURSE_POWER = "BaseCursePower";
 

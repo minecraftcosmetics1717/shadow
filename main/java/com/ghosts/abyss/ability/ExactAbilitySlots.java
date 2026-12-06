@@ -141,7 +141,7 @@ public final class ExactAbilitySlots {
             // every character. Keep that behavior only for actual Gojo Teleport.
             if (h.ct == 2 && h.binding == 9 && p.hasEffect(JujutsucraftModMobEffects.COOLDOWN_TIME.get())) {
                 p.removeEffect(JujutsucraftModMobEffects.COOLDOWN_TIME.get());
-                p.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.COOLDOWN_TIME.get(), 30, 0, false, false));
+                p.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.COOLDOWN_TIME.get(), 5, 0, false, false));
             }
             return;
         }

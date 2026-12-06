@@ -26,7 +26,7 @@ public final class ShikigamiRctBehavior {
     public static final double AGITO_AURA_RADIUS = 6.0D;
     public static final int AGITO_OWNER_RCT_AMPLIFIER = 1;
     public static final int AGITO_SELF_RCT_AMPLIFIER = 2;
-    public static final int AGITO_SELF_HEAL_INTERVAL = 25;
+    public static final int AGITO_SELF_HEAL_INTERVAL = 1;
     private static final int EFFECT_TICKS = 5;
     private static final int REFRESH_AT = 2;
     // Preserve the existing marker so RctEventHandler recognizes both auras.

@@ -208,7 +208,11 @@
     "RctSuppressionMixin",
     "RctSuppressionMixin$NativeHealing",
     "RctSuppressionMixin$Output",
-    "RctSuppressionMixin$Burnout"
+    "RctSuppressionMixin$Burnout",
+    "TigerFuneralScalingMixin",
+    "PiercingOxChargeMixin",
+    "PiercingOxChargeMixin$SingleImpact",
+    "PiercingOxChargeMixin$NoBetrayal"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
