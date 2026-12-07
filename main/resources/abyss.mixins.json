@@ -231,9 +231,7 @@
     "SlashWallQueryMixin",
     "JcSCleaveGridFastPathMixin",
     "SlashDestructionPassMixin",
-    "SlashDestructionParticleObserverMixin",
-    "SlashDestructionWriteObserverMixin$LevelWrite",
-    "SlashDestructionWriteObserverMixin$SectionWrite"
+    "JcSSlashTerrainMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
