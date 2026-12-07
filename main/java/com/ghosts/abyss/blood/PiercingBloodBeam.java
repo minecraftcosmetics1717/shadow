@@ -1,10 +1,16 @@
 package com.ghosts.abyss.blood;
 
 import com.ghosts.abyss.entity.PiercingBloodEntity;
+import com.ghosts.abyss.tenshadows.MahoragaAdaptation;
 import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -19,11 +25,14 @@ public final class PiercingBloodBeam {
     private static final double HIT_RADIUS=.20;
     private static final double MOVEMENT_EPS=.02;
     private static final double AIM_DOT=Math.cos(Math.toRadians(.25));
+    private static final ResourceKey<DamageType> CURSED_DAMAGE=ResourceKey.create(Registries.DAMAGE_TYPE,
+            new ResourceLocation("jujutsucraft", "damage_curse"));
     private static final Map<UUID,PiercingBloodEntity> ACTIVE=new HashMap<>();
     private static final Map<UUID,DamageState> STATES=new HashMap<>();
     private PiercingBloodBeam() {}
     private static final class DamageState {
         int ticks, still=5;
+        long skill;
         Vec3 anchorPos, anchorAim;
         final Map<UUID,Integer> lastHit=new HashMap<>();
         boolean moving(ServerPlayer p,Vec3 aim) {
@@ -61,7 +70,9 @@ public final class PiercingBloodBeam {
         var beam=new PiercingBloodEntity(p.level(),p);
         if(origin!=null) beam.lock(origin,direction);
         if(!p.serverLevel().addFreshEntity(beam)) return false;
-        ACTIVE.put(p.getUUID(),beam); STATES.put(p.getUUID(),new DamageState()); return true;
+        ACTIVE.put(p.getUUID(),beam); DamageState state=new DamageState();
+        state.skill=Math.round(p.getPersistentData().getDouble("skill"));
+        STATES.put(p.getUUID(),state); return true;
     }
     public static boolean update(ServerPlayer p) {
         var beam=ACTIVE.get(p.getUUID()); var state=STATES.get(p.getUUID());
@@ -80,17 +91,26 @@ public final class PiercingBloodBeam {
         boolean moving=!beam.isFixed()&&state.moving(p,dir);
         int interval=beam.isFixed()?Integer.MAX_VALUE:moving?10:20;
         float damage=BloodGradeScaling.beam(p,moving);
+        DamageSource source=new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(CURSED_DAMAGE),p);
         for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,new AABB(start,end).inflate(HIT_RADIUS+1),e->e.isAlive()&&e!=p&&!e.isSpectator())) {
             AABB hitbox=target.getBoundingBox().inflate(HIT_RADIUS);
             if(!hitbox.contains(start)&&hitbox.clip(start,end).isEmpty())continue;
             if (!LogicAttackProcedure.execute(level, p, target)) continue;
             Integer last=state.lastHit.get(target.getUUID());
             if(last!=null && state.ticks-last<interval)continue;
-            // Keep the existing magic source and target defenses; do NOT apply JC Strength again.
+            // JC receives an attributed cursed-technique hit instead of anonymous
+            // vanilla magic. Retain Abyss's grade scaling; do not run DamageFix.
+            String adaptationKey="skill"+state.skill;
+            if(state.skill>100) MahoragaAdaptation.prepareTechniqueGuard(target,adaptationKey);
             float before=target.getHealth();
-            if(target.hurt(level.damageSources().magic(),damage)) {
+            boolean accepted=target.hurt(source,damage);
+            // A JC/Forge defense may cancel and redirect the original hurt call.
+            boolean healthLost=target.getHealth()<before;
+            if(accepted || healthLost) {
+                if(state.skill>100) MahoragaAdaptation.expose(target,adaptationKey);
                 state.lastHit.put(target.getUUID(),state.ticks);
-                if(!beam.isWaterVariant() && target.getHealth()<before) BloodPoisoningHandler.apply(p,target);
+                if(!beam.isWaterVariant() && healthLost) BloodPoisoningHandler.apply(p,target);
             }
         }
         state.ticks++; return true;

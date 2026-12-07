@@ -18,13 +18,11 @@ public class ModNetwork {
            new ResourceLocation("abyss", "main"),
            () -> "1",
            "1"::equals,
-           "1"::equals
-   );
+           "1"::equals);
 
    private static int id = 0;
 
    public static void register() {
-      // ===== jslops packets =====
       CHANNEL.registerMessage(id++, PacketSpendRefinementPoint.class, PacketSpendRefinementPoint::encode, PacketSpendRefinementPoint::new, PacketSpendRefinementPoint::handle);
       CHANNEL.registerMessage(id++, PacketSyncRefinementData.class, PacketSyncRefinementData::encode, PacketSyncRefinementData::new, PacketSyncRefinementData::handle);
       CHANNEL.registerMessage(id++, PacketSyncAdvTechData.class, PacketSyncAdvTechData::encode, PacketSyncAdvTechData::new, PacketSyncAdvTechData::handle);
@@ -70,193 +68,46 @@ public class ModNetwork {
       CHANNEL.registerMessage(id++, PacketCsmSetRosterIdx.class, PacketCsmSetRosterIdx::encode, PacketCsmSetRosterIdx::new, PacketCsmSetRosterIdx::handle);
       CHANNEL.registerMessage(id++, PacketSyncCsmCooldown.class, PacketSyncCsmCooldown::encode, PacketSyncCsmCooldown::new, PacketSyncCsmCooldown::handle);
       CHANNEL.registerMessage(id++, PacketRctOutputHold.class, PacketRctOutputHold::encode, PacketRctOutputHold::decode, PacketRctOutputHold::handle);
+      CHANNEL.registerMessage(id++, OpenShadowInventoryPacket.class, OpenShadowInventoryPacket::encode, OpenShadowInventoryPacket::new, OpenShadowInventoryPacket::handle);
+      CHANNEL.registerMessage(id++, OpenLifeCharmsPacket.class, OpenLifeCharmsPacket::encode, OpenLifeCharmsPacket::new, OpenLifeCharmsPacket::handle);
+      CHANNEL.registerMessage(id++, PacketSyncShadowDive.class, PacketSyncShadowDive::encode, PacketSyncShadowDive::new, PacketSyncShadowDive::handle);
+      CHANNEL.registerMessage(id++, RequestTeleportPacket.class, RequestTeleportPacket::encode, RequestTeleportPacket::new, RequestTeleportPacket::handle);
+      CHANNEL.registerMessage(id++, TeleportRequestNotifyPacket.class, TeleportRequestNotifyPacket::encode, TeleportRequestNotifyPacket::new, TeleportRequestNotifyPacket::handle);
+      CHANNEL.registerMessage(id++, RespondTeleportPacket.class, RespondTeleportPacket::encode, RespondTeleportPacket::new, RespondTeleportPacket::handle);
+      CHANNEL.registerMessage(id++, PacketUnlockMinimap.class, PacketUnlockMinimap::encode, PacketUnlockMinimap::new, PacketUnlockMinimap::handle);
+      CHANNEL.registerMessage(id++, PacketToggleMinimap.class, PacketToggleMinimap::encode, PacketToggleMinimap::new, PacketToggleMinimap::handle);
+      CHANNEL.registerMessage(id++, PacketSyncMinimapState.class, PacketSyncMinimapState::encode, PacketSyncMinimapState::new, PacketSyncMinimapState::handle);
+      CHANNEL.registerMessage(id++, PacketSyncDomainHud.class, PacketSyncDomainHud::encode, PacketSyncDomainHud::new, PacketSyncDomainHud::handle);
+      CHANNEL.registerMessage(id++, PacketSyncHakariGamble.class, PacketSyncHakariGamble::encode, PacketSyncHakariGamble::new, PacketSyncHakariGamble::handle);
+      CHANNEL.registerMessage(id++, PacketSyncSoulAwareness.class, PacketSyncSoulAwareness::encode, PacketSyncSoulAwareness::new, PacketSyncSoulAwareness::handle);
+      CHANNEL.registerMessage(id++, PacketSpendSoulAwarenessPoint.class, PacketSpendSoulAwarenessPoint::encode, PacketSpendSoulAwarenessPoint::new, PacketSpendSoulAwarenessPoint::handle);
+      CHANNEL.registerMessage(id++, PacketSyncAscendantAdvancements.class, PacketSyncAscendantAdvancements::encode, PacketSyncAscendantAdvancements::new, PacketSyncAscendantAdvancements::handle);
+      CHANNEL.registerMessage(id++, PacketBlackFlashInput.class, PacketBlackFlashInput::encode, PacketBlackFlashInput::decode, PacketBlackFlashInput::handle);
+      CHANNEL.registerMessage(id++, PacketPiercingBloodPose.class, PacketPiercingBloodPose::encode, PacketPiercingBloodPose::new, PacketPiercingBloodPose::handle);
+      CHANNEL.registerMessage(id++, PacketGojoFlightInput.class, PacketGojoFlightInput::encode, PacketGojoFlightInput::decode, PacketGojoFlightInput::handle);
+      CHANNEL.registerMessage(id++, PacketFlightToggle.class, PacketFlightToggle::encode, PacketFlightToggle::new, PacketFlightToggle::handle);
+      CHANNEL.registerMessage(id++, PacketAnchorBlue.class, PacketAnchorBlue::encode, PacketAnchorBlue::new, PacketAnchorBlue::handle);
+      CHANNEL.registerMessage(id++, PacketBlueControlState.class, PacketBlueControlState::encode, PacketBlueControlState::new, PacketBlueControlState::handle);
+      CHANNEL.registerMessage(id++, PacketBlueScroll.class, PacketBlueScroll::encode, PacketBlueScroll::new, PacketBlueScroll::handle);
+      CHANNEL.registerMessage(id++, PacketFireRed.class, PacketFireRed::encode, PacketFireRed::new, PacketFireRed::handle);
+      CHANNEL.registerMessage(id++, PacketRedScroll.class, PacketRedScroll::encode, PacketRedScroll::new, PacketRedScroll::handle);
+      CHANNEL.registerMessage(id++, PacketRedControlState.class, PacketRedControlState::encode, PacketRedControlState::new, PacketRedControlState::handle);
+      CHANNEL.registerMessage(id++, PacketBoostDomainSky.class, PacketBoostDomainSky::encode, PacketBoostDomainSky::new, PacketBoostDomainSky::handle);
+      CHANNEL.registerMessage(id++, PacketSyncPerfectBodyInventory.class, PacketSyncPerfectBodyInventory::encode, PacketSyncPerfectBodyInventory::new, PacketSyncPerfectBodyInventory::handle);
+      CHANNEL.registerMessage(id++, PhoneMessagePackets.Request.class, PhoneMessagePackets.Request::encode, PhoneMessagePackets.Request::new, PhoneMessagePackets.Request::handle);
+      CHANNEL.registerMessage(id++, PhoneMessagePackets.Send.class, PhoneMessagePackets.Send::encode, PhoneMessagePackets.Send::new, PhoneMessagePackets.Send::handle);
+      CHANNEL.registerMessage(id++, PhoneMessagePackets.Sync.class, PhoneMessagePackets.Sync::encode, PhoneMessagePackets.Sync::new, PhoneMessagePackets.Sync::handle);
+      CHANNEL.registerMessage(id++, PhoneMessagePackets.Signal.class, PhoneMessagePackets.Signal::encode, PhoneMessagePackets.Signal::new, PhoneMessagePackets.Signal::handle);
+      CHANNEL.registerMessage(id++, PacketSyncTechniqueCooldowns.class, PacketSyncTechniqueCooldowns::encode, PacketSyncTechniqueCooldowns::new, PacketSyncTechniqueCooldowns::handle);
+      CHANNEL.registerMessage(id++, RequestTeleportSyncPacket.class, RequestTeleportSyncPacket::encode, RequestTeleportSyncPacket::new, RequestTeleportSyncPacket::handle);
+      CHANNEL.registerMessage(id++, PacketRctBurnoutHold.class, PacketRctBurnoutHold::encode, PacketRctBurnoutHold::decode, PacketRctBurnoutHold::handle);
+      CHANNEL.registerMessage(id++, PacketBlindRageInput.class, PacketBlindRageInput::encode, PacketBlindRageInput::new, PacketBlindRageInput::handle);
+      CHANNEL.registerMessage(id++, PacketSyncMahitoForms.class, PacketSyncMahitoForms::encode, PacketSyncMahitoForms::new, PacketSyncMahitoForms::handle);
+      CHANNEL.registerMessage(id++, PacketSyncGrabState.class, PacketSyncGrabState::encode, PacketSyncGrabState::new, PacketSyncGrabState::handle);
+      CHANNEL.registerMessage(id++, PacketAdrenalineHold.class, PacketAdrenalineHold::encode, PacketAdrenalineHold::decode, PacketAdrenalineHold::handle);
+      CHANNEL.registerMessage(id++, PacketNueRideInput.class, PacketNueRideInput::encode, PacketNueRideInput::decode, PacketNueRideInput::handle);
+      CHANNEL.registerMessage(id++, MahoragaAdaptationPackets.Request.class, MahoragaAdaptationPackets.Request::encode, MahoragaAdaptationPackets.Request::new, MahoragaAdaptationPackets.Request::handle);
+      CHANNEL.registerMessage(id++, MahoragaAdaptationPackets.Sync.class, MahoragaAdaptationPackets.Sync::encode, MahoragaAdaptationPackets.Sync::new, MahoragaAdaptationPackets.Sync::handle);
 
-      // ===== Abyss packets =====
-      CHANNEL.registerMessage(id++, OpenShadowInventoryPacket.class,
-              OpenShadowInventoryPacket::encode,
-              OpenShadowInventoryPacket::new,
-              OpenShadowInventoryPacket::handle);
-      CHANNEL.registerMessage(id++, OpenLifeCharmsPacket.class,
-              OpenLifeCharmsPacket::encode,
-              OpenLifeCharmsPacket::new,
-              OpenLifeCharmsPacket::handle);
-      CHANNEL.registerMessage(id++, PacketSyncShadowDive.class,
-              PacketSyncShadowDive::encode,
-              PacketSyncShadowDive::new,
-              PacketSyncShadowDive::handle);
-      CHANNEL.registerMessage(id++, RequestTeleportPacket.class,
-              RequestTeleportPacket::encode,
-              RequestTeleportPacket::new,
-              RequestTeleportPacket::handle);
-      CHANNEL.registerMessage(id++, TeleportRequestNotifyPacket.class,
-              TeleportRequestNotifyPacket::encode,
-              TeleportRequestNotifyPacket::new,
-              TeleportRequestNotifyPacket::handle);
-      CHANNEL.registerMessage(id++, RespondTeleportPacket.class,
-              RespondTeleportPacket::encode,
-              RespondTeleportPacket::new,
-              RespondTeleportPacket::handle);
-      CHANNEL.registerMessage(id++, PacketUnlockMinimap.class,
-              PacketUnlockMinimap::encode, PacketUnlockMinimap::new, PacketUnlockMinimap::handle);
-      CHANNEL.registerMessage(id++, PacketToggleMinimap.class,
-              PacketToggleMinimap::encode, PacketToggleMinimap::new, PacketToggleMinimap::handle);
-      CHANNEL.registerMessage(id++, PacketSyncMinimapState.class,
-              PacketSyncMinimapState::encode, PacketSyncMinimapState::new, PacketSyncMinimapState::handle);
-      CHANNEL.registerMessage(id++, PacketSyncDomainHud.class,
-              PacketSyncDomainHud::encode,
-              PacketSyncDomainHud::new,
-              PacketSyncDomainHud::handle);
-      CHANNEL.registerMessage( id++,
-              PacketSyncHakariGamble.class,
-              PacketSyncHakariGamble::encode,
-              PacketSyncHakariGamble::new,
-              PacketSyncHakariGamble::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketSyncSoulAwareness.class,
-              PacketSyncSoulAwareness::encode,
-              PacketSyncSoulAwareness::new,
-              PacketSyncSoulAwareness::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketSpendSoulAwarenessPoint.class,
-              PacketSpendSoulAwarenessPoint::encode,
-              PacketSpendSoulAwarenessPoint::new,
-              PacketSpendSoulAwarenessPoint::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketSyncAscendantAdvancements.class,
-              PacketSyncAscendantAdvancements::encode,
-              PacketSyncAscendantAdvancements::new,
-              PacketSyncAscendantAdvancements::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketBlackFlashInput.class,
-              PacketBlackFlashInput::encode,
-              PacketBlackFlashInput::decode,
-              PacketBlackFlashInput::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketPiercingBloodPose.class,
-              PacketPiercingBloodPose::encode,
-              PacketPiercingBloodPose::new,
-              PacketPiercingBloodPose::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketGojoFlightInput.class,
-              PacketGojoFlightInput::encode,
-              PacketGojoFlightInput::decode,
-              PacketGojoFlightInput::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketFlightToggle.class,
-              PacketFlightToggle::encode,
-              PacketFlightToggle::new,
-              PacketFlightToggle::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketAnchorBlue.class,
-              PacketAnchorBlue::encode,
-              PacketAnchorBlue::new,
-              PacketAnchorBlue::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketBlueControlState.class,
-              PacketBlueControlState::encode,
-              PacketBlueControlState::new,
-              PacketBlueControlState::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketBlueScroll.class,
-              PacketBlueScroll::encode,
-              PacketBlueScroll::new,
-              PacketBlueScroll::handle);
-      CHANNEL.registerMessage(id++,
-              PacketFireRed.class,
-              PacketFireRed::encode,
-              PacketFireRed::new,
-              PacketFireRed::handle);
-      CHANNEL.registerMessage(id++,
-              PacketRedScroll.class,
-              PacketRedScroll::encode,
-              PacketRedScroll::new,
-              PacketRedScroll::handle);
-      CHANNEL.registerMessage(id++,
-              PacketRedControlState.class,
-              PacketRedControlState::encode,
-              PacketRedControlState::new,
-              PacketRedControlState::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketBoostDomainSky.class,
-              PacketBoostDomainSky::encode,
-              PacketBoostDomainSky::new,
-              PacketBoostDomainSky::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketSyncPerfectBodyInventory.class,
-              PacketSyncPerfectBodyInventory::encode,
-              PacketSyncPerfectBodyInventory::new,
-              PacketSyncPerfectBodyInventory::handle);
-
-      CHANNEL.registerMessage(id++,
-              PhoneMessagePackets.Request.class,
-              PhoneMessagePackets.Request::encode,
-              PhoneMessagePackets.Request::new,
-              PhoneMessagePackets.Request::handle);
-
-      CHANNEL.registerMessage(id++,
-              PhoneMessagePackets.Send.class,
-              PhoneMessagePackets.Send::encode,
-              PhoneMessagePackets.Send::new,
-              PhoneMessagePackets.Send::handle);
-
-      CHANNEL.registerMessage(id++,
-              PhoneMessagePackets.Sync.class,
-              PhoneMessagePackets.Sync::encode,
-              PhoneMessagePackets.Sync::new,
-              PhoneMessagePackets.Sync::handle);
-
-      CHANNEL.registerMessage(id++,
-              PhoneMessagePackets.Signal.class,
-              PhoneMessagePackets.Signal::encode,
-              PhoneMessagePackets.Signal::new,
-              PhoneMessagePackets.Signal::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketSyncTechniqueCooldowns.class,
-              PacketSyncTechniqueCooldowns::encode,
-              PacketSyncTechniqueCooldowns::new,
-              PacketSyncTechniqueCooldowns::handle);
-      CHANNEL.registerMessage(
-              id++,
-              RequestTeleportSyncPacket.class,
-              RequestTeleportSyncPacket::encode,
-              RequestTeleportSyncPacket::new,
-              RequestTeleportSyncPacket::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketRctBurnoutHold.class,
-              PacketRctBurnoutHold::encode,
-              PacketRctBurnoutHold::decode,
-              PacketRctBurnoutHold::handle);
-      CHANNEL.registerMessage(id++, PacketBlindRageInput.class,
-              PacketBlindRageInput::encode,
-              PacketBlindRageInput::new,
-              PacketBlindRageInput::handle);
-      CHANNEL.registerMessage(id++, PacketSyncMahitoForms.class,
-              PacketSyncMahitoForms::encode,
-              PacketSyncMahitoForms::new,
-              PacketSyncMahitoForms::handle);
-      CHANNEL.registerMessage(id++, PacketSyncGrabState.class,
-              PacketSyncGrabState::encode,
-              PacketSyncGrabState::new,
-              PacketSyncGrabState::handle);
-      CHANNEL.registerMessage(
-              id++,
-              PacketAdrenalineHold.class,
-              PacketAdrenalineHold::encode,
-              PacketAdrenalineHold::decode,
-              PacketAdrenalineHold::handle);
    }
 }

@@ -124,6 +124,10 @@ public final class DomainArenaService {
                                 .getBoolean("abyss_domain_decoration")));
 
         for (LivingEntity living : toSend) {
+            if (living.getPersistentData().getBoolean("abyss_chimera_shadow_pack")) {
+                living.discard();
+                continue;
+            }
             if (living.isDeadOrDying()) continue;
 
             // Calculate the return location from where
@@ -229,7 +233,10 @@ public final class DomainArenaService {
 
         for (Entity e : domainLevel.getEntities((Entity) null, box, ent -> true)) {
             if (e instanceof Player) continue;
-
+            if (e.getPersistentData().getBoolean("abyss_chimera_shadow_pack")) {
+                e.discard();
+                continue;
+            }
             if (e.getPersistentData().getBoolean("abyss_domain_decoration")) {
                 e.discard();
                 continue;

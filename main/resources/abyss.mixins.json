@@ -212,7 +212,28 @@
     "TigerFuneralScalingMixin",
     "PiercingOxChargeMixin",
     "PiercingOxChargeMixin$SingleImpact",
-    "PiercingOxChargeMixin$NoBetrayal"
+    "PiercingOxChargeMixin$NoBetrayal",
+    "NueLightningMixin",
+    "NueLightningMixin$RequireTarget",
+    "NueTextureOptimizationMixin",
+    "NueRidingMixin",
+    "NueRidingMixin$PauseMountedAi",
+    "NueAutonomousFlightMixin",
+    "NueAutonomousFlightMixin$IdleAltitude",
+    "GiantNueRecallMixin",
+    "ChimeraShadowDogMixin",
+    "MahoragaWorldSlashMixin",
+    "MahoragaWorldSlashMixin$Execute",
+    "MahoragaDomainAdaptationMixin",
+    "MahoragaDomainAdaptationMixin$DagonFish",
+    "SlashParticleFastPathMixin",
+    "SlashBlockDestroyFastPathMixin",
+    "SlashWallQueryMixin",
+    "JcSCleaveGridFastPathMixin",
+    "SlashDestructionPassMixin",
+    "SlashDestructionParticleObserverMixin",
+    "SlashDestructionWriteObserverMixin$LevelWrite",
+    "SlashDestructionWriteObserverMixin$SectionWrite"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -234,7 +255,10 @@
     "client.VesselItemInHandMixin",
     "client.VesselGameplayKeyMixin",
     "client.VesselGhostRenderMixin",
-    "client.TenShadowsSlotClientMixin"
+    "client.TenShadowsSlotClientMixin",
+    "client.MahoragaGeoWheelMixin",
+    "client.JcSSlashStageMixin",
+    "client.JcSAreaSlashBatchMixin"
   ],
   "injectors": {
     "defaultRequire": 1
