@@ -1,6 +1,6 @@
-
 package com.ghosts.abyss.domain.teleport;
 
+import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.client.XaeroMinimapBridge;
 
 import com.ghosts.abyss.domain.sync.DomainPlayerSync;
@@ -29,6 +29,11 @@ public class DomainTeleport {
     private static final ResourceLocation JC_DOMAIN_EFFECT_ID =
             new ResourceLocation("jujutsucraft", "domain_expansion");
 
+    static boolean isFinite(Vec3 pos) {
+        return pos != null && Double.isFinite(pos.x)
+                && Double.isFinite(pos.y) && Double.isFinite(pos.z);
+    }
+
     public static void sendToArena(
             LivingEntity entity,
             ServerLevel domainLevel,
@@ -54,6 +59,7 @@ public class DomainTeleport {
             LivingEntity entity,
             ServerLevel returnLevel,
             Vec3 pos) {
+        if (!isFinite(pos)) return null;
         LivingEntity returned = teleport(
                 entity,
                 returnLevel,
@@ -90,6 +96,24 @@ public class DomainTeleport {
             LivingEntity entity,
             ServerLevel dest,
             double x, double y, double z) {
+        if (entity == null || dest == null) return null;
+
+        // changeDimension copies the old entity through NBT before applying its
+        // destination. Validate both positions before setting transfer flags.
+        if (!isFinite(entity.position()) || !Double.isFinite(x)
+                || !Double.isFinite(y) || !Double.isFinite(z)
+                || !Float.isFinite(entity.getYRot()) || !Float.isFinite(entity.getXRot())) {
+            Abyss.LOGGER.warn("[Abyss Domain Teleport] Rejected invalid transfer: entity={} pos={} destination=({}, {}, {})",
+                    entity.getUUID(), entity.position(), x, y, z);
+            return null;
+        }
+
+        // Keep ordinary momentum; repair only non-finite velocity before NBT is copied.
+        if (!isFinite(entity.getDeltaMovement())) {
+            Abyss.LOGGER.warn("[Abyss Domain Teleport] Reset invalid momentum: entity={}", entity.getUUID());
+            entity.setDeltaMovement(Vec3.ZERO);
+        }
+
         MobEffect jcDomain =
                 ForgeRegistries.MOB_EFFECTS.getValue(JC_DOMAIN_EFFECT_ID);
 
@@ -286,4 +310,5 @@ public class DomainTeleport {
                     true
             ));
         }
-    }}
+    }
+}

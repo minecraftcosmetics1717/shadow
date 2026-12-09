@@ -1,9 +1,11 @@
 package com.ghosts.abyss.mixin.client;
 
 import com.ghosts.abyss.client.AbyssCooldownNumbersOverlay;
+import com.ghosts.abyss.ishigori.RyuBurnout;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.mcreator.jujutsucraft.procedures.LogicCooldownMagicOnlyProcedure;
+import net.mcreator.jujutsucraft.procedures.LogicStartProcedure;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,6 +32,17 @@ public class LogicCooldownMagicOnlyMixin {
                 ? vars.PlayerCurseTechnique2 : vars.PlayerCurseTechnique;
         int skillId = (int) Math.round(
                 ct * 100.0D + vars.PlayerSelectCurseTechnique);
+        if (RyuBurnout.isDischargeSelected(player)) {
+            // JC's magic HUD independently checks Unstable, even for Ryu.
+            // Use the actual start predicate and the individual timer instead.
+            cir.setReturnValue(player.getPersistentData().getInt("abyss_ui_cd_" + skillId) > 0
+                    || !LogicStartProcedure.execute(player));
+            return;
+        }
+        if (RyuBurnout.isDomainSelected(player) && RyuBurnout.isDomainBurnoutLocked(player)) {
+            cir.setReturnValue(true);
+            return;
+        }
         if (!TechniqueCooldownManager.isManaged(skillId)) return;
         if (player.getPersistentData().getInt("abyss_ui_cd_" + skillId) > 0) {
             cir.setReturnValue(true);

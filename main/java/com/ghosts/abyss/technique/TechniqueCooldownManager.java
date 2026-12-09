@@ -40,7 +40,7 @@ public final class TechniqueCooldownManager {
             // Angel
             2815,
             // Ryu Ishigori
-            1205, 1206,
+            1205, 1206, 1207, 1208,
             // Jogo
             405, 406, 407, 408, 409, 415,
             // Megumi / Ten Shadows
@@ -112,7 +112,7 @@ public final class TechniqueCooldownManager {
 
     public static boolean usesCombatCooldown(int skillId) {
         return switch (skillId) {
-            case 108, 111, 112, 113,
+            case 108, 111, 112, 113, 1208,
                     1503, 1504, 1511, 1516, 2904,
                     904, 3905, 3906, 3907,
                     1306, 1307, 703, 704, 719,

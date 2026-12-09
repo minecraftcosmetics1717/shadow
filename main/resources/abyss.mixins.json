@@ -231,7 +231,11 @@
     "SlashWallQueryMixin",
     "JcSCleaveGridFastPathMixin",
     "SlashDestructionPassMixin",
-    "JcSSlashTerrainMixin"
+    "JcSSlashTerrainMixin",
+    "AIEnergyBallWhiteMixin",
+    "IshigoriSkillSelectionMixin",
+    "IshigoriSkillSelectionMixin$Scan",
+    "RyuBurnoutLogicMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -256,7 +260,8 @@
     "client.TenShadowsSlotClientMixin",
     "client.MahoragaGeoWheelMixin",
     "client.JcSSlashStageMixin",
-    "client.JcSAreaSlashBatchMixin"
+    "client.JcSAreaSlashBatchMixin",
+    "client.DischargeBeamTurnMixin"
   ],
   "injectors": {
     "defaultRequire": 1

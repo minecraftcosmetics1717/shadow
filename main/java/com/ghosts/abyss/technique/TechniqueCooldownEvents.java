@@ -1,5 +1,6 @@
 package com.ghosts.abyss.technique;
 
+import com.ghosts.abyss.ishigori.RyuBurnout;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketSyncTechniqueCooldowns;
 
@@ -30,7 +31,6 @@ public final class TechniqueCooldownEvents {
 
     private TechniqueCooldownEvents() {}
 
-
     @SubscribeEvent
     public static void onEffectApplicable(
             MobEffectEvent.Applicable event) {
@@ -49,8 +49,7 @@ public final class TechniqueCooldownEvents {
         if (!isMagicCooldown && !isCombatCooldown) {
             return;
         }
-// Capture Rika's cooldown independently of
-// whichever skill the owner currently has selected.
+        // Capture Rika's cooldown independently of whichever skill is selected.
         if (isMagicCooldown
                 && TechniqueCooldownManager.captureRikaDespawnCooldown(
                 player,
@@ -79,7 +78,7 @@ public final class TechniqueCooldownEvents {
             return;
         }
 
-// Custom abilities that start their own cooldowns.
+        // Custom abilities that start their own cooldowns.
         if (skillId == 209 || skillId == 2008 || skillId == 2119) {
             event.setResult(Event.Result.DENY);
             return;
@@ -102,7 +101,6 @@ public final class TechniqueCooldownEvents {
         // individual cooldown stored by Abyss.
         event.setResult(Event.Result.DENY);
     }
-
 
     @SubscribeEvent
     public static void onPlayerTick(
@@ -163,6 +161,8 @@ public final class TechniqueCooldownEvents {
                 JujutsucraftModMobEffects.UNSTABLE.get());
         int unstableTicks = unstable == null ? 0 : unstable.getDuration();
         int selectedRestriction = Math.max(burnout, unstableTicks);
+        boolean selectedRyuDischarge = selectedYutaCopyIndex < 0
+                && RyuBurnout.isDischargeSelected(player);
 
         for (int skillId :
                 TechniqueCooldownManager.getManagedSkillIds()) {
@@ -171,13 +171,20 @@ public final class TechniqueCooldownEvents {
                     TechniqueCooldownManager.getRemainingTicks(
                             player, skillId);
 
-            // Show domain burnout for the currently selected
-            // nonphysical skill without changing physical cooldowns.
-            if (skillId == selectedSkill && !selectedPhysical) {
+            // Only directly selected Ryu discharge skills ignore burnout.
+            // Their actual individual cooldown is still sent unchanged.
+            if (skillId == selectedSkill && !selectedPhysical && !selectedRyuDischarge) {
                 ticks = Math.max(ticks, selectedRestriction);
             }
 
             remaining.put(skillId, ticks);
+        }
+
+        // Ryu's domain remains locked. Send a HUD-only entry, not a managed
+        // cooldown, so native domain activation/capture behavior is unchanged.
+        if (vars != null && (vars.SecondTechnique ? vars.PlayerCurseTechnique2
+                : vars.PlayerCurseTechnique) == 12D) {
+            remaining.put(RyuBurnout.DOMAIN_SKILL, selectedRestriction);
         }
 
         // Reuse Yuta's existing original skill IDs. Do not create

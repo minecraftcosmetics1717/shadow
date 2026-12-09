@@ -1,5 +1,6 @@
 package com.ghosts.abyss.client;
 
+import com.ghosts.abyss.ishigori.RyuBurnout;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.minecraft.nbt.CompoundTag;
@@ -101,15 +102,15 @@ public final class AbyssCooldownNumbersOverlay {
             if (skillId == 0) return null;
         } else {
             skillId = (int) Math.round(ct * 100.0D + slot);
-            if (!TechniqueCooldownManager.isManaged(skillId)) return null;
+            if (!TechniqueCooldownManager.isManaged(skillId) && !RyuBurnout.isDomainSelected(player)) return null;
         }
 
         // Jujutsucraft decides whether to draw its magic or combat text
         // using PhysicalAttack. Use that same position for our number.
         if (vars.PhysicalAttack != combatCall) return "";
 
-        // The server includes burnout and Unstable in the selected nonphysical
-        // timer, so both accelerate smoothly with the individual cooldown.
+        // For Ryu's discharge moves, the server sends only their individual
+        // cooldown; for his domain it sends the real remaining burnout.
         return formatTicks(smoothTicks(player, skillId));
     }
 }

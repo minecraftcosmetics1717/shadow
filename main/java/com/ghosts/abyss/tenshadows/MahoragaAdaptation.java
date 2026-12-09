@@ -19,11 +19,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -110,11 +114,99 @@ public final class MahoragaAdaptation {
         return living instanceof EightHandledSwordDivergentSilaDivineGeneralMahoragaEntity;
     }
 
+    /** Keep JC's Ten Shadows and wheel cooldown restrictions. */
+    private static boolean environmentalEligible(Player player, ItemStack stack) {
+        return player.level() instanceof ServerLevel && player.isAlive() && !player.isSpectator()
+                && !stack.isEmpty() && !player.getCooldowns().isOnCooldown(stack.getItem())
+                && player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY)
+                .map(v -> v.PlayerCurseTechnique == 16D || v.PlayerCurseTechnique2 == 16D).orElse(false);
+    }
+
+    private static boolean environmental(DamageSource source) {
+        return source.is(DamageTypes.DROWN) || source.is(DamageTypes.FALL);
+    }
+
+    /** Use the exact native key (DamageSource.toString), not a second adaptation system. */
+    private static void completeEnvironmental(Player player, ItemStack stack, DamageSource source) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        String key = source.toString();
+        CompoundTag tag = stack.getOrCreateTag();
+        double old = tag.getDouble(key);
+        if (old >= 10D) return;
+        boolean initialized = tag.contains(SEEN, Tag.TAG_COMPOUND);
+        CompoundTag seen = tag.getCompound(SEEN);
+        boolean started = !seen.contains(key);
+        int oldStep = seen.getInt(key);
+        // Preserve the observer's migration behavior for old, unrelated adaptations.
+        if (!initialized) entries(stack).forEach((other, value) -> {
+            if (!other.equals(key)) seen.putInt(other, step(other, value));
+        });
+        tag.putDouble(key, 10D);
+        int newStep = step(key, 10D);
+        seen.putInt(key, newStep);
+        tag.put(SEEN, seen);
+        if (started || newStep > oldStep) {
+            tag.putInt(TURN_COUNT, (tag.getInt(TURN_COUNT) + 1) & 7);
+            tag.putLong(TURN_TIME, level.getGameTime());
+        }
+        if (started) {
+            var sound = ForgeRegistries.SOUND_EVENTS.getValue(SOUND);
+            if (sound != null) level.playSound(null, player.blockPosition(), sound, SoundSource.NEUTRAL, .5F, 1F);
+        }
+        if (old <= 0D || !Double.isFinite(old)) {
+            player.displayClientMessage(Component.translatable("jujutsu.message.adaptation_start")
+                    .append(" - ").append(environmentalName(source)), false);
+        }
+        player.displayClientMessage(Component.translatable("jujutsu.message.adaptation_complete")
+                .append(" - ").append(environmentalName(source)), false);
+        if (source.is(DamageTypes.DROWN)) player.setAirSupply(player.getMaxAirSupply());
+    }
+
+    private static String environmentalName(DamageSource source) {
+        return source.is(DamageTypes.DROWN) ? "Drowning" : "Fall Damage";
+    }
+
+    /** Cancel only subsequent hits. Also recognize already-recorded native exposure. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onEnvironmentalAttack(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof Player player) || event.getAmount() <= 0F
+                || !environmental(event.getSource())) return;
+        ItemStack stack = wheel(player);
+        if (!environmentalEligible(player, stack) || stack.getTag() == null) return;
+        double value = stack.getTag().getDouble(event.getSource().toString());
+        if (!Double.isFinite(value) || value <= 0D) return;
+        // Native progress means this wheel has already experienced this source.
+        if (value < 10D) completeEnvironmental(player, stack, event.getSource());
+        if (event.getSource().is(DamageTypes.DROWN)) player.setAirSupply(player.getMaxAirSupply());
+        event.setCanceled(true);
+    }
+
+    /** Upgrade an existing native exposure and keep adapted wearers' air full.
+     * No permanent potion effects, and no protection after the wheel is unequipped. */
+    private static void refreshEnvironmental(Player player, ItemStack stack) {
+        if (!environmentalEligible(player, stack) || stack.getTag() == null) return;
+        CompoundTag tag = stack.getTag();
+        DamageSource drown = player.damageSources().drown();
+        DamageSource fall = player.damageSources().fall();
+        double drowning = tag.getDouble(drown.toString());
+        double falling = tag.getDouble(fall.toString());
+        if (Double.isFinite(drowning) && drowning > 0D && drowning < 10D)
+            completeEnvironmental(player, stack, drown);
+        if (Double.isFinite(falling) && falling > 0D && falling < 10D)
+            completeEnvironmental(player, stack, fall);
+        if (tag.getDouble(drown.toString()) >= 10D) player.setAirSupply(player.getMaxAirSupply());
+    }
+
     /** Also register attributed cursed hits from custom code that bypasses JC's EffectCharactor. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent event) {
         LivingEntity target = event.getEntity();
         if (!(target.level() instanceof ServerLevel) || event.getAmount() <= 0F || wheel(target).isEmpty()) return;
+        if (target instanceof Player player && environmental(event.getSource())) {
+            ItemStack stack = wheel(player);
+            if (environmentalEligible(player, stack)) completeEnvironmental(player, stack, event.getSource());
+            return;
+        }
         Entity source = event.getSource().getEntity();
         Entity direct = event.getSource().getDirectEntity();
         if (source != null && source.getPersistentData().getBoolean("abyss_dagon_domain_fish")
@@ -207,6 +299,7 @@ public final class MahoragaAdaptation {
         if (!(living.level() instanceof ServerLevel level) || !living.isAlive() || living.tickCount % 5 != 0) return;
         ItemStack stack = wheel(living);
         if (stack.isEmpty()) return;
+        if (living instanceof Player player) refreshEnvironmental(player, stack);
         CompoundTag tag = stack.getOrCreateTag();
         boolean initialized = tag.contains(SEEN, Tag.TAG_COMPOUND);
         CompoundTag seen = tag.getCompound(SEEN);

@@ -46,7 +46,14 @@ public final class PhoneAdaptationScreen extends Screen {
         if (name != null) return name;
         if (key.startsWith("skill")) return "Technique " + key.substring(5);
         if (key.startsWith("domain")) return "Domain " + key.substring(6);
-        if (key.startsWith("DamageSource")) return key.replace("DamageSource", "").replace("(", "").replace(")", "").trim();
+        if (key.startsWith("DamageSource")) {
+            String source = key.replace("DamageSource", "").replace("(", "").replace(")", "").trim();
+            return switch (source) {
+                case "drown" -> "Drowning";
+                case "fall" -> "Fall Damage";
+                default -> source;
+            };
+        }
         return key;
     }
     private void centered(GuiGraphics g, String text, int y, int color, float scale) {

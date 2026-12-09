@@ -1,4 +1,3 @@
-
 package com.ghosts.abyss.domain.teleport;
 
 import com.ghosts.abyss.Abyss;
@@ -49,6 +48,11 @@ public final class DomainInnerEntry {
             return;
         }
 
+        // A non-finite position cannot belong to any domain sphere.
+        if (!DomainTeleport.isFinite(entity.position())) {
+            return;
+        }
+
         if (entity instanceof ServerPlayer player
                 && player.isSpectator()) {
             return;
@@ -78,6 +82,9 @@ public final class DomainInnerEntry {
                 entity.getBbHeight() * 0.5,
                 0.0
         );
+        if (!DomainTeleport.isFinite(current)) {
+            return;
+        }
 
         double radiusSq = ENTRY_RADIUS * ENTRY_RADIUS;
 
@@ -98,6 +105,10 @@ public final class DomainInnerEntry {
                 continue;
             }
 
+            if (!DomainTeleport.isFinite(inst.overworldCenter)) {
+                continue;
+            }
+
             // Match the block-aligned sphere created
             // by DomainOverworldShell.
             BlockPos blockCenter =
@@ -113,7 +124,7 @@ public final class DomainInnerEntry {
             double distanceSq =
                     current.distanceToSqr(sphereCenter);
 
-            if (distanceSq > radiusSq) {
+            if (!Double.isFinite(distanceSq) || distanceSq > radiusSq) {
                 continue;
             }
 
@@ -146,12 +157,9 @@ public final class DomainInnerEntry {
             Vec3 sphereCenter
     ) {
         Vec3 original = entity.position();
-
-        // Remember its original overworld position.
-        inst.returnPositions.putIfAbsent(
-                entity.getUUID(),
-                original
-        );
+        if (!DomainTeleport.isFinite(original) || !DomainTeleport.isFinite(sphereCenter)) {
+            return;
+        }
 
         double dx = original.x - sphereCenter.x;
         double dz = original.z - sphereCenter.z;
@@ -159,6 +167,9 @@ public final class DomainInnerEntry {
         double horizontalDistance =
                 Math.sqrt(dx * dx + dz * dz);
 
+        if (!Double.isFinite(horizontalDistance)) {
+            return;
+        }
         if (horizontalDistance < 0.001) {
             dx = 0.0;
             dz = 1.0;
@@ -181,6 +192,17 @@ public final class DomainInnerEntry {
         double destinationZ =
                 inst.arenaCenter.getZ() + 0.5
                         + dz * ARENA_ENTRY_RADIUS;
+
+        if (!Double.isFinite(destinationX) || !Double.isFinite(destinationY)
+                || !Double.isFinite(destinationZ)) {
+            return;
+        }
+
+        // Only store a valid return position and only attempt a finite destination.
+        inst.returnPositions.putIfAbsent(
+                entity.getUUID(),
+                original
+        );
 
         LivingEntity arrived = DomainTeleport.teleport(
                 entity,
