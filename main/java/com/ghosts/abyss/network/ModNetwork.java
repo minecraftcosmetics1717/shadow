@@ -108,6 +108,6 @@ public class ModNetwork {
       CHANNEL.registerMessage(id++, PacketNueRideInput.class, PacketNueRideInput::encode, PacketNueRideInput::decode, PacketNueRideInput::handle);
       CHANNEL.registerMessage(id++, MahoragaAdaptationPackets.Request.class, MahoragaAdaptationPackets.Request::encode, MahoragaAdaptationPackets.Request::new, MahoragaAdaptationPackets.Request::handle);
       CHANNEL.registerMessage(id++, MahoragaAdaptationPackets.Sync.class, MahoragaAdaptationPackets.Sync::encode, MahoragaAdaptationPackets.Sync::new, MahoragaAdaptationPackets.Sync::handle);
-
+      CHANNEL.registerMessage(id++, PacketSetYutaAbilityEnabled.class, PacketSetYutaAbilityEnabled::encode, PacketSetYutaAbilityEnabled::new, PacketSetYutaAbilityEnabled::handle);
    }
 }

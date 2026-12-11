@@ -1,38 +1,19 @@
 package com.ghosts.abyss.yuta;
 
-import com.ghosts.abyss.Abyss;
-
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-public class ClientYutaTechniqueCache {
-   private static List<Entry> entries = Collections.emptyList();
-   private static int domainIdx = -1;
-
-   public static void update(List<Entry> list, int idx) {
-      entries = new ArrayList(list);
-      domainIdx = idx;
-      Abyss.LOGGER.debug("[JSlop] ClientYutaTechniqueCache updated: {} techniques, domainIdx={}", entries.size(), domainIdx);
-   }
-
-   public static List<Entry> getAll() {
-      return Collections.unmodifiableList(entries);
-   }
-
-   public static int getDomainIdx() {
-      return domainIdx;
-   }
-
-   public static int getCount() {
-      return entries.size();
-   }
-
-   public static void clear() {
-      entries = Collections.emptyList();
-      domainIdx = -1;
-   }
-
-   public static record Entry(double skill, double cooldownTicks, String name, double ceCost) {
-   }
+public final class ClientYutaTechniqueCache {
+    private static List<Entry> entries = List.of();
+    private static int domainIdx = -1;
+    public static void update(List<Entry> list, int idx) { entries = List.copyOf(list); domainIdx = idx; }
+    public static List<Entry> getAll() { return entries; }
+    public static int getDomainIdx() { return domainIdx; }
+    public static int getCount() { return entries.size(); }
+    public static void clear() { entries = List.of(); domainIdx = -1; }
+    public static boolean enabled(int idx) { return idx >= 0 && idx < entries.size() && entries.get(idx).enabled(); }
+    public record Entry(double skill, double cooldownTicks, String name, double ceCost, boolean enabled) {
+        public Entry(double skill, double cooldownTicks, String name, double ceCost) {
+            this(skill, cooldownTicks, name, ceCost, true);
+        }
+    }
 }

@@ -289,7 +289,13 @@ public final class ExactAbilitySlots {
         var list = p.getPersistentData().getList("jslop_yuta_registered", Tag.TAG_COMPOUND);
         if (index < 0 || index >= list.size()) return false;
         var entry = list.getCompound(index);
+        if (!com.ghosts.abyss.yuta.YutaTechniqueRegistry.enabled(entry)) {
+            return false;
+        }
         int skill = (int)Math.round(entry.getDouble("skill"));
+        if (skill == 2815) {
+            return com.ghosts.abyss.angel.JacobsTrumpet.summonCopied(p);
+        }
         if (skill <= 0 || (!p.isCreative() && TechniqueCooldownManager.isOnCooldown(p, skill))) return false;
         if (!LocateRikaProcedure.execute(p.level(), p) && !p.hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get())) {
             p.displayClientMessage(Component.translatable("message.abyss.yuta_rika_required"), true);

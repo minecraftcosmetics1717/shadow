@@ -117,14 +117,6 @@ public class PhoneBlackFlashScreen extends Screen {
         g.drawCenteredString(font, "BF Exp: " + exp, cx, cy, COL_ORANGE);
         cy += 14;
 
-        // --- Chance (max 5) ---
-        cy = drawPerkCard(g, mouseX, mouseY, cardX, cy, cardW, cx,
-                "Chance",
-                "Each tier grants an extra roll to hit a black flash",
-                chance, 5,
-                chance < 5 && exp >= 5,
-                chance < 5 ? "Upgrade" : "Maxed",
-                Perk.CHANCE);
 
         // --- Fatigue (max 4) ---
         cy = drawPerkCard(g, mouseX, mouseY, cardX, cy, cardW, cx,
@@ -152,10 +144,6 @@ public class PhoneBlackFlashScreen extends Screen {
                 brain < 3 && exp >= 5,
                 brain < 3 ? "Upgrade" : "Maxed",
                 Perk.BRAIN);
-
-        // --- At-Will Black Flash ---
-        cy = drawAtWillCard(g, mouseX, mouseY, cardX, cy, cardW, cx,
-                exp, chance >= 5, atWillUnlocked, atWillCharged, onCooldown, cooldownLeft);
 
         contentHeight = (cy + scrollOffset) - contentTop + 8;
         g.disableScissor();

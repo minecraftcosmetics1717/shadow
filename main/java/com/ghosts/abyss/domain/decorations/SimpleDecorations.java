@@ -19,6 +19,8 @@ final class SimpleDecorations {
                     inst.participants.size() > 1 ? 52.0D : 0.0D, 1.0D, 1.0F);
             case 19 -> DecorationHelper.spawnOnSide(level, inst, participant,
                     "jujutsucraft:entity_time_cell_moon_palace", 43.0, 3.5, 1.0F);
+            case 28 -> DecorationHelper.spawnOnSide(level, inst, participant,
+                    "jujutsucraft:entity_temple_main", 46.0, 1.0, 2.0F);
             default -> { }
         }
     }

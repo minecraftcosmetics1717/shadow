@@ -83,6 +83,8 @@ public final class AbyssDomainCast {
         tickCustomDomain(world, entity, KENJAKU_SKILL_DOMAIN);}
     public static void tickYorozuDomain(LevelAccessor world, LivingEntity entity) {
         tickCustomDomain(world, entity, YOROZU_SKILL_DOMAIN);}
+    public static void tickAngelDomain(LevelAccessor world, LivingEntity entity) {
+        tickCustomDomain(world, entity, 28.0D);}
     public static void tickUroDomain(LevelAccessor world, LivingEntity entity) {
         tickCustomDomain(world, entity, URO_SKILL_DOMAIN);}
     public static void tickYukiDomain(LevelAccessor world, LivingEntity entity) {

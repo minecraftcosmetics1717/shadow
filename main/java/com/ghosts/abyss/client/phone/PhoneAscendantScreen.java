@@ -125,9 +125,6 @@ public class PhoneAscendantScreen extends Screen {
                 perfectBody, hasVow, vowPurchased, hasGrade1, armsVisible,
                 atAvailable, pbEnabled);
 
-        cy = drawCotCard(g, mouseX, mouseY, cardX, cy, cardW, cx,
-                cotUnlocked, atAvailable, cotEnabled);
-
         cy = drawOpenDomainCard(g, mouseX, mouseY, cardX, cy, cardW, cx,
                 odUnlocked, odWitnessed, hasSpecial, rpRefinement, rpAvailable, atAvailable, odEnabled);
 

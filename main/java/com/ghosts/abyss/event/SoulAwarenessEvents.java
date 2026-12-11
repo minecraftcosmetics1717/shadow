@@ -1,4 +1,3 @@
-
 package com.ghosts.abyss.event;
 
 import com.ghosts.abyss.Abyss;
@@ -6,146 +5,71 @@ import com.ghosts.abyss.soul.SoulAwareness;
 import com.ghosts.abyss.soul.SoulAwarenessPoints;
 import com.ghosts.abyss.network.ModNetwork;
 import com.ghosts.abyss.network.PacketSyncSoulAwareness;
-
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.PacketDistributor;
 
-@Mod.EventBusSubscriber(
-        modid = Abyss.MOD_ID,
-        bus = Mod.EventBusSubscriber.Bus.FORGE)
+@Mod.EventBusSubscriber(modid = Abyss.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class SoulAwarenessEvents {
+    private static final String LAST_SYNCED = "abyss_soul_awareness_last_synced";
+    private static final String LAST_BONUS = "abyss_soul_awareness_bonus_last_synced";
+    private static final String LAST_POINTS_SYNCED = "abyss_soul_points_last_synced";
+    private SoulAwarenessEvents() {}
 
-    private static final String KEY =
-            "abyss_soul_awareness";
-
-    private static final String INITIALIZED =
-            "abyss_soul_awareness_initialized";
-
-    private static final String KEY_AVAILABLE =
-            "abyss_soul_points_available";
-
-    private static final String LAST_SYNCED =
-            "abyss_soul_awareness_last_synced";
-
-    private static final String LAST_POINTS_SYNCED =
-            "abyss_soul_points_last_synced";
-
-    private SoulAwarenessEvents() {
-    }
-
-    // Synchronize Soul Awareness and available points.
     public static void sync(ServerPlayer player) {
-
-        int awareness = SoulAwareness.get(player);
-        int availablePoints =
-                SoulAwarenessPoints.getAvailable(player);
-
-        ModNetwork.CHANNEL.send(
-                PacketDistributor.PLAYER.with(() -> player),
-                new PacketSyncSoulAwareness(
-                        awareness,
-                        availablePoints));
-
+        int earned = SoulAwareness.getEarned(player);
+        int bonus = SoulAwareness.getInnateBonus(player);
+        int available = SoulAwarenessPoints.getAvailable(player);
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new PacketSyncSoulAwareness(earned, available, bonus));
         CompoundTag data = player.getPersistentData();
-
-        data.putInt(LAST_SYNCED, awareness);
-        data.putInt(LAST_POINTS_SYNCED, availablePoints);
+        data.putInt(LAST_SYNCED, earned);
+        data.putInt(LAST_BONUS, bonus);
+        data.putInt(LAST_POINTS_SYNCED, available);
     }
 
-    // Initialize and synchronize when a player joins.
     @SubscribeEvent
-    public static void onLogin(
-            PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        SoulAwareness.initialize(player);
-        sync(player);
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
     }
 
-    // Check for changes every second.
     @SubscribeEvent
-    public static void onTick(
-            TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-
-        if (!(event.player instanceof ServerPlayer player)) {
-            return;
-        }
-
-        if (player.tickCount % 20 != 0) {
-            return;
-        }
-
-        SoulAwareness.initialize(player);
-
-        int currentAwareness = SoulAwareness.get(player);
-        int currentPoints =
-                SoulAwarenessPoints.getAvailable(player);
-
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.tickCount % 5 != 0) return;
+        int earned = SoulAwareness.getEarned(player);
+        int bonus = SoulAwareness.getInnateBonus(player);
+        int points = SoulAwarenessPoints.getAvailable(player);
         CompoundTag data = player.getPersistentData();
-
-        boolean awarenessChanged =
-                !data.contains(LAST_SYNCED)
-                        || data.getInt(LAST_SYNCED)
-                        != currentAwareness;
-
-        boolean pointsChanged =
-                !data.contains(LAST_POINTS_SYNCED)
-                        || data.getInt(LAST_POINTS_SYNCED)
-                        != currentPoints;
-
-        if (awarenessChanged || pointsChanged) {
-            sync(player);
-        }
+        if (!data.contains(LAST_SYNCED) || data.getInt(LAST_SYNCED) != earned
+                || !data.contains(LAST_BONUS) || data.getInt(LAST_BONUS) != bonus
+                || !data.contains(LAST_POINTS_SYNCED) || data.getInt(LAST_POINTS_SYNCED) != points) sync(player);
     }
 
-    // Preserve Soul Awareness and upgrade points
-    // when the player entity is recreated.
     @SubscribeEvent
-    public static void onClone(
-            PlayerEvent.Clone event) {
-        CompoundTag oldData =
-                event.getOriginal().getPersistentData();
-
-        CompoundTag newData =
-                event.getEntity().getPersistentData();
-
-        if (oldData.contains(KEY)) {
-            newData.putInt(
-                    KEY,
-                    oldData.getInt(KEY));
-
-            newData.putBoolean(
-                    INITIALIZED,
-                    oldData.getBoolean(INITIALIZED));
+    public static void onClone(PlayerEvent.Clone event) {
+        CompoundTag oldData = event.getOriginal().getPersistentData();
+        CompoundTag newData = event.getEntity().getPersistentData();
+        for (String key : new String[] { SoulAwareness.KEY, SoulAwareness.INITIALIZED,
+                SoulAwareness.MIGRATED, SoulAwareness.LEGACY_TOTAL, SoulAwarenessPoints.KEY_AVAILABLE }) {
+            if (oldData.contains(key)) newData.put(key, oldData.get(key).copy());
         }
-
-        if (oldData.contains(KEY_AVAILABLE)) {
-            newData.putInt(
-                    KEY_AVAILABLE,
-                    oldData.getInt(KEY_AVAILABLE));
-        }
+        newData.remove(LAST_SYNCED);
+        newData.remove(LAST_BONUS);
+        newData.remove(LAST_POINTS_SYNCED);
     }
 
-    // Synchronize after respawning.
     @SubscribeEvent
-    public static void onRespawn(
-            PlayerEvent.PlayerRespawnEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
 
-        SoulAwareness.initialize(player);
-        sync(player);
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
     }
 }

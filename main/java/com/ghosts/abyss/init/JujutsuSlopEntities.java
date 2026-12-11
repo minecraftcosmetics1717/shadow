@@ -1,6 +1,7 @@
 package com.ghosts.abyss.init;
 
 import com.ghosts.abyss.entity.HakariScenarioActor;
+import com.ghosts.abyss.angel.JacobsLadderPillarEntity;
 import com.ghosts.abyss.entity.PiercingBloodEntity;
 import com.ghosts.abyss.entity.RockEntity;
 import com.ghosts.abyss.entity.ThrownBloodBagEntity;
@@ -20,4 +21,5 @@ public class JujutsuSlopEntities {
     public static final RegistryObject<EntityType<ThrownBloodBagEntity>> THROWN_BLOOD_BAG = ENTITY_TYPES.register("thrown_blood_bag", () -> EntityType.Builder.<ThrownBloodBagEntity>of(ThrownBloodBagEntity::new, MobCategory.MISC).sized(.25F,.3F).noSummon().clientTrackingRange(8).updateInterval(1).build("thrown_blood_bag"));
     public static final RegistryObject<EntityType<DischargeBeamEntity>> DISCHARGE_BEAM = ENTITY_TYPES.register("discharge_beam", () -> EntityType.Builder.<DischargeBeamEntity>of(DischargeBeamEntity::new, MobCategory.MISC).sized(.1F,.1F).noSummon().noSave().fireImmune().clientTrackingRange(12).updateInterval(1).build("discharge_beam"));
     public static final RegistryObject<EntityType<MultipleDischargeEntity>> MULTIPLE_DISCHARGE = ENTITY_TYPES.register("multiple_discharge", () -> EntityType.Builder.<MultipleDischargeEntity>of(MultipleDischargeEntity::new, MobCategory.MISC).sized(.1F,.1F).noSummon().noSave().fireImmune().clientTrackingRange(12).updateInterval(1).build("multiple_discharge"));
+    public static final RegistryObject<EntityType<JacobsLadderPillarEntity>> JACOBS_LADDER_PILLAR = ENTITY_TYPES.register("jacobs_ladder_pillar", () -> EntityType.Builder.<JacobsLadderPillarEntity>of(JacobsLadderPillarEntity::new, MobCategory.MISC).sized(.1F,.1F).noSummon().noSave().fireImmune().clientTrackingRange(12).updateInterval(1).build("jacobs_ladder_pillar"));
 }

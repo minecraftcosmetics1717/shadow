@@ -1,116 +1,63 @@
 package com.ghosts.abyss.mixin;
 
-import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.yuta.YutaTechniqueRegistry;
-
-import java.lang.reflect.Field;
-
+import net.mcreator.jujutsucraft.entity.EntityItemEntity;
+import net.mcreator.jujutsucraft.init.JujutsucraftModItems;
+import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
-
 import net.minecraftforge.items.ItemHandlerHelper;
-
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import java.util.ArrayList;
+import java.util.List;
 
-@Pseudo
-@Mixin(
-        targets = {"net.mcreator.jujutsucraft.procedures.EntityItemRightClickedOnEntityProcedure"},
-        remap = false
-)
+@Mixin(targets="net.mcreator.jujutsucraft.procedures.EntityItemRightClickedOnEntityProcedure", remap=false)
 public class YutaDomainSwordFillMixin {
-
-   @Inject(
-           method = {"execute"},
-           at = {@At("HEAD")},
-           cancellable = true,
-           remap = false
-   )
-   private static void jslop$yutaSwordFill(LevelAccessor world, Entity entity, Entity sourceentity, CallbackInfo ci) {
-      if (!(world instanceof ServerLevel)) {
-         return;
-      }
-
-      if (sourceentity instanceof ServerPlayer player) {
-         // Check if player uses Yuta's Copy Technique
-         if (YutaTechniqueRegistry.hasYutaCT(player)) {
-            // Verify if target entity is a domain sword decoration
-            if (jslop$isDomainDecoration(entity)) {
-               ListTag list = YutaTechniqueRegistry.getList(player);
-               int count = list.size();
-
-               if (count != 0 && entity instanceof LivingEntity swordEntity) {
-                  ItemStack sword = swordEntity.getItemBySlot(EquipmentSlot.HEAD).copy();
-
-                  if (!sword.isEmpty()) {
-                     // Pick a random copied technique from Yuta's stored techniques
-                     int idx = (int) Math.floor(Math.random() * (double) count);
-                     CompoundTag tech = list.getCompound(idx);
-
-                     double skill = tech.getDouble("skill");
-                     double cooldown = tech.getDouble("cooldown_ticks");
-                     String name = tech.getString("name");
-
-                     CompoundTag tag = sword.getOrCreateTag();
-                     tag.putDouble("skill", skill);
-                     tag.putDouble("COOLDOWN_TICKS", cooldown);
-
-                     sword.setHoverName(Component.literal(name));
-                     sword.setCount(1);
-
-                     player.getCooldowns().addCooldown(sword.getItem(), 10);
-
-                     // Equip to main hand or give to inventory
-                     ItemStack mainHand = player.getItemInHand(InteractionHand.MAIN_HAND);
-                     if (mainHand.isEmpty()) {
-                        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
-                        player.getInventory().setChanged();
-                     } else {
-                        ItemHandlerHelper.giveItemToPlayer(player, sword);
-                     }
-
-                     // Remove the domain sword decoration entity from world
-                     entity.discard();
-                     ci.cancel();
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   /**
-    * Checks if entity is an instance of EntityItemEntity marked as domain_decoration via entity data.
-    */
-   private static boolean jslop$isDomainDecoration(Entity entity) {
-      try {
-         Class<?> cls = Class.forName("net.mcreator.jujutsucraft.entity.EntityItemEntity");
-         if (!cls.isInstance(entity)) {
-            return false;
-         } else {
-            Field f = cls.getDeclaredField("DATA_domain_decoration");
-            f.setAccessible(true);
-
-            @SuppressWarnings("unchecked")
-            EntityDataAccessor<Boolean> accessor = (EntityDataAccessor<Boolean>) f.get(null);
+    @Inject(method="execute",at=@At("HEAD"),cancellable=true,remap=false)
+    private static void jslop$yutaSwordFill(LevelAccessor world, Entity entity, Entity sourceentity, CallbackInfo ci) {
+        if (!(world instanceof ServerLevel level) || !(sourceentity instanceof ServerPlayer p)
+                || !YutaTechniqueRegistry.hasYutaCT(p) || !(entity instanceof EntityItemEntity swordEntity)) return;
+        if (!isDecoration(swordEntity)) return;
+        ItemStack sword = swordEntity.getItemBySlot(EquipmentSlot.HEAD).copy();
+        if (!sword.is(JujutsucraftModItems.SWORD_OKKOTSU_YUTA.get())) return;
+        // Never let native fallback roll from old copied items when the enabled pool is empty.
+        ci.cancel();
+        if (!p.hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get()) || p.getPersistentData().getDouble("skill_domain") != 5D
+                || p.getPersistentData().getBoolean("Failed")) return;
+        String owner = swordEntity.getPersistentData().getString("OWNER_UUID");
+        if (!owner.isEmpty() && !owner.equals(p.getStringUUID())) return;
+        var list = YutaTechniqueRegistry.getList(p);
+        List<CompoundTag> pool = new ArrayList<>();
+        for (int i=0;i<list.size();i++) if (YutaTechniqueRegistry.enabled(list.getCompound(i))) pool.add(list.getCompound(i));
+        if (pool.isEmpty()) { p.displayClientMessage(Component.literal("No copied abilities are enabled."),true); return; }
+        CompoundTag tech = pool.get(level.random.nextInt(pool.size()));
+        var tag = sword.getOrCreateTag();
+        tag.putDouble("skill",tech.getDouble("skill")); tag.putDouble("COOLDOWN_TICKS",tech.getDouble("cooldown_ticks"));
+        tag.putString("SHIKIGAMI_NAME",tech.getString("shikigami_name")); tag.putDouble("SHIKIGAMI_HP",tech.getDouble("shikigami_hp"));
+        tag.putUUID("abyss_copy_sword_owner",p.getUUID());
+        sword.setHoverName(Component.literal(tech.getString("name"))); sword.setCount(1);
+        p.getCooldowns().addCooldown(sword.getItem(),10);
+        if (p.getMainHandItem().isEmpty()) p.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        else ItemHandlerHelper.giveItemToPlayer(p,sword);
+        p.getInventory().setChanged(); swordEntity.discard();
+    }
+    @SuppressWarnings("unchecked")
+    private static boolean isDecoration(EntityItemEntity entity) {
+        try {
+            var field = EntityItemEntity.class.getDeclaredField("DATA_domain_decoration");
+            field.setAccessible(true);
+            var accessor = (net.minecraft.network.syncher.EntityDataAccessor<Boolean>)field.get(null);
             return entity.getEntityData().get(accessor);
-         }
-      } catch (Exception e) {
-         Abyss.LOGGER.warn("[JSlop] SwordFill: domain_decoration reflection failed: {}", e.getMessage());
-         return false;
-      }
-   }
+        } catch (ReflectiveOperationException e) { return false; }
+    }
 }

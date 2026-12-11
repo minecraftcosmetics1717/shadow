@@ -55,6 +55,9 @@ public class AbilityScanHandler {
 
             for (int i = 0; i < registered.size(); ++i) {
                CompoundTag tech = registered.getCompound(i);
+               if (!com.ghosts.abyss.yuta.YutaTechniqueRegistry.enabled(tech)) {
+                  continue;
+               }
                withAvailability.add(new ScannedAbility(
                        5, 100 + i,
                        tech.getString("name"),

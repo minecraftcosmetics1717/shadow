@@ -361,7 +361,7 @@ public class PhoneRctScreen extends Screen {
                 : "Unlock (" + cost + " exp)";
 
         int textCol = canUnlock
-                ? COL_BTN_TEXT_DARK
+                ? 0xFFFFFFFF
                 : 0xFFAAAAAA;
 
         g.drawCenteredString(

@@ -1,9 +1,11 @@
 package com.ghosts.abyss;
 
 import com.ghosts.abyss.item.BindingVowItem;
+import com.ghosts.abyss.item.CopyRemnantItem;
 import com.ghosts.abyss.item.BloodBagItem;
 import com.ghosts.abyss.item.CursedFingerItem;
 import com.ghosts.abyss.item.HeadwearItem;
+import com.ghosts.abyss.item.JacobsTrumpetItem;
 import com.ghosts.abyss.item.TechniqueImprintItem;
 import com.ghosts.abyss.technique.TechniqueImprintCatalog;
 import net.minecraft.world.item.Item;
@@ -18,6 +20,9 @@ public class ModItems {
     public static final RegistryObject<Item> BLOOD_BAG = ITEMS.register("blood_bag", BloodBagItem::new);
     public static final RegistryObject<Item> BINDING_VOW = ITEMS.register("binding_vow", BindingVowItem::new);
     public static final RegistryObject<Item> CURSED_FINGER = ITEMS.register("cursed_finger", CursedFingerItem::new);
+    public static final RegistryObject<Item> COPY_ARM = ITEMS.register("copy_arm", () -> new CopyRemnantItem("Arm"));
+    public static final RegistryObject<Item> COPY_LEG = ITEMS.register("copy_leg", () -> new CopyRemnantItem("Leg"));
+    public static final RegistryObject<Item> JACOBS_TRUMPET = ITEMS.register("jacobs_trumpet", JacobsTrumpetItem::new);
     public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", HeadwearItem::new);
     public static final RegistryObject<Item> BLINDFOLD_BANDAGES = ITEMS.register("blindfold_bandages", HeadwearItem::new);
     public static final RegistryObject<Item> SUNGLASSES = ITEMS.register("sunglasses", HeadwearItem::new);
