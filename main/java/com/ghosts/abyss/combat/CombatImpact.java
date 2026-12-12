@@ -15,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -28,21 +29,31 @@ public final class CombatImpact {
     private static final ResourceKey<DamageType> CURSE = ResourceKey.create(Registries.DAMAGE_TYPE,
             new ResourceLocation("jujutsucraft", "damage_curse"));
     private static final ThreadLocal<LivingEntity> IMPACT_TARGET = new ThreadLocal<>();
+    private record HandContext(ServerPlayer attacker, boolean offHand) {}
+    private static final ThreadLocal<HandContext> ATTACK_HAND = new ThreadLocal<>();
+
+    /** Only during the synchronous Abyss hit, JC's main-hand reads see the attacking hand.
+     * No inventory swapping or permanent equipment changes. Null means normal getter. */
+    public static ItemStack offHandOverride(LivingEntity entity) {
+        HandContext context = ATTACK_HAND.get();
+        return context != null && context.offHand() && context.attacker() == entity
+                ? context.attacker().getOffhandItem() : null;
+    }
     private static final String[] TEMP_KEYS = {"Damage", "attack", "knockback", "cnt6", "skill",
             "ignore", "PASSIVE_POWERFIX", "effect"};
     private CombatImpact() {}
 
-    static void resolve(ServerPlayer player, int type, int index) {
+    static void resolve(ServerPlayer player, int type, int index, boolean offHand) {
         if (!CombatProfiles.eligible(player) || CombatManager.phase(player) != CombatManager.Phase.ATTACKING) return;
         for (LivingEntity target : CombatHitboxes.findTargets(player, type, index)) {
             // A parry during target.hurt() changes the attacker to STAGGERED.
             // Never continue applying the canceled swing to remaining targets.
             if (!CombatProfiles.eligible(player) || CombatManager.phase(player) != CombatManager.Phase.ATTACKING) break;
-            if (target.isAlive()) resolveTarget(player, target);
+            if (target.isAlive()) resolveTarget(player, target, offHand);
         }
     }
 
-    private static void resolveTarget(ServerPlayer player, LivingEntity target) {
+    private static void resolveTarget(ServerPlayer player, LivingEntity target, boolean offHand) {
         var holder = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(CURSE);
         if (holder.isEmpty()) return;
         CompoundTag data = player.getPersistentData();
@@ -52,6 +63,8 @@ public final class CombatImpact {
             if (value != null) before.put(key, value.copy());
         }
         LivingEntity priorTarget = IMPACT_TARGET.get();
+        HandContext priorHand = ATTACK_HAND.get();
+        ATTACK_HAND.set(new HandContext(player, offHand));
         try {
             data.putBoolean("attack", true);
             data.putDouble("Damage", BASE_DAMAGE);
@@ -72,6 +85,7 @@ public final class CombatImpact {
             IMPACT_TARGET.set(target);
             target.hurt(new DamageSource(holder.get(), player), (float)Math.min(damage, Float.MAX_VALUE));
         } finally {
+            if (priorHand == null) ATTACK_HAND.remove(); else ATTACK_HAND.set(priorHand);
             if (priorTarget == null) IMPACT_TARGET.remove(); else IMPACT_TARGET.set(priorTarget);
             for (String key : TEMP_KEYS) {
                 Tag value = before.get(key);

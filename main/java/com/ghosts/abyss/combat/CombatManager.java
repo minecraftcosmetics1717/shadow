@@ -31,12 +31,12 @@ public final class CombatManager {
     private CombatManager() {}
     private static final class State {
         Phase phase = Phase.IDLE;
-        boolean held, boundHeld, block, queued, soundPlayed, offHand;
+        boolean held, boundHeld, block, queued, soundPlayed, offHand, nextOffHand;
         boolean parryRequested, parryArmed;
         int parryUntil;
-        int lastInput, start, length, soundAt, type, index, nextIndex, idleSince;
+        int lastInput, start, length, soundAt, type, index, nextIndex, nextOffIndex, idleSince;
         float upswing;
-        ItemStack weapon = ItemStack.EMPTY;
+        ItemStack weapon = ItemStack.EMPTY, otherWeapon = ItemStack.EMPTY;
     }
     public static Phase phase(ServerPlayer p) {
         State s = STATES.get(p.getUUID()); return s == null ? Phase.IDLE : s.phase;
@@ -48,6 +48,15 @@ public final class CombatManager {
         if (clock(p) - until < 0) return true;
         deadlines.remove(p.getUUID());
         return false;
+    }
+    private static void resetCombo(State s) {
+        s.nextIndex = 0;
+        s.nextOffIndex = 0;
+        s.nextOffHand = false;
+    }
+    private static boolean sameLoadout(ServerPlayer p, State s) {
+        return ItemStack.isSameItemSameTags(s.weapon, p.getMainHandItem())
+                && ItemStack.isSameItemSameTags(s.otherWeapon, p.getOffhandItem());
     }
     private static void clearParry(State s) {
         s.parryRequested = false;
@@ -86,8 +95,8 @@ public final class CombatManager {
         applyBlockSpeed(p, false);
         clearParry(s);
         s.queued = false;
-        s.nextIndex = 0;
-        s.weapon = ItemStack.EMPTY;
+        resetCombo(s);
+        s.weapon = s.otherWeapon = ItemStack.EMPTY;
         s.soundPlayed = true;
         s.phase = Phase.STAGGERED;
         // Existing client handler interrupts Better Combat's current animation.
@@ -165,17 +174,20 @@ public final class CombatManager {
             if (s.phase == Phase.ATTACKING) cancel(p, s);
         }
         if (s.phase == Phase.ATTACKING) {
-            if (!ItemStack.isSameItemSameTags(s.weapon, p.getMainHandItem())) {
+            if (!sameLoadout(p, s)) {
                 s.held = s.boundHeld = s.queued = false; cancel(p, s); return;
             }
             if (!s.soundPlayed && now - s.start >= s.soundAt) {
                 s.soundPlayed = true;
                 float pitch = CombatProfiles.pitch(s.type, s.index) + (p.getRandom().nextFloat() - .5F) * .2F;
                 broadcast(p, visual(p, s, SOUND, pitch));
-                CombatImpact.resolve(p, s.type, s.index);
+                CombatImpact.resolve(p, s.type, s.index, s.offHand);
                 // Damage callbacks may have just interrupted this swing with a parry.
                 if (s.phase != Phase.ATTACKING) return;
-                if (s.weapon.getItem() == p.getMainHandItem().getItem()) s.weapon = p.getMainHandItem().copy();
+                if (!s.offHand && s.weapon.getItem() == p.getMainHandItem().getItem())
+                    s.weapon = p.getMainHandItem().copy();
+                if (s.offHand && s.otherWeapon.getItem() == p.getOffhandItem().getItem())
+                    s.otherWeapon = p.getOffhandItem().copy();
             }
             if (now - s.start < s.length) return;
             s.phase = Phase.IDLE;
@@ -185,7 +197,7 @@ public final class CombatManager {
         }
         if (s.block) {
             if (s.phase != Phase.BLOCKING) {
-                s.phase = Phase.BLOCKING; s.nextIndex = 0;
+                s.phase = Phase.BLOCKING; resetCombo(s);
                 openParry(p, s);
                 broadcast(p, visual(p, s, BLOCK, 1F));
             }
@@ -203,18 +215,27 @@ public final class CombatManager {
         if (CombatProfiles.eligible(p) && (s.held || s.boundHeld || s.queued)) {
             s.queued = false;
             start(p, s);
-        } else if (now - s.idleSince >= COMBO_IDLE_RESET) s.nextIndex = 0;
+        } else if (now - s.idleSince >= COMBO_IDLE_RESET) resetCombo(s);
     }
     private static void start(ServerPlayer p, State s) {
         clearParry(s);
-        ItemStack stack = p.getMainHandItem();
-        if (!ItemStack.isSameItemSameTags(s.weapon, stack)) s.nextIndex = 0;
-        s.weapon = stack.copy();
+        if (!sameLoadout(p, s)) resetCombo(s);
+        s.weapon = p.getMainHandItem().copy();
+        s.otherWeapon = p.getOffhandItem().copy();
+        boolean alternate = CombatProfiles.alternatingHands(p);
+        s.offHand = alternate && s.nextOffHand;
+        s.nextOffHand = alternate && !s.offHand;
+        ItemStack stack = s.offHand ? p.getOffhandItem() : p.getMainHandItem();
         s.type = CombatProfiles.type(stack);
-        s.index = Math.floorMod(s.nextIndex, CombatProfiles.comboSize(s.type));
-        s.nextIndex = (s.index + 1) % CombatProfiles.comboSize(s.type);
-        s.offHand = s.type == CombatProfiles.FIST && s.index == 1 && p.getOffhandItem().isEmpty();
-        s.length = CombatProfiles.duration(p, s.type);
+        int size = CombatProfiles.comboSize(s.type);
+        if (s.offHand) {
+            s.index = Math.floorMod(s.nextOffIndex, size);
+            s.nextOffIndex = (s.index + 1) % size;
+        } else {
+            s.index = Math.floorMod(s.nextIndex, size);
+            s.nextIndex = (s.index + 1) % size;
+        }
+        s.length = CombatProfiles.duration(p, s.type, s.offHand);
         s.upswing = CombatProfiles.upswing();
         s.start = p.tickCount;
         s.soundAt = Math.max(1, Math.round(s.length * s.upswing));
@@ -238,7 +259,7 @@ public final class CombatManager {
         clearParry(s);
         applyBlockSpeed(p, false);
         if (s.phase != Phase.IDLE) broadcast(p, visual(p, s, CANCEL, 1F));
-        s.phase = Phase.IDLE; s.nextIndex = 0; s.weapon = ItemStack.EMPTY;
+        s.phase = Phase.IDLE; resetCombo(s); s.weapon = s.otherWeapon = ItemStack.EMPTY;
         s.idleSince = p.tickCount;
     }
     private static void remove(ServerPlayer p) {

@@ -52,26 +52,28 @@ public final class CombatSwingEffects {
     private CombatSwingEffects() {}
 
     private record Effect(Vec3 center, float yaw, float pitch, double reach, float arc,
-                          boolean reverse, boolean thrust, int color, int start) {}
+                          boolean reverse, boolean thrust, boolean vertical, int color, int start) {}
 
     // Called once by the existing server-authorized SOUND packet, even on a miss.
     public static void spawn(AbstractClientPlayer p, CombatNetwork.Visual message) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || p.level() != mc.level) return;
-        if (message.type() != CombatProfiles.SWORD && message.type() != CombatProfiles.DAGGER) return;
+        if (!CombatProfiles.bladeEffect(message.type(), message.index())) return;
         syncLevel(mc.level);
         configure();
         if (!enabled || (!showOwn && p == mc.player)) return;
-        boolean dagger = message.type() == CombatProfiles.DAGGER;
-        boolean thrust = !dagger && message.index() == 2;
-        double reach = dagger ? CombatHitboxes.DAGGER_REACH : CombatHitboxes.SWORD_REACH;
-        float arc = dagger ? CombatHitboxes.DAGGER_SWEEP_DEGREES : CombatHitboxes.SWORD_SWEEP_DEGREES;
-        boolean reverse = (message.index() == 1) ^ (p.getMainArm() == HumanoidArm.LEFT);
-        ResourceLocation item = ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem());
+        boolean thrust = CombatProfiles.thrustEffect(message.type(), message.index());
+        double reach = CombatHitboxes.reach(message.type());
+        float arc = CombatHitboxes.arc(message.type(), message.index());
+        boolean vertical = CombatProfiles.verticalSweep(message.type(), message.index());
+        boolean leftHand = (p.getMainArm() == HumanoidArm.LEFT) ^ message.offHand();
+        boolean reverse = CombatProfiles.reverseSweep(message.type(), message.index()) ^ leftHand;
+        var stack = message.offHand() ? p.getOffhandItem() : p.getMainHandItem();
+        ResourceLocation item = ForgeRegistries.ITEMS.getKey(stack.getItem());
         int color = colorFor(item);
         // A world-space effect remains at the place the swing happened, rather than following the camera.
         Vec3 center = p.getEyePosition().add(0.0D, -0.38D, 0.0D);
-        EFFECTS.add(new Effect(center, p.getYRot(), p.getXRot(), reach, arc, reverse, thrust, color, clock));
+        EFFECTS.add(new Effect(center, p.getYRot(), p.getXRot(), reach, arc, reverse, thrust, vertical, color, clock));
     }
 
     @SubscribeEvent
@@ -202,9 +204,11 @@ public final class CombatSwingEffects {
 
     private static Vec3 arcPoint(Effect e, float progress, double inset) {
         float travel = e.reverse ? 1F - progress : progress;
-        float yaw = e.yaw + e.arc * (travel - 0.5F);
-        // A slight diagonal slope reads naturally from both first and third person.
-        float pitch = Math.max(-90F, Math.min(90F, e.pitch + (travel - 0.5F) * 9F));
+        float offset = travel - 0.5F;
+        // Vertical blade attacks follow the pitch plane instead of drawing a flat crescent.
+        float yaw = e.yaw + offset * (e.vertical ? 9F : e.arc);
+        float pitch = Math.max(-90F, Math.min(90F,
+                e.pitch + offset * (e.vertical ? e.arc : 9F)));
         double radius = e.reach * (0.94D - inset);
         return e.center.add(Vec3.directionFromRotation(pitch, yaw).scale(radius));
     }

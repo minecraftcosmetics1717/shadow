@@ -266,7 +266,8 @@
     "DisableNativePlayerGuardMixin",
     "DefaultCombatMixin",
     "DefaultCombatMixin$Catalog",
-    "DefaultCombatMixin$NativeStart"
+    "DefaultCombatMixin$NativeStart",
+    "CombatOffHandItemMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

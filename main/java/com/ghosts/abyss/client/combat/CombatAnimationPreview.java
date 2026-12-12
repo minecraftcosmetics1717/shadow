@@ -161,7 +161,7 @@ public final class CombatAnimationPreview {
         }
     }
     private static void playSound(AbstractClientPlayer p, CombatNetwork.Visual m) {
-        var sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("bettercombat", CombatProfiles.sound(m.type())));
+        var sound = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation("bettercombat", CombatProfiles.sound(m.type(), m.index())));
         if (sound == null || BetterCombatClient.config == null) return;
         float volume = BetterCombatClient.config.weaponSwingSoundVolume / 100F;
         p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), sound, SoundSource.PLAYERS, volume, m.pitch(), false);
