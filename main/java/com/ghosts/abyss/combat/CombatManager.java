@@ -14,18 +14,26 @@ import java.util.Map;
 import java.util.UUID;
 import static com.ghosts.abyss.combat.CombatNetwork.*;
 
-/** Stage 2: server-owned combat state, timing, movement, and single impact per swing. */
+/** Server-owned combat state, timing, movement, and single impact per swing. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class CombatManager {
     public enum Phase { IDLE, ATTACKING, BLOCKING, STAGGERED }
     public static final float BLOCK_MOVEMENT_MULTIPLIER = 0.20F;
+    public static final int PARRY_WINDOW_TICKS = 5;
+    public static final int PARRY_COOLDOWN_TICKS = 120;
+    public static final int PARRY_STAGGER_TICKS = 12;
     private static final UUID BLOCK_SPEED_ID = UUID.fromString("49612d2e-487c-43e9-89bb-683c6bcb4727");
     private static final int INPUT_TIMEOUT = 30, COMBO_IDLE_RESET = 12;
     private static final Map<UUID, State> STATES = new HashMap<>();
+    // Server-clock deadlines survive input timeout and dimension changes.
+    private static final Map<UUID, Integer> PARRY_READY = new HashMap<>();
+    private static final Map<UUID, Integer> STAGGER_UNTIL = new HashMap<>();
     private CombatManager() {}
     private static final class State {
         Phase phase = Phase.IDLE;
-        boolean held, block, queued, soundPlayed, offHand;
+        boolean held, boundHeld, block, queued, soundPlayed, offHand;
+        boolean parryRequested, parryArmed;
+        int parryUntil;
         int lastInput, start, length, soundAt, type, index, nextIndex, idleSince;
         float upswing;
         ItemStack weapon = ItemStack.EMPTY;
@@ -33,39 +41,140 @@ public final class CombatManager {
     public static Phase phase(ServerPlayer p) {
         State s = STATES.get(p.getUUID()); return s == null ? Phase.IDLE : s.phase;
     }
+    private static int clock(ServerPlayer p) { return p.server.getTickCount(); }
+    private static boolean pending(Map<UUID, Integer> deadlines, ServerPlayer p) {
+        Integer until = deadlines.get(p.getUUID());
+        if (until == null) return false;
+        if (clock(p) - until < 0) return true;
+        deadlines.remove(p.getUUID());
+        return false;
+    }
+    private static void clearParry(State s) {
+        s.parryRequested = false;
+        s.parryArmed = false;
+    }
+    /** Only a fresh, eligible block press can open a window; heartbeats cannot renew it. */
+    private static void openParry(ServerPlayer p, State s) {
+        boolean requested = s.parryRequested;
+        clearParry(s);
+        if (!requested || pending(PARRY_READY, p)) return;
+        int now = clock(p);
+        s.parryArmed = true;
+        s.parryUntil = now + PARRY_WINDOW_TICKS;
+        PARRY_READY.put(p.getUUID(), now + PARRY_COOLDOWN_TICKS);
+    }
+    /** Called only after the normal block damage-source and facing checks pass. */
+    static boolean consumeParry(ServerPlayer p) {
+        State s = STATES.get(p.getUUID());
+        if (s == null || s.phase != Phase.BLOCKING || !s.block || !s.parryArmed) return false;
+        if (clock(p) - s.parryUntil >= 0) {
+            s.parryArmed = false;
+            return false;
+        }
+        s.parryArmed = false; // A single successful parry per window.
+        return true;
+    }
+    /** Interrupt an actual Abyss swing. Native NPC attack AI is untouched. */
+    static void staggerFromParry(ServerPlayer p) {
+        State s = STATES.get(p.getUUID());
+        if (s == null || s.phase != Phase.ATTACKING) return;
+        STAGGER_UNTIL.put(p.getUUID(), clock(p) + PARRY_STAGGER_TICKS);
+        enterStagger(p, s);
+    }
+    private static void enterStagger(ServerPlayer p, State s) {
+        if (s.phase == Phase.STAGGERED) return;
+        applyBlockSpeed(p, false);
+        clearParry(s);
+        s.queued = false;
+        s.nextIndex = 0;
+        s.weapon = ItemStack.EMPTY;
+        s.soundPlayed = true;
+        s.phase = Phase.STAGGERED;
+        // Existing client handler interrupts Better Combat's current animation.
+        // The authored stagger pose will be added in the next stage.
+        broadcast(p, visual(p, s, CANCEL, 1F));
+    }
     static void input(ServerPlayer p, CombatNetwork.Input m) {
         if (!m.enabled()) { remove(p); return; }
         State s = STATES.computeIfAbsent(p.getUUID(), id -> new State());
         s.lastInput = p.tickCount;
-        if (!CombatProfiles.eligible(p)) {
-            s.held = s.block = s.queued = false;
+        if (!CombatProfiles.canGuard(p)) {
+            s.held = s.boundHeld = s.block = s.queued = false;
             cancel(p, s);
             return;
         }
-        s.held = m.held(); s.block = m.block();
-        if (s.block) s.queued = false;
-        else if (m.tap()) s.queued = true;
+        boolean staggered = pending(STAGGER_UNTIL, p);
+        if (staggered) enterStagger(p, s);
+        boolean freshBlock = m.block() && !s.block;
+        if (freshBlock) {
+            s.parryRequested = !staggered && s.phase == Phase.IDLE;
+        }
+        if (!m.block()) clearParry(s);
+        s.held = m.held() && CombatProfiles.eligible(p); s.block = m.block();
+        if (s.block || staggered) s.queued = false;
+        else if (m.tap() && CombatProfiles.eligible(p)) s.queued = true;
+    }
+    /** Dedicated ability slots use the same combat state as the normal Attack key. */
+    public static boolean setBoundAttack(ServerPlayer p, boolean pressed) {
+        if (!pressed) {
+            State s = STATES.get(p.getUUID());
+            if (s != null) s.boundHeld = false;
+            return true;
+        }
+        if (!CombatProfiles.eligible(p) || pending(STAGGER_UNTIL, p)) return false;
+        State s = STATES.computeIfAbsent(p.getUUID(), id -> new State());
+        s.lastInput = p.tickCount;
+        if (s.block || s.phase == Phase.BLOCKING) return false;
+        s.boundHeld = true;
+        s.queued = true;
+        return true;
+    }
+    /** Fallback for other native player Attack entry points; never run the old attack. */
+    public static void queueNativeAttack(ServerPlayer p) {
+        if (!CombatProfiles.eligible(p) || pending(STAGGER_UNTIL, p)) return;
+        State s = STATES.computeIfAbsent(p.getUUID(), id -> new State());
+        s.lastInput = p.tickCount;
+        if (!s.block && s.phase != Phase.BLOCKING) s.queued = true;
     }
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent e) {
         if (e.phase != TickEvent.Phase.END || !(e.player instanceof ServerPlayer p)) return;
+        CombatProfiles.normalizeRemovedSelection(p);
         State s = STATES.get(p.getUUID());
         if (s == null) return;
         if (p.tickCount - s.lastInput > INPUT_TIMEOUT) { remove(p); return; }
-        if (!CombatProfiles.eligible(p)) {
-            s.held = s.block = s.queued = false;
+        if (!CombatProfiles.canGuard(p)) {
+            s.held = s.boundHeld = s.block = s.queued = false;
             cancel(p, s); return;
         }
         int now = p.tickCount;
+        // Must precede blocking and attack processing: a stagger cannot be overwritten by held block.
+        if (pending(STAGGER_UNTIL, p)) {
+            enterStagger(p, s);
+            clearParry(s);
+            s.queued = false;
+            return;
+        }
+        if (s.phase == Phase.STAGGERED) {
+            s.phase = Phase.IDLE;
+            s.idleSince = now;
+            broadcast(p, visual(p, s, IDLE, 1F));
+        }
+        if (!CombatProfiles.eligible(p)) {
+            s.held = s.boundHeld = s.queued = false;
+            if (s.phase == Phase.ATTACKING) cancel(p, s);
+        }
         if (s.phase == Phase.ATTACKING) {
             if (!ItemStack.isSameItemSameTags(s.weapon, p.getMainHandItem())) {
-                s.held = s.queued = false; cancel(p, s); return;
+                s.held = s.boundHeld = s.queued = false; cancel(p, s); return;
             }
             if (!s.soundPlayed && now - s.start >= s.soundAt) {
                 s.soundPlayed = true;
                 float pitch = CombatProfiles.pitch(s.type, s.index) + (p.getRandom().nextFloat() - .5F) * .2F;
                 broadcast(p, visual(p, s, SOUND, pitch));
                 CombatImpact.resolve(p, s.type, s.index);
+                // Damage callbacks may have just interrupted this swing with a parry.
+                if (s.phase != Phase.ATTACKING) return;
                 if (s.weapon.getItem() == p.getMainHandItem().getItem()) s.weapon = p.getMainHandItem().copy();
             }
             if (now - s.start < s.length) return;
@@ -77,24 +186,27 @@ public final class CombatManager {
         if (s.block) {
             if (s.phase != Phase.BLOCKING) {
                 s.phase = Phase.BLOCKING; s.nextIndex = 0;
+                openParry(p, s);
                 broadcast(p, visual(p, s, BLOCK, 1F));
             }
+            if (s.parryArmed && clock(p) - s.parryUntil >= 0) s.parryArmed = false;
             applyBlockSpeed(p, true);
             p.setSprinting(false);
             return;
         }
         if (s.phase == Phase.BLOCKING) {
+            clearParry(s);
             applyBlockSpeed(p, false);
             s.phase = Phase.IDLE; s.idleSince = now;
             broadcast(p, visual(p, s, IDLE, 1F));
         }
-        if (s.phase == Phase.STAGGERED) return; // Reserved for a later stage.
-        if (s.held || s.queued) {
+        if (CombatProfiles.eligible(p) && (s.held || s.boundHeld || s.queued)) {
             s.queued = false;
             start(p, s);
         } else if (now - s.idleSince >= COMBO_IDLE_RESET) s.nextIndex = 0;
     }
     private static void start(ServerPlayer p, State s) {
+        clearParry(s);
         ItemStack stack = p.getMainHandItem();
         if (!ItemStack.isSameItemSameTags(s.weapon, stack)) s.nextIndex = 0;
         s.weapon = stack.copy();
@@ -123,6 +235,7 @@ public final class CombatManager {
         } else if (!block) attribute.removeModifier(BLOCK_SPEED_ID);
     }
     private static void cancel(ServerPlayer p, State s) {
+        clearParry(s);
         applyBlockSpeed(p, false);
         if (s.phase != Phase.IDLE) broadcast(p, visual(p, s, CANCEL, 1F));
         s.phase = Phase.IDLE; s.nextIndex = 0; s.weapon = ItemStack.EMPTY;
@@ -148,5 +261,7 @@ public final class CombatManager {
         // Late observers see an ongoing block. Avoid replaying a partially finished swing from tick zero.
         if (s != null && s.phase == Phase.BLOCKING) send(observer, visual(target, s, BLOCK, 1F));
     }
-    @SubscribeEvent public static void stopped(ServerStoppedEvent e) { STATES.clear(); }
+    @SubscribeEvent public static void stopped(ServerStoppedEvent e) {
+        STATES.clear(); PARRY_READY.clear(); STAGGER_UNTIL.clear();
+    }
 }

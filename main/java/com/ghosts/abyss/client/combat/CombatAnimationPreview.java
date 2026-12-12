@@ -17,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.api.distmarker.Dist;
@@ -32,12 +31,12 @@ import java.util.Map;
 import java.util.UUID;
 import static com.ghosts.abyss.combat.CombatNetwork.*;
 
-/** Stage 1 input and visual presentation. Only the server starts combat animations. */
+/** Default combat input and server-authorized visuals. Legacy class name retained for callers. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CombatAnimationPreview {
     private static final String BLOCK_ANIMATION = "combat_block_preview";
-    private static boolean enabled, captured, queued, bcCaptured, savedBcEnabled;
-    private static boolean lastEnabled, lastHeld, lastBlock;
+    private static boolean captured, queued, bcCaptured, savedBcEnabled;
+    private static boolean sent, lastActive, lastHeld, lastBlock;
     private static int heartbeat;
     private static LocalPlayer owner;
     private static ClientLevel level;
@@ -49,9 +48,8 @@ public final class CombatAnimationPreview {
         KeyframeAnimationPlayer blockPlayback;
         VisualState(AbstractClientPlayer player) { this.player = player; }
     }
-
-    private static boolean eligible(Minecraft mc) {
-        return enabled && mc.screen == null && mc.level != null && CombatProfiles.eligible(mc.player);
+    private static boolean gameplay(Minecraft mc) {
+        return mc.screen == null && mc.level != null && mc.player != null && mc.getConnection() != null;
     }
     private static void suspendNativeBetterCombat() {
         if (!bcCaptured) {
@@ -65,15 +63,17 @@ public final class CombatAnimationPreview {
         if (bcCaptured) BetterCombatClient.ENABLED = savedBcEnabled;
         bcCaptured = false;
     }
-    /** Retain the V2 Start Technique mixin and its complete press/release capture. */
+    /** The existing Start Technique key now owns Attack automatically. */
     public static boolean handleTechniqueKey(boolean down, boolean nativeWasDown) {
         if (captured) {
             if (!down) captured = false;
             return true;
         }
-        if (!down || nativeWasDown || !eligible(Minecraft.getInstance())) return false;
+        Minecraft mc = Minecraft.getInstance();
+        if (!down || nativeWasDown || !gameplay(mc) || CombatProfiles.nativeItemCast(mc.player)) return false;
+        if (!CombatProfiles.attackSelected(mc.player)) return false;
         captured = true;
-        if (!CombatAnimationSetup.BLOCK.isDown()) queued = true;
+        if (CombatProfiles.eligible(mc.player) && !CombatAnimationSetup.BLOCK.isDown()) queued = true;
         return true;
     }
     @SubscribeEvent
@@ -81,32 +81,22 @@ public final class CombatAnimationPreview {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (owner != mc.player || level != mc.level) {
-            // New player/world: discard held inputs and all old entity animations.
-            clearVisuals();
-            restoreNativeBetterCombat();
+            clearVisuals(); restoreNativeBetterCombat();
             owner = mc.player; level = mc.level;
-            enabled = captured = queued = lastEnabled = lastHeld = lastBlock = false;
+            captured = queued = sent = lastActive = lastHeld = lastBlock = false;
             heartbeat = 0;
         }
         if (owner == null || level == null || mc.getConnection() == null) return;
-        while (CombatAnimationSetup.PREVIEW.consumeClick()) {
-            if (mc.screen != null) continue;
-            enabled = !enabled;
-            queued = false;
-            if (enabled) suspendNativeBetterCombat(); else restoreNativeBetterCombat();
-            owner.displayClientMessage(Component.literal("Abyss combat foundation: "
-                    + (enabled ? "ON (combat test)" : "OFF")), true);
-        }
-        if (enabled) suspendNativeBetterCombat();
-        boolean valid = eligible(mc);
-        boolean block = valid && CombatAnimationSetup.BLOCK.isDown();
-        boolean held = valid && captured && !block;
-        boolean tap = valid && queued && !block;
-        // Heartbeat prevents a stuck block/hold if a client changes screen or disconnects.
-        if (enabled != lastEnabled || held != lastHeld || block != lastBlock || tap
-                || (enabled && ++heartbeat >= 10)) {
-            CombatNetwork.CHANNEL.sendToServer(new CombatNetwork.Input(enabled, held, block, tap));
-            lastEnabled = enabled; lastHeld = held; lastBlock = block; heartbeat = 0;
+        suspendNativeBetterCombat();
+        boolean valid = gameplay(mc);
+        boolean block = valid && CombatProfiles.canGuard(owner) && CombatAnimationSetup.BLOCK.isDown();
+        boolean attack = valid && CombatProfiles.eligible(owner);
+        boolean held = attack && captured && !block;
+        boolean tap = attack && queued && !block;
+        // Existing packet layout retained; active is gameplay availability, not a toggle.
+        if (!sent || valid != lastActive || held != lastHeld || block != lastBlock || tap || ++heartbeat >= 10) {
+            CombatNetwork.CHANNEL.sendToServer(new CombatNetwork.Input(valid, held, block, tap));
+            sent = true; lastActive = valid; lastHeld = held; lastBlock = block; heartbeat = 0;
         }
         queued = false;
         VISUALS.entrySet().removeIf(entry -> {
@@ -127,16 +117,15 @@ public final class CombatAnimationPreview {
     public static void onMovementInput(MovementInputUpdateEvent event) {
         if (event.getEntity() != owner || owner == null) return;
         VisualState v = VISUALS.get(owner.getUUID());
-        // The server's movement-speed attribute is the slowdown; don't multiply it again here.
         if (v != null && v.blocking) owner.setSprinting(false);
     }
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         clearVisuals(); restoreNativeBetterCombat();
         owner = null; level = null;
-        enabled = captured = queued = lastEnabled = lastHeld = lastBlock = false;
+        captured = queued = sent = lastActive = lastHeld = lastBlock = false;
+        heartbeat = 0;
     }
-
     public static void receive(CombatNetwork.Visual m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
@@ -166,7 +155,7 @@ public final class CombatAnimationPreview {
                 v.swing = false;
                 if (!v.blocking) playBlock(v, 0);
             }
-            case IDLE -> clearBlock(v); // Don't cut off BC's authored follow-through.
+            case IDLE -> clearBlock(v);
             case CANCEL -> stop(v, true);
             default -> { }
         }
@@ -187,8 +176,6 @@ public final class CombatAnimationPreview {
         boolean firstPerson = v.player == mc.player && mc.options.getCameraType().isFirstPerson();
         boolean classicWeapon = firstPerson && !v.player.getMainHandItem().isEmpty();
         var l = layer(v.player);
-        // Keep the normal model pose for weapon blocks. The classic first-person
-        // item renderer is independent of PlayerAnimator's first-person pass.
         var animation = PlayerAnimationRegistry.getAnimation(new ResourceLocation("abyss",
                 firstPerson && !classicWeapon ? BLOCK_ANIMATION + "_fp" : BLOCK_ANIMATION));
         if (l == null || animation == null) return;

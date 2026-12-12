@@ -17,9 +17,9 @@ import java.util.Map;
 /** Stage 3: discrete, server-side game hit volumes evaluated at the existing impact tick.
  *  The sweep is sampled in aim-relative directions, not from the client model's bones. */
 public final class CombatHitboxes {
-    public static final double FIST_REACH = 2.0D;
-    public static final double DAGGER_REACH = 2.25D;
-    public static final double SWORD_REACH = 3.0D;
+    public static final double FIST_REACH = 3.0D;
+    public static final double DAGGER_REACH = 3.25D;
+    public static final double SWORD_REACH = 4.0D;
     public static final float SWORD_SWEEP_DEGREES = 120F;
     public static final float DAGGER_SWEEP_DEGREES = 85F;
     private static final float SWEEP_STEP_DEGREES = 3F;
@@ -37,8 +37,8 @@ public final class CombatHitboxes {
                         && (!(e instanceof Player other) || player.canHarmPlayer(other)));
         if (candidates.isEmpty()) return List.of();
 
-        // Punches and the sword's third combo (thrust) retain exact crosshair targeting.
-        if (type == CombatProfiles.FIST || (type == CombatProfiles.SWORD && index == 2)) {
+// Only punches retain exact crosshair targeting.
+        if (type == CombatProfiles.FIST) {
             RayHit hit = trace(player, candidates, start, player.getLookAngle(), reach);
             return hit == null ? List.of() : List.of(hit.entity());
         }

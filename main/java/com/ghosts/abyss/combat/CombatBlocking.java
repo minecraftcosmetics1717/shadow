@@ -1,5 +1,6 @@
 package com.ghosts.abyss.combat;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -16,7 +17,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Stage 4A: ordinary Minecraft melee damage reduction while in the server's block state. */
+/** Server-side ordinary guard and single-use timed parry. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class CombatBlocking {
     public static final float DAMAGE_MULTIPLIER = 0.50F;
@@ -33,17 +34,40 @@ public final class CombatBlocking {
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer defender) || event.getAmount() <= 0F) return;
         if (CombatManager.phase(defender) != CombatManager.Phase.BLOCKING
-                || !CombatProfiles.eligible(defender)) return;
+                || !CombatProfiles.canGuard(defender)) return;
         DamageSource source = event.getSource();
         if (!(source.getEntity() instanceof LivingEntity attacker) || attacker == defender
                 || source.getDirectEntity() != attacker || !isBasicMelee(source, attacker)) return;
         if (!isFacing(defender, attacker)) return;
 
-        // LivingHurt runs on the accepted damage event, after JC's LivingAttack
-        // cancellation/reissue. Do not bypass Infinity or other native defenses.
+        // Keep native LivingAttack cancellation/reissue and Infinity checks upstream.
+        if (CombatManager.consumeParry(defender)) {
+            event.setAmount(0F);
+            event.setCanceled(true);
+            if (attacker instanceof ServerPlayer player) CombatManager.staggerFromParry(player);
+            playParryFeedback(defender, attacker);
+            return;
+        }
+        // Unblockable does not mean unparryable: timed parry has already been tested.
+        if (CombatTraits.bypassesBlock(attacker)) return;
         event.setAmount(event.getAmount() * DAMAGE_MULTIPLIER);
         defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
                 SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.0F);
+    }
+
+    private static void playParryFeedback(ServerPlayer defender, LivingEntity attacker) {
+        var level = defender.serverLevel();
+        Vec3 toward = attacker.position().subtract(defender.position());
+        Vec3 horizontal = new Vec3(toward.x, 0D, toward.z).normalize();
+        Vec3 contact = defender.getEyePosition().add(0D, -0.30D, 0D).add(horizontal.scale(0.65D));
+        level.playSound(null, contact.x, contact.y, contact.z,
+                SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.85F, 1.65F);
+        level.playSound(null, contact.x, contact.y, contact.z,
+                SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 0.75F, 1.30F);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, contact.x, contact.y, contact.z,
+                14, 0.18D, 0.18D, 0.18D, 0.16D);
+        level.sendParticles(ParticleTypes.CRIT, contact.x, contact.y, contact.z,
+                8, 0.12D, 0.12D, 0.12D, 0.12D);
     }
 
     private static boolean isBasicMelee(DamageSource source, LivingEntity attacker) {

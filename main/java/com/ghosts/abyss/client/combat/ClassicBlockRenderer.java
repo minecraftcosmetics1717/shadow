@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClassicBlockRenderer {
     // Camera-space pose, adjustable without touching the third-person animation.
-    private static final float X = 0.26F, Y = -0.29F, Z = -0.78F;
+    private static final float X = 0.26F, Y = -1F, Z = -0.78F;
     private static final float YAW = 20F, PITCH = -25F, ROLL = 55F;
     private ClassicBlockRenderer() {}
 

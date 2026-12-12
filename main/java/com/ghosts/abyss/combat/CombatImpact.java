@@ -33,9 +33,11 @@ public final class CombatImpact {
     private CombatImpact() {}
 
     static void resolve(ServerPlayer player, int type, int index) {
-        if (!CombatProfiles.eligible(player)) return;
+        if (!CombatProfiles.eligible(player) || CombatManager.phase(player) != CombatManager.Phase.ATTACKING) return;
         for (LivingEntity target : CombatHitboxes.findTargets(player, type, index)) {
-            if (!CombatProfiles.eligible(player)) break;
+            // A parry during target.hurt() changes the attacker to STAGGERED.
+            // Never continue applying the canceled swing to remaining targets.
+            if (!CombatProfiles.eligible(player) || CombatManager.phase(player) != CombatManager.Phase.ATTACKING) break;
             if (target.isAlive()) resolveTarget(player, target);
         }
     }

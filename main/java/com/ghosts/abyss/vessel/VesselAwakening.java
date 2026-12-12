@@ -93,6 +93,7 @@ public final class VesselAwakening {
         }
         YujiProgression.recordSuccessfulRelease(player);
         vars.BodyItem = ItemStack.EMPTY;
+        com.ghosts.abyss.combat.CombatTraits.recordSuccessfulTransfer(player);
         vars.flag_sukuna = false;
         vars.PlayerCurseTechnique2 = ITADORI;
         vars.SecondTechnique = false;

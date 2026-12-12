@@ -1,6 +1,7 @@
 package com.ghosts.abyss.ability;
 
 import com.ghosts.abyss.Abyss;
+import com.ghosts.abyss.combat.CombatManager;
 import com.ghosts.abyss.csm.CsmRoster;
 import com.ghosts.abyss.csm.CsmSpiritData;
 import com.ghosts.abyss.network.PacketToggleAbsorbedTechnique;
@@ -122,12 +123,17 @@ public final class ExactAbilitySlots {
                 && !p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get());
     }
     public static void activate(ServerPlayer p, int ct, int binding, boolean press) {
-        if (p == null || binding < 0 || ct < -1) return;
+        if (p == null || binding < 0 || ct < -1
+                || binding == 1 || binding == 2) return;
         var d = p.getPersistentData();
         if (!press) {
             Held h = HELD.get(p.getUUID());
             if (h == null || h.ct != ct || h.binding != binding) return;
             HELD.remove(p.getUUID());
+            if (h.binding == 0) {
+                CombatManager.setBoundAttack(p, false);
+                return;
+            }
             if (h.tenShadows) {
                 TenShadowsSlotBindings.activate(p, binding, false);
                 return;
@@ -216,6 +222,16 @@ public final class ExactAbilitySlots {
             if ((!v.PhysicalAttack && TechniqueCooldownManager.getPostDomainRemainingTicks(p) > 0)
                     || TechniqueCooldownManager.isOnCooldown(p, skill)
                     || (!p.isCreative() && v.PlayerCursePower < v.PlayerSelectCurseTechniqueCost)) return;
+            if (slot == 0) {
+                accepted = CombatManager.setBoundAttack(p, true);
+                committed = accepted;
+
+                if (accepted) {
+                    HELD.put(p.getUUID(),
+                            new Held(ct, binding, false, false, false));
+                }
+                return;
+            }
             // Preserve the existing synthetic movement flags for dash and physical abilities.
             forward = ct == -1 ? slot == 5 || slot == 7 : slot == 5 || slot == 6 || slot == 7;
             boolean space = ct == -1 ? slot == 6 : slot == 3 || slot == 4;

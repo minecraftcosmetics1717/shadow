@@ -262,7 +262,11 @@
     "SoulPhysicalHitMixin",
     "SoulKatanaSwordMixin",
     "RctAcquisitionMixin",
-    "RctPersonalHealingMixin"
+    "RctPersonalHealingMixin",
+    "DisableNativePlayerGuardMixin",
+    "DefaultCombatMixin",
+    "DefaultCombatMixin$Catalog",
+    "DefaultCombatMixin$NativeStart"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
