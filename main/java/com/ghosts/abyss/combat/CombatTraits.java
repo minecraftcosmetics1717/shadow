@@ -18,6 +18,7 @@ public final class CombatTraits {
     private CombatTraits() {}
 
     public static final double NORMAL = 1.0D;
+    public static final double GLOBAL_ATTACK_SPEED = 1.10D;
     public static final double ITADORI = 1.10D;
     public static final double SEMI_HEAVENLY = 1.20D;
     public static final double FLOWING_RED_SCALE = 1.30D;
@@ -144,7 +145,9 @@ public final class CombatTraits {
     public static double speedMultiplier(Player player) {
         if (!(player instanceof ServerPlayer serverPlayer)) return NORMAL;
         Grade grade = grade(serverPlayer);
-        return characterMultiplier(serverPlayer, grade) * grade.multiplier;
+        return characterMultiplier(serverPlayer, grade)
+                * grade.multiplier
+                * GLOBAL_ATTACK_SPEED;
     }
 
     /** Pass the unrounded, weapon-adjusted duration here before sending the swing packet. */

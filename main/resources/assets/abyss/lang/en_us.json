@@ -129,7 +129,7 @@
   "key.abyss.at_will_black_flash": "Charge At-Will Black Flash",
   "key.abyss.rct_output": "RCT Output",
   "key.abyss.register_copy": "Register Copied Technique",
-
+  "key.abyss.block": "Block",
   "message.abyss.yuta_ct_required": "You must be a Copy User to register techniques",
   "message.abyss.yuta_register_cap": "Technique library full — cannot register more than %s techniques",
   "message.abyss.yuta_invalid_item": "Hold a valid Copied Cursed Technique item with a skill assigned",

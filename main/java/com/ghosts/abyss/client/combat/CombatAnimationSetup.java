@@ -16,7 +16,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class CombatAnimationSetup {
     public static final ResourceLocation LAYER = new ResourceLocation("abyss", "combat_preview");
-    public static final KeyMapping BLOCK = new KeyMapping("Abyss: Block", KeyConflictContext.IN_GAME,
+    public static final KeyMapping BLOCK = new KeyMapping("key.abyss.block", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, -1, "key.categories.abyss");
     private CombatAnimationSetup() {}
     @SubscribeEvent
