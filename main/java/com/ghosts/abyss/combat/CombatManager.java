@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.UUID;
 import static com.ghosts.abyss.combat.CombatNetwork.*;
 
-/** Stage 1: server-owned state, input, animation intervals, and blocking movement only. */
+/** Stage 2: server-owned combat state, timing, movement, and single impact per swing. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class CombatManager {
     public enum Phase { IDLE, ATTACKING, BLOCKING, STAGGERED }
@@ -65,6 +65,8 @@ public final class CombatManager {
                 s.soundPlayed = true;
                 float pitch = CombatProfiles.pitch(s.type, s.index) + (p.getRandom().nextFloat() - .5F) * .2F;
                 broadcast(p, visual(p, s, SOUND, pitch));
+                CombatImpact.resolve(p, s.type, s.index);
+                if (s.weapon.getItem() == p.getMainHandItem().getItem()) s.weapon = p.getMainHandItem().copy();
             }
             if (now - s.start < s.length) return;
             s.phase = Phase.IDLE;

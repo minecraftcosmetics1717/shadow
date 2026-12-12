@@ -1,0 +1,95 @@
+package com.ghosts.abyss.combat;
+
+import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
+import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
+import net.mcreator.jujutsucraft.procedures.DamageFixProcedure;
+import net.mcreator.jujutsucraft.procedures.ChangeDamage1Procedure;
+import net.mcreator.jujutsucraft.procedures.ChangeDamage2Procedure;
+import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Server-owned impact. One resolution per animation, with a unique target list. */
+@Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class CombatImpact {
+    private static final double BASE_DAMAGE = 9.0D;
+    private static final ResourceKey<DamageType> CURSE = ResourceKey.create(Registries.DAMAGE_TYPE,
+            new ResourceLocation("jujutsucraft", "damage_curse"));
+    private static final ThreadLocal<LivingEntity> IMPACT_TARGET = new ThreadLocal<>();
+    private static final String[] TEMP_KEYS = {"Damage", "attack", "knockback", "cnt6", "skill",
+            "ignore", "PASSIVE_POWERFIX", "effect"};
+    private CombatImpact() {}
+
+    static void resolve(ServerPlayer player, int type, int index) {
+        if (!CombatProfiles.eligible(player)) return;
+        for (LivingEntity target : CombatHitboxes.findTargets(player, type, index)) {
+            if (!CombatProfiles.eligible(player)) break;
+            if (target.isAlive()) resolveTarget(player, target);
+        }
+    }
+
+    private static void resolveTarget(ServerPlayer player, LivingEntity target) {
+        var holder = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(CURSE);
+        if (holder.isEmpty()) return;
+        CompoundTag data = player.getPersistentData();
+        CompoundTag before = new CompoundTag();
+        for (String key : TEMP_KEYS) {
+            Tag value = data.get(key);
+            if (value != null) before.put(key, value.copy());
+        }
+        LivingEntity priorTarget = IMPACT_TARGET.get();
+        try {
+            data.putBoolean("attack", true);
+            data.putDouble("Damage", BASE_DAMAGE);
+            data.putDouble("knockback", 0.25D);
+            data.putDouble("cnt6", 0D);
+            data.putDouble("effect", 0D);
+            data.putBoolean("ignore", false);
+            double skill = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY)
+                    .map(v -> (v.SecondTechnique ? v.PlayerCurseTechnique2 : v.PlayerCurseTechnique) * 100D)
+                    .orElse(0D);
+            data.putDouble("skill", skill);
+            if (!LogicAttackProcedure.execute(player.level(), player, target)) return;
+            DamageFixProcedure.execute(player);
+            double damage = data.getDouble("Damage")
+                    * ChangeDamage1Procedure.execute(player.level(), player, target)
+                    * ChangeDamage2Procedure.execute();
+            if (!Double.isFinite(damage) || damage <= 0D) return;
+            IMPACT_TARGET.set(target);
+            target.hurt(new DamageSource(holder.get(), player), (float)Math.min(damage, Float.MAX_VALUE));
+        } finally {
+            if (priorTarget == null) IMPACT_TARGET.remove(); else IMPACT_TARGET.set(priorTarget);
+            for (String key : TEMP_KEYS) {
+                Tag value = before.get(key);
+                if (value == null) data.remove(key); else data.put(key, value);
+            }
+        }
+    }
+
+    /** Do not erase existing effects. Only reject new native cooldown/stun applications
+     * to the victim during this particular Abyss impact. Other attacks are untouched. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void preventNativeHitLock(MobEffectEvent.Applicable event) {
+        if (event.getEntity() != IMPACT_TARGET.get()) return;
+        var instance = event.getEffectInstance();
+        if (instance == null) return;
+        var effect = instance.getEffect();
+        if (effect == JujutsucraftModMobEffects.COOLDOWN_TIME.get()
+                || effect == JujutsucraftModMobEffects.COOLDOWN_TIME_COMBAT.get()
+                || effect == JujutsucraftModMobEffects.STUN.get()) {
+            event.setResult(Event.Result.DENY);
+        }
+    }
+}

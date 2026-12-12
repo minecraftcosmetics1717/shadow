@@ -35,7 +35,7 @@ import static com.ghosts.abyss.combat.CombatNetwork.*;
 /** Stage 1 input and visual presentation. Only the server starts combat animations. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CombatAnimationPreview {
-    private static final String BLOCK = "combat_block_preview";
+    private static final String BLOCK_ANIMATION = "combat_block_preview";
     private static boolean enabled, captured, queued, bcCaptured, savedBcEnabled;
     private static boolean lastEnabled, lastHeld, lastBlock;
     private static int heartbeat;
@@ -45,7 +45,7 @@ public final class CombatAnimationPreview {
     private CombatAnimationPreview() {}
     private static final class VisualState {
         final AbstractClientPlayer player;
-        boolean blocking, swing, firstPerson;
+        boolean blocking, swing, firstPerson, classicWeapon;
         KeyframeAnimationPlayer blockPlayback;
         VisualState(AbstractClientPlayer player) { this.player = player; }
     }
@@ -95,7 +95,7 @@ public final class CombatAnimationPreview {
             queued = false;
             if (enabled) suspendNativeBetterCombat(); else restoreNativeBetterCombat();
             owner.displayClientMessage(Component.literal("Abyss combat foundation: "
-                    + (enabled ? "ON (animation test; no damage)" : "OFF")), true);
+                    + (enabled ? "ON (combat test)" : "OFF")), true);
         }
         if (enabled) suspendNativeBetterCombat();
         boolean valid = eligible(mc);
@@ -114,7 +114,9 @@ public final class CombatAnimationPreview {
             if (level.getEntity(v.player.getId()) != v.player || !v.player.isAlive()) {
                 stop(v, true); return true;
             }
-            if (v.blocking && v.player == owner && v.firstPerson != mc.options.getCameraType().isFirstPerson()) {
+            if (v.blocking && v.player == owner && (v.firstPerson != mc.options.getCameraType().isFirstPerson()
+                    || v.classicWeapon != (mc.options.getCameraType().isFirstPerson()
+                    && !owner.getMainHandItem().isEmpty()))) {
                 int tick = v.blockPlayback == null ? 0 : v.blockPlayback.getTick();
                 playBlock(v, tick);
             }
@@ -140,7 +142,11 @@ public final class CombatAnimationPreview {
         if (mc.level == null) return;
         if (!(mc.level.getEntity(m.entityId()) instanceof AbstractClientPlayer p)
                 || !p.getUUID().equals(m.uuid())) return;
-        if (m.kind() == SOUND) { playSound(p, m); return; }
+        if (m.kind() == SOUND) {
+            CombatSwingEffects.spawn(p, m);
+            playSound(p, m);
+            return;
+        }
         VisualState v = VISUALS.computeIfAbsent(p.getUUID(), id -> new VisualState(p));
         if (v.player != p) {
             stop(v, true); v = new VisualState(p); VISUALS.put(p.getUUID(), v);
@@ -179,22 +185,33 @@ public final class CombatAnimationPreview {
     private static void playBlock(VisualState v, int tick) {
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = v.player == mc.player && mc.options.getCameraType().isFirstPerson();
+        boolean classicWeapon = firstPerson && !v.player.getMainHandItem().isEmpty();
         var l = layer(v.player);
-        var animation = PlayerAnimationRegistry.getAnimation(new ResourceLocation("abyss", firstPerson ? BLOCK + "_fp" : BLOCK));
+        // Keep the normal model pose for weapon blocks. The classic first-person
+        // item renderer is independent of PlayerAnimator's first-person pass.
+        var animation = PlayerAnimationRegistry.getAnimation(new ResourceLocation("abyss",
+                firstPerson && !classicWeapon ? BLOCK_ANIMATION + "_fp" : BLOCK_ANIMATION));
         if (l == null || animation == null) return;
         var next = new KeyframeAnimationPlayer(animation, Math.max(0, tick));
-        if (firstPerson) {
+        if (firstPerson && !classicWeapon) {
             next.setFirstPersonMode(FirstPersonMode.THIRD_PERSON_MODEL);
             next.setFirstPersonConfiguration(new FirstPersonConfiguration(true, true, true, true));
         }
+        if (classicWeapon) next.setFirstPersonMode(FirstPersonMode.NONE);
         l.setAnimation(next);
         v.blockPlayback = next; v.blocking = true; v.firstPerson = firstPerson;
+        v.classicWeapon = classicWeapon;
+    }
+    public static boolean isClassicWeaponBlocking(LocalPlayer player) {
+        if (player == null || player != owner || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) return false;
+        VisualState v = VISUALS.get(player.getUUID());
+        return v != null && v.blocking && v.classicWeapon && !player.getMainHandItem().isEmpty();
     }
     private static void clearBlock(VisualState v) {
         if (v.blocking) {
             var l = layer(v.player); if (l != null) l.setAnimation(null);
         }
-        v.blocking = false; v.blockPlayback = null;
+        v.blocking = false; v.blockPlayback = null; v.classicWeapon = false;
     }
     private static void stop(VisualState v, boolean interrupt) {
         clearBlock(v);
