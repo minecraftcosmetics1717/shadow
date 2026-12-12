@@ -1,0 +1,50 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "combat_fist_left": {
+      "loop": false,
+      "animation_length": 0.5,
+      "bones": {
+        "left_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.1": {
+              "vector": [
+                -38,
+                0,
+                -7
+              ]
+            },
+            "0.2": {
+              "vector": [
+                -90,
+                0,
+                0
+              ]
+            },
+            "0.3": {
+              "vector": [
+                -65,
+                0,
+                0
+              ]
+            },
+            "0.45": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

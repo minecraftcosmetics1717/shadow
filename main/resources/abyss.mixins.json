@@ -255,7 +255,14 @@
     "YutaCopiedLadderMixin$NativeExecution",
     "YutaEnabledCopyMixin",
     "YutaEnabledCopyMixin$ItemUse",
-    "RikaPositiveEnergyMixin"
+    "RikaPositiveEnergyMixin",
+    "SoulDamageNativeCombatMixin",
+    "SoulDamageCooldownAccess",
+    "YujiDomainSoulDamageMixin",
+    "SoulPhysicalHitMixin",
+    "SoulKatanaSwordMixin",
+    "RctAcquisitionMixin",
+    "RctPersonalHealingMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -281,7 +288,8 @@
     "client.MahoragaGeoWheelMixin",
     "client.JcSSlashStageMixin",
     "client.JcSAreaSlashBatchMixin",
-    "client.DischargeBeamTurnMixin"
+    "client.DischargeBeamTurnMixin",
+    "client.CombatPreviewTechniqueKeyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

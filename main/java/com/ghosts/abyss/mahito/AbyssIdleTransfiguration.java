@@ -1,7 +1,7 @@
 
 package com.ghosts.abyss.mahito;
 
-import com.ghosts.abyss.soul.SoulAwareness;
+import com.ghosts.abyss.soul.SoulDamage;
 import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
 import net.mcreator.jujutsucraft.procedures.LogicBetrayalProcedure;
 
@@ -83,25 +83,7 @@ public final class AbyssIdleTransfiguration {
                 continue;
             }
 
-            applySoulDamage(mahito, target);
+            SoulDamage.applyAwarenessDamage(mahito, target, 1.0F);
         }
-    }
-
-    private static void applySoulDamage(
-            LivingEntity attacker,
-            LivingEntity target) {
-        float damage =
-                SoulAwareness.calculateDamage(
-                        attacker, target);
-
-        if (damage <= 0.0F) {
-            return;
-        }
-
-        // Prototype: apply the calculated health-based
-        // damage without armor or resistance reductions.
-        target.hurt(
-                target.damageSources().genericKill(),
-                damage);
     }
 }

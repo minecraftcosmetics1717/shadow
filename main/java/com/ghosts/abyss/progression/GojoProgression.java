@@ -125,8 +125,9 @@ public final class GojoProgression {
             grant(player, PURPLE);
         }
 
-        // Infinity requires both permanent unlocks.
-        if (rct && sixEyes) {
+        // The native advancement unlocks the shared Infinity skill (205).
+        // Six Eyes alone unlocks Manual Infinity. AutomaticRct controls upkeep.
+        if (sixEyes) {
             grant(player, INFINITY);
         } else {
             revoke(player, INFINITY);

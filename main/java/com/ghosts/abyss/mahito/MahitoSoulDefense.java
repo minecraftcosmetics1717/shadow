@@ -1,6 +1,9 @@
 
 package com.ghosts.abyss.mahito;
 
+import com.ghosts.abyss.soul.SoulDamage;
+import com.ghosts.abyss.soul.SoulPhysicalHits;
+import com.ghosts.abyss.vessel.YujiSoulHits;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 
 import net.minecraft.server.level.ServerPlayer;
@@ -85,8 +88,6 @@ public final class MahitoSoulDefense {
         // SOUL DAMAGE BYPASS
         // =====================================
 
-        // Future Yuji / soul-aware attack checks
-        // can be added inside this method.
         if (bypassesSoulDefense(event)) {
             return;
         }
@@ -136,7 +137,10 @@ public final class MahitoSoulDefense {
 
         if (remainingDamage <= 0.0001F) {
 
-            // Fully absorbed.
+            // This was a real hit absorbed by the CE defense, not a blocked or
+            // invalid attack. Let an active Yuji soul hit retain its separate bonus.
+            YujiSoulHits.recordAbsorbed(event);
+            SoulPhysicalHits.recordAbsorbed(event);
             event.setCanceled(true);
 
         } else {
@@ -147,21 +151,8 @@ public final class MahitoSoulDefense {
         }
     }
 
-    // =========================================
-    // FUTURE SOUL DAMAGE SUPPORT
-    // =========================================
-
-    private static boolean bypassesSoulDefense(
-            LivingHurtEvent event) {
-
-        // No custom soul attacks bypass the defense yet.
-        //
-        // Later:
-        // - Yuji's soul punches
-        // - Soul-aware attackers
-        // - Soul-damaging techniques
-        // - Special soul-related weapons
-
-        return false;
+    private static boolean bypassesSoulDefense(LivingHurtEvent event) {
+        return SoulDamage.isSoulDamage(event.getSource())
+                || SoulPhysicalHits.bypassesMahitoDefense(event.getSource(), event.getEntity());
     }
 }

@@ -1,6 +1,6 @@
 package com.ghosts.abyss.grab;
 
-import com.ghosts.abyss.soul.SoulAwareness;
+import com.ghosts.abyss.soul.SoulDamage;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
@@ -97,16 +97,11 @@ public final class SoulGraspHandler {
                 Entity entity = pending.level().getEntity(pending.targetId());
                 if (entity instanceof LivingEntity target && target.isAlive()
                         && target.level() == player.level()
-                        // Never allow the delayed bypass-damage to pierce Infinity.
+                        // Never allow the delayed soul damage to pierce Infinity.
                         && !target.hasEffect(JujutsucraftModMobEffects.INFINITY_EFFECT.get())
                         && !(target instanceof Player targetPlayer
                              && (targetPlayer.isCreative() || targetPlayer.isSpectator()))) {
-                    float damage = SoulAwareness.calculateDamage(player, target)
-                            * SOUL_DAMAGE_MULTIPLIER;
-                    if (damage > 0.0F) {
-                        // Same armor-bypassing source as AbyssIdleTransfiguration.
-                        target.hurt(target.damageSources().genericKill(), damage);
-                    }
+                    SoulDamage.applyAwarenessDamage(player, target, SOUL_DAMAGE_MULTIPLIER);
                 }
             }
         }

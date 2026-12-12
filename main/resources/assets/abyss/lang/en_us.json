@@ -224,5 +224,7 @@
   "tooltip.abyss.technique_imprint": "A remnant of an innate cursed technique",
   "block.abyss.sewer_grate": "Sewer Grate",
   "key.abyss.adrenaline": "Adrenaline",
-  "effect.abyss.rct_suppressed": "RCT Suppressed"
+  "effect.abyss.rct_suppressed": "RCT Suppressed",
+  "death.attack.abyss.soul_damage": "%1$s suffered soul damage",
+  "death.attack.abyss.soul_damage.player": "%1$s suffered soul damage from %2$s"
 }

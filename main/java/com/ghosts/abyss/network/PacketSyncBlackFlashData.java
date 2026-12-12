@@ -6,43 +6,41 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
 public class PacketSyncBlackFlashData {
-   private final int exp;
-   private final int chanceTier;
-   private final int fatigueTier;
-   private final int energyTier;
-   private final int brainTier;
-   private final boolean atWillUnlocked;
-   private final boolean atWillCharged;
-   private final long atWillCooldownEnd;
-
-   public PacketSyncBlackFlashData(int exp, int chanceTier, int fatigueTier, int energyTier, int brainTier, boolean atWillUnlocked, boolean atWillCharged, long atWillCooldownEnd) {
-      this.exp = exp;
-      this.chanceTier = chanceTier;
-      this.fatigueTier = fatigueTier;
-      this.energyTier = energyTier;
-      this.brainTier = brainTier;
-      this.atWillUnlocked = atWillUnlocked;
-      this.atWillCharged = atWillCharged;
-      this.atWillCooldownEnd = atWillCooldownEnd;
-   }
-
-   public static PacketSyncBlackFlashData decode(FriendlyByteBuf buf) {
-      return new PacketSyncBlackFlashData(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readBoolean(), buf.readBoolean(), buf.readLong());
-   }
-
-   public void encode(FriendlyByteBuf buf) {
-      buf.writeInt(this.exp);
-      buf.writeInt(this.chanceTier);
-      buf.writeInt(this.fatigueTier);
-      buf.writeInt(this.energyTier);
-      buf.writeInt(this.brainTier);
-      buf.writeBoolean(this.atWillUnlocked);
-      buf.writeBoolean(this.atWillCharged);
-      buf.writeLong(this.atWillCooldownEnd);
-   }
-
-   public void handle(Supplier<NetworkEvent.Context> ctx) {
-      ((NetworkEvent.Context)ctx.get()).enqueueWork(() -> BlackFlashPoints.setClientData(this.exp, this.chanceTier, this.fatigueTier, this.energyTier, this.brainTier, this.atWillUnlocked, this.atWillCharged, this.atWillCooldownEnd));
-      ((NetworkEvent.Context)ctx.get()).setPacketHandled(true);
-   }
+    private final int exp, chanceTier, fatigueTier, energyTier, brainTier, focusTier, composureTier;
+    private final boolean atWillUnlocked, atWillCharged;
+    private final long atWillCooldownEnd;
+    public PacketSyncBlackFlashData(int exp, int chanceTier, int fatigueTier, int energyTier, int brainTier,
+                                   boolean atWillUnlocked, boolean atWillCharged, long atWillCooldownEnd) {
+        this(exp, chanceTier, fatigueTier, energyTier, brainTier, atWillUnlocked, atWillCharged, atWillCooldownEnd, 0, 0);
+    }
+    public PacketSyncBlackFlashData(int exp, int chanceTier, int fatigueTier, int energyTier, int brainTier,
+                                   boolean atWillUnlocked, boolean atWillCharged, long atWillCooldownEnd, int focusTier, int composureTier) {
+        this.exp = exp;
+        this.chanceTier = chanceTier;
+        this.fatigueTier = fatigueTier;
+        this.energyTier = energyTier;
+        this.brainTier = brainTier;
+        this.atWillUnlocked = atWillUnlocked;
+        this.atWillCharged = atWillCharged;
+        this.atWillCooldownEnd = atWillCooldownEnd;
+        this.focusTier = focusTier;
+        this.composureTier = composureTier;
+    }
+    public static PacketSyncBlackFlashData decode(FriendlyByteBuf buf) {
+        return new PacketSyncBlackFlashData(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(),
+                buf.readBoolean(), buf.readBoolean(), buf.readLong(), buf.readInt(), buf.readInt());
+    }
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeInt(exp); buf.writeInt(chanceTier); buf.writeInt(fatigueTier); buf.writeInt(energyTier); buf.writeInt(brainTier);
+        buf.writeBoolean(atWillUnlocked); buf.writeBoolean(atWillCharged); buf.writeLong(atWillCooldownEnd);
+        buf.writeInt(focusTier); buf.writeInt(composureTier);
+    }
+    public void handle(Supplier<NetworkEvent.Context> supplier) {
+        NetworkEvent.Context ctx = supplier.get();
+        if (!ctx.getDirection().getReceptionSide().isServer()) {
+            ctx.enqueueWork(() -> BlackFlashPoints.setClientData(exp, chanceTier, fatigueTier, energyTier, brainTier,
+                    atWillUnlocked, atWillCharged, atWillCooldownEnd, focusTier, composureTier));
+        }
+        ctx.setPacketHandled(true);
+    }
 }
