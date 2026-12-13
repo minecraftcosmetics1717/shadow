@@ -272,7 +272,8 @@
     "CombatSharpenedCloudMixin",
     "PlayfulCloudJvUseMixin",
     "PlayfulCloudJcsUseMixin",
-    "PlayfulCloudJcsSkillMixin"
+    "PlayfulCloudJcsSkillMixin",
+    "SpearTechniqueGuardMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

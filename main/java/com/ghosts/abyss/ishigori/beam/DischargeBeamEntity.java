@@ -1,6 +1,7 @@
 package com.ghosts.abyss.ishigori.beam;
 
 import com.ghosts.abyss.init.JujutsuSlopEntities;
+import com.ghosts.abyss.combat.TechniqueGuard;
 import com.ghosts.abyss.tenshadows.MahoragaAdaptation;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
@@ -174,6 +175,15 @@ public final class DischargeBeamEntity extends Entity {
         Vec3 dir = lockedDirection == null ? owner.getLookAngle().normalize() : lockedDirection;
         Vec3 forehead = owner.getEyePosition().add(0D, .12D, 0D);
         float reach = reachableLength();
+        // Only Rapid Granite Blast is extinguishable. Standard charged/uncharged
+        // Granite Blast and Multiple Granite Blast retain their original behavior.
+        if (skill == TechniqueGuard.RAPID_GRANITE_SKILL) {
+            Vec3 end = contact(owner, forehead, dir, reach).getLocation();
+            if (TechniqueGuard.interceptRapidBeam(owner, forehead, end, beamRadius())) {
+                discard();
+                return;
+            }
+        }
         // Sample pre-cut contact only on effect ticks; this lets a destroyed
         // surface leave debris even when the beam's new endpoint is in air.
         boolean emitImpact = skill == GRANITE_BLAST && age % 3 == 0;

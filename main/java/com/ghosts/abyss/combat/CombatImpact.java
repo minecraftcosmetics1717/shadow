@@ -106,6 +106,13 @@ public final class CombatImpact {
                                          double baseDamage, boolean chain, boolean combined) {
         var holder = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(CURSE);
         if (holder.isEmpty()) { if (chain) debugChain(player, target, "missing JC damage type"); return false; }
+        if (chain) {
+            // JC copies the held stack BEFORE its normal SetAttributeMainhand call.
+            // Initialize old as well as new Abyss chains before JC sees that copy.
+            var tool = player.getMainHandItem().getOrCreateTag();
+            double power = tool.getDouble("CursePower");
+            if (!Double.isFinite(power) || power <= 0D) tool.putDouble("CursePower", 1D);
+        }
         CompoundTag data = player.getPersistentData();
         CompoundTag before = new CompoundTag();
         String[] keys = TEMP_KEYS;
