@@ -1,6 +1,7 @@
 package com.ghosts.abyss.combat;
 
 import com.ghosts.abyss.adrenaline.Adrenaline;
+import com.ghosts.abyss.combat.chain.ChainController;
 import com.ghosts.abyss.vessel.VesselAwakening;
 import com.ghosts.abyss.vessel.VesselPossession;
 import net.bettercombat.BetterCombat;
@@ -23,13 +24,14 @@ public final class CombatProfiles {
     // Existing IDs are preserved for visual packets and compatibility.
     public static final int FIST = 0, DAGGER = 1, SWORD = 2, CUTLASS = 3,
             SCYTHE = 4, STAFF = 5, SPEAR = 6, MACE = 7, HAMMER = 8,
-            GLAIVE = 9, BATTLESTAFF = 10, HALBERD = 11, RAPIER = 12, CLAW = 13;
+            GLAIVE = 9, BATTLESTAFF = 10, HALBERD = 11, RAPIER = 12, CLAW = 13, BLACK_ROPE = 14, PLAYFUL_CLOUD = 15, SHARPENED_PLAYFUL_CLOUD = 16;
     public static final double FIST_TICKS = 8D, DAGGER_TICKS = 9D;
     public static final float SWORD_SPEED = 1.5F;
     public static final double CUTLASS_TICKS = 11D, SCYTHE_TICKS = 16D,
             STAFF_TICKS = 14D, SPEAR_TICKS = 13D, MACE_TICKS = 12D, HAMMER_TICKS = 18D;
     public static final double GLAIVE_TICKS = 13D, BATTLESTAFF_TICKS = 14D,
             HALBERD_TICKS = 15D, RAPIER_TICKS = 10D, CLAW_TICKS = 8D;
+    public static final double BLACK_ROPE_TICKS = 11D, PLAYFUL_CLOUD_TICKS = 14D, SHARPENED_PLAYFUL_CLOUD_TICKS = 14D;
 
     public static boolean removedSlot(double slot) { return slot == 1D || slot == 2D; }
     public static boolean attackSelected(Player p) {
@@ -57,7 +59,8 @@ public final class CombatProfiles {
         if (p instanceof ServerPlayer sp && (VesselAwakening.isAwakening(sp)
                 || VesselPossession.isActive(sp) || Adrenaline.isAccelerating(sp)
                 || (VesselAwakening.isItadori(sp) && sp.hasEffect(JujutsucraftModMobEffects.SUKUNA_EFFECT.get())))) return false;
-        return isWeapon(p.getMainHandItem());
+        // Ordinary held items use fists; both animated cursed tools have explicit profiles.
+        return true;
     }
     public static boolean eligible(Player p) {
         return canGuard(p) && attackSelected(p) && !nativeItemCast(p);
@@ -66,7 +69,10 @@ public final class CombatProfiles {
     private static int explicitType(ItemStack stack) {
         if (stack.isEmpty()) return FIST;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        if (id == null || !"jujutsucraft".equals(id.getNamespace())) return -1;
+        if (id == null) return -1;
+        if (id.getNamespace().equals("jujutsucraftv") && id.getPath().equals("sharpened_playful_cloud"))
+            return SHARPENED_PLAYFUL_CLOUD;
+        if (!"jujutsucraft".equals(id.getNamespace())) return -1;
         return switch (id.getPath()) {
             case "inverted_spear_of_heaven", "supreme_martial_solution", "fester_life_blade",
                     "slaughter_demon", "weapon_nanami", "hammer" -> DAGGER;
@@ -79,6 +85,8 @@ public final class CombatProfiles {
             case "g_staff" -> HALBERD;
             case "executioners_sword" -> RAPIER;
             case "garuda_item_ball" -> CLAW;
+            case "black_rope" -> BLACK_ROPE;
+            case "playful_cloud" -> PLAYFUL_CLOUD;
             case "gavel" -> MACE;
             case "gavel_long", "gavel_big" -> HAMMER;
             default -> -1;
@@ -88,17 +96,20 @@ public final class CombatProfiles {
         return explicitType(stack) >= 0 || stack.getItem() instanceof SwordItem
                 || WeaponRegistry.getAttributes(stack) != null;
     }
+    public static boolean geoSpecial(int type) {
+        return type == BLACK_ROPE || type == PLAYFUL_CLOUD || type == SHARPENED_PLAYFUL_CLOUD;
+    }
     private static boolean geoSpecial(ItemStack stack) {
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        return id != null && "jujutsucraft".equals(id.getNamespace())
-                && ("black_rope".equals(id.getPath()) || "playful_cloud".equals(id.getPath()));
+        return geoSpecial(explicitType(stack));
     }
     public static int type(ItemStack stack) {
         int explicit = explicitType(stack);
         if (explicit >= 0) return explicit;
         var attributes = WeaponRegistry.getAttributes(stack);
         String category = attributes == null ? null : attributes.category();
-        if (category == null) return SWORD;
+        if (category == null) {
+            return attributes != null || stack.getItem() instanceof SwordItem ? SWORD : FIST;
+        }
         return switch (category) {
             case "fist" -> FIST;
             case "claw" -> CLAW;
@@ -127,9 +138,11 @@ public final class CombatProfiles {
     }
     public static boolean alternatingHands(Player p) {
         ItemStack main = p.getMainHandItem(), off = p.getOffhandItem();
-        if (geoSpecial(main) || geoSpecial(off) || twoHanded(main)) return false;
+        if (ChainController.isChain(main) || ChainController.isChain(off)
+                || geoSpecial(main) || geoSpecial(off) || twoHanded(main)) return false;
         if (off.isEmpty()) return type(main) == FIST;
-        if (main.isEmpty() || !isWeapon(off) || twoHanded(off)) return false;
+        // Fallback items are not weapons for dual-wield eligibility.
+        if (main.isEmpty() || !isWeapon(main) || !isWeapon(off) || twoHanded(off)) return false;
         var tag = off.getTag();
         return tag == null || !tag.getBoolean("used_item");
     }
@@ -144,6 +157,9 @@ public final class CombatProfiles {
     public static String animation(int type, int index) {
         String name = switch (type) {
             case FIST -> "one_handed_punch";
+            // Keep the grip in the main hand: the Geo models supply the moving segments.
+            case BLACK_ROPE -> index == 1 ? "one_handed_slash_horizontal_left" : "one_handed_swipe_horizontal_right";
+            case PLAYFUL_CLOUD, SHARPENED_PLAYFUL_CLOUD -> index == 1 ? "one_handed_slash_horizontal_left" : "one_handed_slash_horizontal_right";
             case SCYTHE -> index == 1 ? "two_handed_slash_horizontal_left" : "two_handed_slash_horizontal_right";
             case STAFF -> index == 2 ? "two_handed_slam" : index == 1
                     ? "two_handed_slash_horizontal_left" : "two_handed_slash_horizontal_right";
@@ -174,7 +190,8 @@ public final class CombatProfiles {
     }
     public static boolean bladeEffect(int type) {
         return type == SWORD || type == DAGGER || type == CUTLASS || type == SCYTHE
-                || type == SPEAR || type == GLAIVE || type == HALBERD || type == RAPIER || type == CLAW;
+                || type == SPEAR || type == GLAIVE || type == HALBERD || type == RAPIER || type == CLAW
+                || type == SHARPENED_PLAYFUL_CLOUD;
     }
     public static boolean bladeEffect(int type, int index) {
         return bladeEffect(type) && !(type == CLAW && index == 0);
@@ -202,6 +219,9 @@ public final class CombatProfiles {
         return switch (type) {
             case FIST -> "fist_punch";
             case DAGGER -> "sword_slash";
+            case BLACK_ROPE -> "sword_slash";
+            case PLAYFUL_CLOUD -> "staff_slash";
+            case SHARPENED_PLAYFUL_CLOUD -> "sword_slash";
             case SCYTHE -> "scythe_slash";
             case STAFF -> index == 2 ? "staff_slam" : "staff_slash";
             case SPEAR -> "spear_stab";
@@ -240,6 +260,9 @@ public final class CombatProfiles {
             case HALBERD -> HALBERD_TICKS;
             case RAPIER -> RAPIER_TICKS;
             case CLAW -> CLAW_TICKS;
+            case BLACK_ROPE -> BLACK_ROPE_TICKS;
+            case PLAYFUL_CLOUD -> PLAYFUL_CLOUD_TICKS;
+            case SHARPENED_PLAYFUL_CLOUD -> SHARPENED_PLAYFUL_CLOUD_TICKS;
             default -> {
                 // Retain the existing main-hand sword timing. Off-hand swords
                 // use the same base profile, not the other weapon's attribute.

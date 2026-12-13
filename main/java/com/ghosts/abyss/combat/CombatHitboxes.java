@@ -17,13 +17,18 @@ import java.util.Map;
 /** Server-side game hit volumes evaluated at the existing impact tick. */
 public final class CombatHitboxes {
     // Preserve the user's current ranges and sword sweep, including combo 3.
-    public static final double FIST_REACH = 3.0D;
+    public static final double FIST_REACH = 4.0D;
+    // Half-angle: about 0.24 blocks of lateral tolerance at maximum reach.
+    public static final double FIST_AIM_TOLERANCE_DEGREES = 3.5D;
+    private static final int FIST_AIM_SAMPLES = 12;
     public static final double DAGGER_REACH = 3.25D;
     public static final double SWORD_REACH = 4.0D;
     public static final double CUTLASS_REACH = 4.0D, SCYTHE_REACH = 4.5D,
             STAFF_REACH = 4.25D, SPEAR_REACH = 5.0D, MACE_REACH = 3.5D, HAMMER_REACH = 4.0D;
     public static final double GLAIVE_REACH = 5.0D, BATTLESTAFF_REACH = 4.25D,
             HALBERD_REACH = 5.0D, RAPIER_REACH = 4.0D, CLAW_REACH = 3.0D;
+    public static final double BLACK_ROPE_REACH = 5.0D, PLAYFUL_CLOUD_REACH = 4.5D, SHARPENED_PLAYFUL_CLOUD_REACH = 4.5D;
+    public static final float BLACK_ROPE_ARC = 100F, PLAYFUL_CLOUD_ARC = 150F, SHARPENED_PLAYFUL_CLOUD_ARC = 150F;
     public static final float SWORD_SWEEP_DEGREES = 120F;
     public static final float DAGGER_SWEEP_DEGREES = 85F;
     private static final float SWEEP_STEP_DEGREES = 3F;
@@ -46,6 +51,9 @@ public final class CombatHitboxes {
             case CombatProfiles.HALBERD -> HALBERD_REACH;
             case CombatProfiles.RAPIER -> RAPIER_REACH;
             case CombatProfiles.CLAW -> CLAW_REACH;
+            case CombatProfiles.BLACK_ROPE -> BLACK_ROPE_REACH;
+            case CombatProfiles.PLAYFUL_CLOUD -> PLAYFUL_CLOUD_REACH;
+            case CombatProfiles.SHARPENED_PLAYFUL_CLOUD -> SHARPENED_PLAYFUL_CLOUD_REACH;
             default -> SWORD_REACH;
         };
     }
@@ -63,6 +71,9 @@ public final class CombatHitboxes {
             case CombatProfiles.HALBERD -> 150F;
             case CombatProfiles.RAPIER -> 90F;
             case CombatProfiles.CLAW -> 120F;
+            case CombatProfiles.BLACK_ROPE -> BLACK_ROPE_ARC;
+            case CombatProfiles.PLAYFUL_CLOUD -> PLAYFUL_CLOUD_ARC;
+            case CombatProfiles.SHARPENED_PLAYFUL_CLOUD -> SHARPENED_PLAYFUL_CLOUD_ARC;
             case CombatProfiles.SPEAR, CombatProfiles.FIST -> 0F;
             default -> SWORD_SWEEP_DEGREES;
         };
@@ -79,7 +90,9 @@ public final class CombatHitboxes {
         // Only profile-defined direct attacks use a crosshair ray. The sword's
         // third attack still sweeps, despite its thrust animation.
         if (CombatProfiles.directHit(type, index)) {
-            RayHit hit = trace(player, candidates, start, player.getLookAngle(), reach);
+            RayHit hit = type == CombatProfiles.FIST
+                    ? traceFist(player, candidates, start, reach)
+                    : trace(player, candidates, start, player.getLookAngle(), reach);
             return hit == null ? List.of() : List.of(hit.entity());
         }
 
@@ -100,6 +113,35 @@ public final class CombatHitboxes {
         List<LivingEntity> targets = new ArrayList<>(hits.keySet());
         targets.sort(Comparator.comparingDouble(hits::get));
         return targets;
+    }
+
+    /** A narrow circular aim cone, not a multi-target sweep. Prefer the exact
+     * crosshair ray, then the smallest angular ring that reaches a target.
+     * Every ray checks real entity bounds and collidable blocks independently. */
+    private static RayHit traceFist(ServerPlayer player, List<LivingEntity> candidates,
+                                    Vec3 start, double reach) {
+        Vec3 forward = player.getLookAngle().normalize();
+        RayHit exact = trace(player, candidates, start, forward, reach);
+        if (exact != null || FIST_AIM_TOLERANCE_DEGREES <= 0D) return exact;
+
+        // Camera-relative basis remains stable even when looking straight up/down.
+        Vec3 side = Vec3.directionFromRotation(0F, player.getYRot() + 90F);
+        Vec3 up = forward.cross(side).normalize();
+        for (double fraction : new double[]{0.5D, 1.0D}) {
+            double angle = Math.toRadians(FIST_AIM_TOLERANCE_DEGREES * fraction);
+            RayHit best = null;
+            for (int i = 0; i < FIST_AIM_SAMPLES; i++) {
+                double azimuth = 2D * Math.PI * i / FIST_AIM_SAMPLES;
+                Vec3 offset = side.scale(Math.cos(azimuth)).add(up.scale(Math.sin(azimuth)));
+                Vec3 direction = forward.scale(Math.cos(angle)).add(offset.scale(Math.sin(angle))).normalize();
+                RayHit candidate = trace(player, candidates, start, direction, reach);
+                if (candidate != null && (best == null || candidate.distanceSquared() < best.distanceSquared())) {
+                    best = candidate;
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
     }
 
     private static void collect(Map<LivingEntity, Double> hits, RayHit hit) {

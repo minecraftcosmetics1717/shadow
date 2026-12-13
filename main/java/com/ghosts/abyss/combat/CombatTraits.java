@@ -18,24 +18,24 @@ public final class CombatTraits {
     private CombatTraits() {}
 
     public static final double NORMAL = 1.0D;
-    public static final double GLOBAL_ATTACK_SPEED = 1.10D;
+    public static final double GLOBAL_ATTACK_SPEED = 1.20D;
     public static final double ITADORI = 1.10D;
     public static final double SEMI_HEAVENLY = 1.20D;
     public static final double FLOWING_RED_SCALE = 1.30D;
     public static final double JACKPOT_HAKARI = 1.40D;
     public static final double GOJO = 1.50D;
-    public static final double RELEASED_ITADORI = 1.60D;
+    public static final double RELEASED_ITADORI = 1.80D;
     public static final double KASHIMO = 1.70D;
-    public static final double FULL_HEAVENLY = 1.80D;
-    public static final double MYTHICAL_BEAST_AMBER = 1.90D;
-    public static final double SPECIAL_GOJO_SUKUNA = 2.00D;
-    public static final double PROJECTION_SORCERY = 2.25D;
+    public static final double FULL_HEAVENLY = 2.5D;
+    public static final double MYTHICAL_BEAST_AMBER = 2.1D;
+    public static final double SPECIAL_GOJO_SUKUNA = 2.20D;
+    public static final double PROJECTION_SORCERY = 2.6D;
     public static final int MIN_ATTACK_TICKS = 5;
     public static final int MAX_ATTACK_TICKS = 100;
 
     // Highest rank first. Actual JC advancements, not its adjusted PlayerLevel.
     private enum Grade {
-        SPECIAL("sorcerer_grade_special", 1.30D),
+        SPECIAL("sorcerer_grade_special", 1.40D),
         ONE("sorcerer_grade_1", 1.20D),
         SEMI_ONE("sorcerer_grade_1_semi", 1.15D),
         TWO("sorcerer_grade_2", 1.10D),

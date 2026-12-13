@@ -1,5 +1,7 @@
 package com.ghosts.abyss.combat;
 
+import com.ghosts.abyss.blackflash.BlackFlashTiming;
+import com.ghosts.abyss.combat.chain.ChainController;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -20,6 +22,11 @@ public final class CombatManager {
     public enum Phase { IDLE, ATTACKING, BLOCKING, STAGGERED }
     public static final float BLOCK_MOVEMENT_MULTIPLIER = 0.20F;
     public static final int PARRY_WINDOW_TICKS = 5;
+    // Classify a fresh press before starting its swing. A short release selects
+    // controlled combat; a continuous hold starts at full automatic speed.
+    public static final int HOLD_THRESHOLD_TICKS = 2;
+    public static final int CONTROLLED_MIN_TICKS = 8;
+    public static final int CONTROLLED_MIN_WINDUP = 4;
     public static final int PARRY_COOLDOWN_TICKS = 120;
     public static final int PARRY_STAGGER_TICKS = 12;
     private static final UUID BLOCK_SPEED_ID = UUID.fromString("49612d2e-487c-43e9-89bb-683c6bcb4727");
@@ -32,14 +39,21 @@ public final class CombatManager {
     private static final class State {
         Phase phase = Phase.IDLE;
         boolean held, boundHeld, block, queued, soundPlayed, offHand, nextOffHand;
-        boolean parryRequested, parryArmed;
-        int parryUntil;
+        boolean parryRequested, parryArmed, manualQueued, controlled;
+        int parryUntil, manualPressTick;
         int lastInput, start, length, soundAt, type, index, nextIndex, nextOffIndex, idleSince;
         float upswing;
         ItemStack weapon = ItemStack.EMPTY, otherWeapon = ItemStack.EMPTY;
     }
     public static Phase phase(ServerPlayer p) {
         State s = STATES.get(p.getUUID()); return s == null ? Phase.IDLE : s.phase;
+    }
+    /** Only suppress the native Geo idle/swing trigger for the actual active stack. */
+    public static boolean ownsGeoSwing(ServerPlayer p, ItemStack stack) {
+        State s = STATES.get(p.getUUID());
+        return s != null && s.phase == Phase.ATTACKING && !s.offHand
+                && CombatProfiles.geoSpecial(s.type) && p.getMainHandItem() == stack
+                && CombatProfiles.type(stack) == s.type;
     }
     private static int clock(ServerPlayer p) { return p.server.getTickCount(); }
     private static boolean pending(Map<UUID, Integer> deadlines, ServerPlayer p) {
@@ -55,8 +69,8 @@ public final class CombatManager {
         s.nextOffHand = false;
     }
     private static boolean sameLoadout(ServerPlayer p, State s) {
-        return ItemStack.isSameItemSameTags(s.weapon, p.getMainHandItem())
-                && ItemStack.isSameItemSameTags(s.otherWeapon, p.getOffhandItem());
+        return CombatGeoWeapons.sameLoadout(s.weapon, p.getMainHandItem())
+                && CombatGeoWeapons.sameLoadout(s.otherWeapon, p.getOffhandItem());
     }
     private static void clearParry(State s) {
         s.parryRequested = false;
@@ -86,12 +100,24 @@ public final class CombatManager {
     /** Interrupt an actual Abyss swing. Native NPC attack AI is untouched. */
     static void staggerFromParry(ServerPlayer p) {
         State s = STATES.get(p.getUUID());
-        if (s == null || s.phase != Phase.ATTACKING) return;
+        if (s == null || (s.phase != Phase.ATTACKING && !ChainController.active(p))) return;
         STAGGER_UNTIL.put(p.getUUID(), clock(p) + PARRY_STAGGER_TICKS);
         enterStagger(p, s);
     }
+    /** A Black Flash key press must belong to a released, deliberate attack. */
+    public static boolean isControlledReleased(ServerPlayer p) {
+        State s = STATES.get(p.getUUID());
+        return s != null && s.phase == Phase.ATTACKING && releasedControlled(s);
+    }
+    private static boolean releasedControlled(State s) {
+        return s.controlled && !s.held && !s.boundHeld;
+    }
     private static void enterStagger(ServerPlayer p, State s) {
         if (s.phase == Phase.STAGGERED) return;
+        if (s.phase == Phase.ATTACKING) CombatGeoWeapons.endWindow(p, s.type);
+        ChainController.cancel(p);
+        BlackFlashTiming.closeCombatSwing(p, releasedControlled(s));
+        s.controlled = s.manualQueued = false;
         applyBlockSpeed(p, false);
         clearParry(s);
         s.queued = false;
@@ -108,7 +134,7 @@ public final class CombatManager {
         State s = STATES.computeIfAbsent(p.getUUID(), id -> new State());
         s.lastInput = p.tickCount;
         if (!CombatProfiles.canGuard(p)) {
-            s.held = s.boundHeld = s.block = s.queued = false;
+            s.held = s.boundHeld = s.block = s.queued = s.manualQueued = false;
             cancel(p, s);
             return;
         }
@@ -120,8 +146,16 @@ public final class CombatManager {
         }
         if (!m.block()) clearParry(s);
         s.held = m.held() && CombatProfiles.eligible(p); s.block = m.block();
-        if (s.block || staggered) s.queued = false;
-        else if (m.tap() && CombatProfiles.eligible(p)) s.queued = true;
+        if (s.block || staggered) s.queued = s.manualQueued = false;
+        else if (m.tap() && CombatProfiles.eligible(p)) {
+            queueManual(p, s);
+        }
+    }
+    private static void queueManual(ServerPlayer p, State s) {
+        // One queued press; additional presses cannot push the classification deadline back.
+        if (!s.manualQueued) s.manualPressTick = p.tickCount;
+        s.queued = true;
+        s.manualQueued = true;
     }
     /** Dedicated ability slots use the same combat state as the normal Attack key. */
     public static boolean setBoundAttack(ServerPlayer p, boolean pressed) {
@@ -134,8 +168,8 @@ public final class CombatManager {
         State s = STATES.computeIfAbsent(p.getUUID(), id -> new State());
         s.lastInput = p.tickCount;
         if (s.block || s.phase == Phase.BLOCKING) return false;
+        if (!s.boundHeld) queueManual(p, s);
         s.boundHeld = true;
-        s.queued = true;
         return true;
     }
     /** Fallback for other native player Attack entry points; never run the old attack. */
@@ -153,7 +187,7 @@ public final class CombatManager {
         if (s == null) return;
         if (p.tickCount - s.lastInput > INPUT_TIMEOUT) { remove(p); return; }
         if (!CombatProfiles.canGuard(p)) {
-            s.held = s.boundHeld = s.block = s.queued = false;
+            s.held = s.boundHeld = s.block = s.queued = s.manualQueued = false;
             cancel(p, s); return;
         }
         int now = p.tickCount;
@@ -161,7 +195,7 @@ public final class CombatManager {
         if (pending(STAGGER_UNTIL, p)) {
             enterStagger(p, s);
             clearParry(s);
-            s.queued = false;
+            s.queued = s.manualQueued = false;
             return;
         }
         if (s.phase == Phase.STAGGERED) {
@@ -170,18 +204,38 @@ public final class CombatManager {
             broadcast(p, visual(p, s, IDLE, 1F));
         }
         if (!CombatProfiles.eligible(p)) {
-            s.held = s.boundHeld = s.queued = false;
+            s.held = s.boundHeld = s.queued = s.manualQueued = false;
             if (s.phase == Phase.ATTACKING) cancel(p, s);
         }
+        // Held chain attacks own the Attack input rather than creating regular swings.
+        // Release retracts; blocking, selection changes and invalid state cancel immediately.
+        if (CombatProfiles.eligible(p) && ChainController.isChain(p.getMainHandItem()) && !s.block) {
+            if (s.phase == Phase.ATTACKING || s.phase == Phase.BLOCKING) cancel(p, s);
+            s.queued = s.manualQueued = false;
+            ChainController.tick(p, s.held || s.boundHeld);
+            return;
+        }
+        if (ChainController.active(p)) ChainController.cancel(p);
         if (s.phase == Phase.ATTACKING) {
             if (!sameLoadout(p, s)) {
-                s.held = s.boundHeld = s.queued = false; cancel(p, s); return;
+                s.held = s.boundHeld = s.queued = s.manualQueued = false; cancel(p, s); return;
             }
             if (!s.soundPlayed && now - s.start >= s.soundAt) {
                 s.soundPlayed = true;
                 float pitch = CombatProfiles.pitch(s.type, s.index) + (p.getRandom().nextFloat() - .5F) * .2F;
                 broadcast(p, visual(p, s, SOUND, pitch));
-                CombatImpact.resolve(p, s.type, s.index, s.offHand);
+                // Roll once when the trail appears, even if the swing hits nothing.
+                // Check Focus before combat resolution can award or consume it.
+                if (BlackFlashTiming.readyForTrailHint(p)
+                        && p.getRandom().nextInt(CombatTrailStyle.HINT_CHANCE_DENOMINATOR) == 0) {
+                    CombatNetwork.send(p, visual(p, s, CombatTrailStyle.HINT_VISUAL, 1F));
+                }
+                BlackFlashTiming.prepareCombatImpact(p, releasedControlled(s));
+                try {
+                    CombatImpact.resolve(p, s.type, s.index, s.offHand);
+                } finally {
+                    BlackFlashTiming.finishCombatImpact(p);
+                }
                 // Damage callbacks may have just interrupted this swing with a parry.
                 if (s.phase != Phase.ATTACKING) return;
                 if (!s.offHand && s.weapon.getItem() == p.getMainHandItem().getItem())
@@ -190,6 +244,9 @@ public final class CombatManager {
                     s.otherWeapon = p.getOffhandItem().copy();
             }
             if (now - s.start < s.length) return;
+            CombatGeoWeapons.endWindow(p, s.type);
+            BlackFlashTiming.closeCombatSwing(p, releasedControlled(s));
+            s.controlled = false;
             s.phase = Phase.IDLE;
             s.idleSince = now;
             // No stop call here: BC can finish the authored wind-down.
@@ -213,12 +270,20 @@ public final class CombatManager {
             broadcast(p, visual(p, s, IDLE, 1F));
         }
         if (CombatProfiles.eligible(p) && (s.held || s.boundHeld || s.queued)) {
-            s.queued = false;
-            start(p, s);
+            boolean held = s.held || s.boundHeld;
+            // Only fresh input needs classification. Held follow-ups never wait.
+            if (s.queued && s.manualQueued && held
+                    && now - s.manualPressTick < HOLD_THRESHOLD_TICKS) return;
+            boolean controlled = s.queued && s.manualQueued && !held;
+            s.queued = s.manualQueued = false;
+            start(p, s, controlled);
         } else if (now - s.idleSince >= COMBO_IDLE_RESET) resetCombo(s);
     }
-    private static void start(ServerPlayer p, State s) {
+    private static void start(ServerPlayer p, State s, boolean controlled) {
         clearParry(s);
+        // Assign the Gecko instance id before taking the loadout snapshot. The
+        // native GeoItem id is stored in NBT and must not cancel a fresh swing.
+        CombatGeoWeapons.prepare(p);
         if (!sameLoadout(p, s)) resetCombo(s);
         s.weapon = p.getMainHandItem().copy();
         s.otherWeapon = p.getOffhandItem().copy();
@@ -237,11 +302,20 @@ public final class CombatManager {
         }
         s.length = CombatProfiles.duration(p, s.type, s.offHand);
         s.upswing = CombatProfiles.upswing();
+        s.controlled = controlled;
+        if (controlled) s.length = Math.max(Math.max(CONTROLLED_MIN_TICKS, CONTROLLED_MIN_WINDUP + 1), s.length);
         s.start = p.tickCount;
-        s.soundAt = Math.max(1, Math.round(s.length * s.upswing));
+        s.soundAt = Math.max(1, Math.min(s.length - 1, Math.round(s.length * s.upswing)));
+        if (controlled) s.soundAt = Math.max(CONTROLLED_MIN_WINDUP, s.soundAt);
+        // Use the exact server impact fraction for the transmitted animation too.
+        s.upswing = (float)s.soundAt / s.length;
+        BlackFlashTiming.beginCombatSwing(p, controlled);
         s.soundPlayed = false;
         s.phase = Phase.ATTACKING;
+        CombatGeoWeapons.beginWindow(p, s.type, s.length);
         broadcast(p, visual(p, s, SWING, 1F));
+        // Keep this after the visual packet so the client can scale the controller first.
+        CombatGeoWeapons.trigger(p, s.type, s.index);
     }
     private static CombatNetwork.Visual visual(ServerPlayer p, State s, int kind, float pitch) {
         return new CombatNetwork.Visual(p.getId(), p.getUUID(), kind, s.type, s.index,
@@ -256,6 +330,10 @@ public final class CombatManager {
         } else if (!block) attribute.removeModifier(BLOCK_SPEED_ID);
     }
     private static void cancel(ServerPlayer p, State s) {
+        if (s.phase == Phase.ATTACKING) CombatGeoWeapons.endWindow(p, s.type);
+        ChainController.cancel(p);
+        BlackFlashTiming.closeCombatSwing(p, releasedControlled(s));
+        s.controlled = s.manualQueued = false;
         clearParry(s);
         applyBlockSpeed(p, false);
         if (s.phase != Phase.IDLE) broadcast(p, visual(p, s, CANCEL, 1F));
@@ -263,6 +341,7 @@ public final class CombatManager {
         s.idleSince = p.tickCount;
     }
     private static void remove(ServerPlayer p) {
+        ChainController.cancel(p);
         State s = STATES.remove(p.getUUID());
         if (s != null) cancel(p, s); else applyBlockSpeed(p, false);
     }
@@ -283,6 +362,7 @@ public final class CombatManager {
         if (s != null && s.phase == Phase.BLOCKING) send(observer, visual(target, s, BLOCK, 1F));
     }
     @SubscribeEvent public static void stopped(ServerStoppedEvent e) {
+        ChainController.clear();
         STATES.clear(); PARRY_READY.clear(); STAGGER_UNTIL.clear();
     }
 }

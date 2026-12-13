@@ -267,7 +267,12 @@
     "DefaultCombatMixin",
     "DefaultCombatMixin$Catalog",
     "DefaultCombatMixin$NativeStart",
-    "CombatOffHandItemMixin"
+    "CombatOffHandItemMixin",
+    "CombatGeoWeaponMixin",
+    "CombatSharpenedCloudMixin",
+    "PlayfulCloudJvUseMixin",
+    "PlayfulCloudJcsUseMixin",
+    "PlayfulCloudJcsSkillMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

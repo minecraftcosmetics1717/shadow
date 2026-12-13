@@ -46,6 +46,7 @@ public final class CombatAnimationPreview {
         final AbstractClientPlayer player;
         boolean blocking, swing, firstPerson, classicWeapon;
         KeyframeAnimationPlayer blockPlayback;
+        GeoWeaponPlayback geoPlayback;
         VisualState(AbstractClientPlayer player) { this.player = player; }
     }
     private static boolean gameplay(Minecraft mc) {
@@ -131,6 +132,10 @@ public final class CombatAnimationPreview {
         if (mc.level == null) return;
         if (!(mc.level.getEntity(m.entityId()) instanceof AbstractClientPlayer p)
                 || !p.getUUID().equals(m.uuid())) return;
+        if (m.kind() == com.ghosts.abyss.combat.CombatTrailStyle.HINT_VISUAL) {
+            if (p == mc.player) CombatSwingEffects.hint(p, m);
+            return;
+        }
         if (m.kind() == SOUND) {
             CombatSwingEffects.spawn(p, m);
             playSound(p, m);
@@ -143,19 +148,36 @@ public final class CombatAnimationPreview {
         switch (m.kind()) {
             case SWING -> {
                 clearBlock(v);
+                clearGeo(v);
+                v.geoPlayback = GeoWeaponPlayback.prepare(p, m);
                 String name = CombatProfiles.animation(m.type(), m.index());
+                AnimatedHand hand = m.offHand() ? AnimatedHand.OFF_HAND : AnimatedHand.MAIN_HAND;
+                // JC Divergent Fist dispatches punch_right or punch_left (animation -7, variant 0).
+                // Load the actual dependency asset, not a copied animation or native skill cast.
+                // BC already mirrors for the player's dominant arm. A left-authored clip must
+                // not also be mirrored as an off-hand clip, hence MAIN_HAND for these poses.
+                if (m.type() == CombatProfiles.FIST && (p != mc.player || !mc.options.getCameraType().isFirstPerson())) {
+                    String nativeName = m.offHand() ? "punch_left" : "punch_right";
+                    ResourceLocation asset = new ResourceLocation("jujutsucraft", nativeName);
+                    var nativeAnimation = PlayerAnimationRegistry.getAnimation(asset);
+                    if (nativeAnimation != null) {
+                        name = asset.toString();
+                        AnimationRegistry.animations.put(name, nativeAnimation);
+                        hand = AnimatedHand.MAIN_HAND;
+                    }
+                }
                 if (p instanceof PlayerAttackAnimatable animator && AnimationRegistry.animations.containsKey(name)) {
-                    animator.playAttackAnimation(name, m.offHand() ? AnimatedHand.OFF_HAND : AnimatedHand.MAIN_HAND,
-                            m.length(), m.upswing());
+                    animator.playAttackAnimation(name, hand, m.length(), m.upswing());
                     v.swing = true;
                 }
             }
             case BLOCK -> {
+                clearGeo(v);
                 if (v.swing && p instanceof PlayerAttackAnimatable animator) animator.stopAttackAnimation(2F);
                 v.swing = false;
                 if (!v.blocking) playBlock(v, 0);
             }
-            case IDLE -> clearBlock(v);
+            case IDLE -> { clearBlock(v); clearGeo(v); }
             case CANCEL -> stop(v, true);
             default -> { }
         }
@@ -200,8 +222,13 @@ public final class CombatAnimationPreview {
         }
         v.blocking = false; v.blockPlayback = null; v.classicWeapon = false;
     }
+    private static void clearGeo(VisualState v) {
+        if (v.geoPlayback != null) v.geoPlayback.finish();
+        v.geoPlayback = null;
+    }
     private static void stop(VisualState v, boolean interrupt) {
         clearBlock(v);
+        clearGeo(v);
         if (interrupt && v.swing && v.player instanceof PlayerAttackAnimatable animator) animator.stopAttackAnimation(2F);
         v.swing = false;
     }

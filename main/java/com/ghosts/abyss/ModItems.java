@@ -1,12 +1,6 @@
 package com.ghosts.abyss;
 
-import com.ghosts.abyss.item.BindingVowItem;
-import com.ghosts.abyss.item.CopyRemnantItem;
-import com.ghosts.abyss.item.BloodBagItem;
-import com.ghosts.abyss.item.CursedFingerItem;
-import com.ghosts.abyss.item.HeadwearItem;
-import com.ghosts.abyss.item.JacobsTrumpetItem;
-import com.ghosts.abyss.item.TechniqueImprintItem;
+import com.ghosts.abyss.item.*;
 import com.ghosts.abyss.technique.TechniqueImprintCatalog;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.registries.DeferredRegister;
@@ -26,6 +20,8 @@ public class ModItems {
     public static final RegistryObject<Item> BLINDFOLD = ITEMS.register("blindfold", HeadwearItem::new);
     public static final RegistryObject<Item> BLINDFOLD_BANDAGES = ITEMS.register("blindfold_bandages", HeadwearItem::new);
     public static final RegistryObject<Item> SUNGLASSES = ITEMS.register("sunglasses", HeadwearItem::new);
+    public static final RegistryObject<Item> CHAIN_OF_A_THOUSAND_MILES = ITEMS.register("chain_of_a_thousand_miles", () -> new ChainVisualItem(false));
+    public static final RegistryObject<Item> COMBINED_CHAIN = ITEMS.register("combined_chain_of_a_thousand_miles_and_inverted_spear_of_heaven", () -> new ChainVisualItem(true));
     public static final RegistryObject<Item> IMPRINT_INFINITY = ITEMS.register("imprint_infinity", () -> new TechniqueImprintItem(2));
     public static final RegistryObject<Item> IMPRINT_SHRINE = ITEMS.register("imprint_shrine", () -> new TechniqueImprintItem(1));
     public static final RegistryObject<Item> IMPRINT_SHADOWS = ITEMS.register("imprint_shadows", () -> new TechniqueImprintItem(6));

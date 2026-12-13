@@ -140,7 +140,8 @@
   "message.abyss.csm_finger_fail":     "This spirit cannot receive any more fingers",
   "message.abyss.csm_no_finger_held":  "Hold a Sukuna Finger to feed it to a spirit",
   "message.abyss.csm_not_player":      "You are not a Cursed Spirit Manipulation User",
-
+  "item.abyss.chain_of_a_thousand_miles": "Chain of a Thousand Miles",
+  "item.abyss.combined_chain_of_a_thousand_miles_and_inverted_spear_of_heaven": "Unbound Spear of Heaven",
   "gamerule.jslopDomainRefinement": "[JSlop] Domain Refinement",
   "gamerule.jslopDomainRefinement.description": "Enables domain refinement progression and the Refinement Points system",
   "gamerule.jslopHollowWickerBasket": "[JSlop] Hollow Wicker Basket",

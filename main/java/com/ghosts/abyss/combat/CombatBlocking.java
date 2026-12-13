@@ -1,5 +1,6 @@
 package com.ghosts.abyss.combat;
 
+import com.ghosts.abyss.blackflash.BlackFlashTiming;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -48,8 +49,11 @@ public final class CombatBlocking {
             playParryFeedback(defender, attacker);
             return;
         }
-        // Unblockable does not mean unparryable: timed parry has already been tested.
-        if (CombatTraits.bypassesBlock(attacker)) return;
+        // Normal guard never reduces an eligible Black Flash or Hakari/Kashimo hit.
+        // Perfect parry remains a distinct defense, evaluated above.
+        if (CombatTraits.bypassesBlock(attacker)
+                || (attacker instanceof ServerPlayer player
+                && BlackFlashTiming.bypassesNormalBlock(player, defender, source))) return;
         event.setAmount(event.getAmount() * DAMAGE_MULTIPLIER);
         defender.level().playSound(null, defender.getX(), defender.getY(), defender.getZ(),
                 SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.0F);

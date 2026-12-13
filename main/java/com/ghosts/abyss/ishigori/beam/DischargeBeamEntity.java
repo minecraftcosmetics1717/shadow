@@ -54,6 +54,12 @@ public final class DischargeBeamEntity extends Entity {
     private int skill, duration, age;
     private float maxLength, damage, terrainCharge;
     private double remainingTerrainBudget;
+    // The steerable sustained beam receives a bounded reserve as its aim changes.
+    // Locked shots retain their original per-shot budget.
+    private static final double TERRAIN_STEER_REFILL_FRACTION = .15D;
+    private static final double TERRAIN_STEER_MIN_REFILL = 2D;
+    private static final double TERRAIN_STEER_THRESHOLD_SQR = 1.0E-5D;
+    private Vec3 lastTerrainAim;
     // Null means continuously follow the owner’s look direction.
     private Vec3 lockedDirection;
 
@@ -142,6 +148,16 @@ public final class DischargeBeamEntity extends Entity {
         var hit = p.serverLevel().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         return hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
     }
+    private void replenishSteeringBudget(Vec3 dir) {
+        if (skill != GRANITE_BLAST || lockedDirection != null) return;
+        if (lastTerrainAim == null) { lastTerrainAim = dir; return; }
+        // Keep the last qualifying direction so tiny changes can accumulate.
+        if (dir.distanceToSqr(lastTerrainAim) < TERRAIN_STEER_THRESHOLD_SQR) return;
+        lastTerrainAim = dir;
+        double cap = DischargeBeamTerrain.initialBudget(terrainCharge);
+        double refill = Math.max(TERRAIN_STEER_MIN_REFILL, cap * TERRAIN_STEER_REFILL_FRACTION);
+        remainingTerrainBudget = Math.min(cap, remainingTerrainBudget + refill);
+    }
     @Override public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel server)) return;
@@ -164,6 +180,7 @@ public final class DischargeBeamEntity extends Entity {
         BlockHitResult before = emitImpact ? contact(owner, forehead, dir, reach) : null;
         BlockState oldState = before != null && before.getType() == HitResult.Type.BLOCK
                 && server.hasChunkAt(before.getBlockPos()) ? server.getBlockState(before.getBlockPos()) : null;
+        replenishSteeringBudget(dir);
         remainingTerrainBudget = DischargeBeamTerrain.cut(server, owner, forehead, dir,
                 reach + .55D, beamRadius(), terrainCharge, remainingTerrainBudget);
         BlockHitResult after = updateGeometry(owner, reach);
@@ -191,8 +208,7 @@ public final class DischargeBeamEntity extends Entity {
             if (terrainCharge >= .5F) server.sendParticles(ParticleTypes.EXPLOSION,
                     point.x, point.y, point.z, 1, .08D, .08D, .08D, 0D);
         } else if (terrainCharge >= .25F) {
-            server.sendParticles(ParticleTypes.CLOUD, point.x, point.y, point.z,
-                    1 + Math.round(2F * terrainCharge), spread, spread, spread, .025D);
+            server.sendParticles(ParticleTypes.CLOUD, point.x, point.y, point.z, 3, spread, spread, spread, .025D);
         }
     }
     private void hitTargets(ServerLevel server, ServerPlayer owner) {

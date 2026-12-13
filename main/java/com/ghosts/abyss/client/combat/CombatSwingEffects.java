@@ -3,6 +3,7 @@ package com.ghosts.abyss.client.combat;
 import com.ghosts.abyss.combat.CombatHitboxes;
 import com.ghosts.abyss.combat.CombatNetwork;
 import com.ghosts.abyss.combat.CombatProfiles;
+import com.ghosts.abyss.combat.CombatTrailStyle;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -13,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
@@ -33,47 +35,76 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.UUID;
 
-/** Original, client-only procedural swing ribbons. No texture assets or damage logic. */
+/** World-space attack ribbons and private, server-authorized readiness sparks. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CombatSwingEffects {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final int LIFETIME = 6;
-    private static final int SEGMENTS = 32;
+    private static final int LIFETIME = 6, SEGMENTS = 32;
     private static final int DEFAULT_COLOR = 0xF0F5FF;
+    private static final float HINT_PARTICLE_SCALE = .14F;
+    private static final int HINT_PARTICLE_LIFETIME = 6;
+    private static final ResourceLocation HINT_PARTICLE = new ResourceLocation("jujutsucraft", "particle_black_flash_1");
     private static final List<Effect> EFFECTS = new ArrayList<>();
-    private static final BufferBuilder BUFFER = new BufferBuilder(32768);
+    private static final BufferBuilder BUFFER = new BufferBuilder(65536);
     private static ClientLevel currentLevel;
     private static int clock;
-    private static boolean configured;
-    private static boolean enabled = true, showOwn = true;
-    private static float opacity = 0.85F;
+    private static boolean configured, enabled = true, showOwn = true, showHints = true;
+    private static float opacity = .85F;
     private static final Properties CONFIG = new Properties();
     private CombatSwingEffects() {}
 
-    private record Effect(Vec3 center, float yaw, float pitch, double reach, float arc,
-                          boolean reverse, boolean thrust, boolean vertical, int color, int start) {}
+    private static final class Effect {
+        final UUID owner;
+        final Vec3 center;
+        final float yaw, pitch, arc;
+        final double reach;
+        final boolean reverse, vertical, leftHand, offHand;
+        final int color, start, type, index;
+        final CombatTrailStyle style;
+        boolean hint;
+        int emitted;
+        Effect(AbstractClientPlayer p, CombatNetwork.Visual m, Vec3 center, double reach, float arc,
+               boolean reverse, boolean vertical, boolean leftHand, int color, CombatTrailStyle style) {
+            this.owner = p.getUUID(); this.center = center; this.yaw = p.getYRot(); this.pitch = p.getXRot();
+            this.reach = reach; this.arc = arc; this.reverse = reverse; this.vertical = vertical;
+            this.leftHand = leftHand; this.offHand = m.offHand(); this.color = color; this.start = clock;
+            this.type = m.type(); this.index = m.index(); this.style = style;
+        }
+    }
 
-    // Called once by the existing server-authorized SOUND packet, even on a miss.
+    /** The existing SOUND packet creates every swing effect, including misses. */
     public static void spawn(AbstractClientPlayer p, CombatNetwork.Visual message) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || p.level() != mc.level) return;
-        if (!CombatProfiles.bladeEffect(message.type(), message.index())) return;
-        syncLevel(mc.level);
-        configure();
-        if (!enabled || (!showOwn && p == mc.player)) return;
-        boolean thrust = CombatProfiles.thrustEffect(message.type(), message.index());
+        syncLevel(mc.level); configure();
+        if (!enabled || opacity <= 0F || (!showOwn && p == mc.player)) return;
+        CombatTrailStyle style = CombatTrailStyle.of(message.type(), message.index());
         double reach = CombatHitboxes.reach(message.type());
+        if (style == CombatTrailStyle.PUNCH) reach = Math.min(reach, 2.35D);
         float arc = CombatHitboxes.arc(message.type(), message.index());
         boolean vertical = CombatProfiles.verticalSweep(message.type(), message.index());
         boolean leftHand = (p.getMainArm() == HumanoidArm.LEFT) ^ message.offHand();
         boolean reverse = CombatProfiles.reverseSweep(message.type(), message.index()) ^ leftHand;
         var stack = message.offHand() ? p.getOffhandItem() : p.getMainHandItem();
-        ResourceLocation item = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        int color = colorFor(item);
-        // A world-space effect remains at the place the swing happened, rather than following the camera.
-        Vec3 center = p.getEyePosition().add(0.0D, -0.38D, 0.0D);
-        EFFECTS.add(new Effect(center, p.getYRot(), p.getXRot(), reach, arc, reverse, thrust, vertical, color, clock));
+        int color = colorFor(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        Vec3 center = p.getEyePosition().add(0D, -.38D, 0D);
+        EFFECTS.add(new Effect(p, message, center, reach, arc, reverse, vertical, leftHand, color, style));
+    }
+
+    /** A subsequent private packet marks the existing trail, never creates another swing. */
+    public static void hint(AbstractClientPlayer p, CombatNetwork.Visual message) {
+        Minecraft mc = Minecraft.getInstance();
+        if (p != mc.player || mc.level == null || mc.level != currentLevel || !showHints) return;
+        for (int i = EFFECTS.size() - 1; i >= 0; i--) {
+            Effect e = EFFECTS.get(i);
+            if (e.owner.equals(p.getUUID()) && e.type == message.type() && e.index == message.index()
+                    && e.offHand == message.offHand() && clock - e.start <= 2) {
+                e.hint = true;
+                return;
+            }
+        }
     }
 
     @SubscribeEvent
@@ -83,22 +114,33 @@ public final class CombatSwingEffects {
         syncLevel(mc.level);
         if (mc.level == null || mc.isPaused()) return;
         clock++;
+        for (Effect e : EFFECTS) {
+            int age = clock - e.start;
+            if (!e.hint || age >= LIFETIME) continue;
+            // Two tiny sparks as the leading portion reveals; no separate sound or burst.
+            while (e.emitted < 2 && age >= e.emitted + 2) {
+                float u = e.emitted == 0 ? .38F : .72F;
+                float life = clamp(age / (float)LIFETIME);
+                Vec3 pos = hintPoint(e, u, life);
+                var type = ForgeRegistries.PARTICLE_TYPES.getValue(HINT_PARTICLE);
+                if (type instanceof SimpleParticleType particleType) {
+                    var particle = mc.particleEngine.createParticle(particleType, pos.x, pos.y, pos.z, 0D, 0D, 0D);
+                    if (particle != null) {
+                        particle.scale(HINT_PARTICLE_SCALE);
+                        particle.setLifetime(HINT_PARTICLE_LIFETIME);
+                    }
+                }
+                e.emitted++;
+            }
+        }
         EFFECTS.removeIf(e -> clock - e.start >= LIFETIME);
     }
 
     @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        syncLevel(null);
-    }
-
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { syncLevel(null); }
     private static void syncLevel(ClientLevel level) {
-        if (level != currentLevel) {
-            EFFECTS.clear();
-            clock = 0;
-            currentLevel = level;
-        }
+        if (level != currentLevel) { EFFECTS.clear(); clock = 0; currentLevel = level; }
     }
-
     private static void configure() {
         if (configured) return;
         configured = true;
@@ -109,6 +151,7 @@ public final class CombatSwingEffects {
             } else {
                 CONFIG.setProperty("enabled", "true");
                 CONFIG.setProperty("show_own_effects", "true");
+                CONFIG.setProperty("show_black_flash_hints", "true");
                 CONFIG.setProperty("opacity", "0.85");
                 CONFIG.setProperty("color.default", "F0F5FF");
                 CONFIG.setProperty("color.jujutsucraft.split_soul_katana", "F0F5FF");
@@ -123,144 +166,158 @@ public final class CombatSwingEffects {
         }
         enabled = Boolean.parseBoolean(CONFIG.getProperty("enabled", "true"));
         showOwn = Boolean.parseBoolean(CONFIG.getProperty("show_own_effects", "true"));
+        showHints = Boolean.parseBoolean(CONFIG.getProperty("show_black_flash_hints", "true"));
         try {
             float value = Float.parseFloat(CONFIG.getProperty("opacity", "0.85"));
-            if (Float.isFinite(value)) opacity = Math.max(0F, Math.min(1F, value));
+            if (Float.isFinite(value)) opacity = clamp(value);
         } catch (NumberFormatException ignored) { }
     }
-
     private static int colorFor(ResourceLocation item) {
         int fallback = parseColor(CONFIG.getProperty("color.default"), DEFAULT_COLOR);
-        if (item == null) return fallback;
-        return parseColor(CONFIG.getProperty("color." + item.getNamespace() + "." + item.getPath()), fallback);
+        return item == null ? fallback : parseColor(CONFIG.getProperty("color." + item.getNamespace() + "." + item.getPath()), fallback);
     }
-
     private static int parseColor(String value, int fallback) {
         if (value == null) return fallback;
         String hex = value.trim().replaceFirst("^#", "");
-        if (!hex.matches("[0-9a-fA-F]{6}")) return fallback;
-        return Integer.parseInt(hex, 16);
+        return hex.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(hex, 16) : fallback;
     }
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || EFFECTS.isEmpty()) return;
-        if (Minecraft.getInstance().level != currentLevel || opacity <= 0F) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || EFFECTS.isEmpty()
+                || Minecraft.getInstance().level != currentLevel || opacity <= 0F) return;
         Vec3 camera = event.getCamera().getPosition();
         Matrix4f view = event.getPoseStack().last().pose();
         float delta = event.getPartialTick();
-        // Draw in world space with depth testing, no depth writes and a double-sided translucent surface.
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableCull();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.enableDepthTest(); RenderSystem.depthMask(false);
+        RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc(); RenderSystem.disableCull();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader); RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         try {
             BUFFER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (Effect e : EFFECTS) {
                 float life = clamp((clock - e.start + delta) / LIFETIME);
-                if (e.thrust) drawThrust(BUFFER, view, camera, e, life);
-                else drawArc(BUFFER, view, camera, e, life);
+                switch (e.style) {
+                    case PUNCH -> drawPunch(BUFFER, view, camera, e, life);
+                    case PIERCE, BLUNT_THRUST -> drawThrust(BUFFER, view, camera, e, life);
+                    default -> drawArc(BUFFER, view, camera, e, life);
+                }
             }
             BufferUploader.drawWithShader(BUFFER.end());
         } finally {
-            RenderSystem.depthMask(true);
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.depthMask(true); RenderSystem.enableCull(); RenderSystem.disableBlend();
+            RenderSystem.defaultBlendFunc(); RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         }
     }
 
-    private static void drawArc(BufferBuilder out, Matrix4f view, Vec3 camera, Effect e, float life) {
-        // Reveal the curve in swing order, hold briefly, then let the tail disappear.
-        float head = Math.max(0.22F, smooth(clamp(life / 0.48F)));
-        float tail = 0.78F * smooth(clamp((life - 0.38F) / 0.62F));
-        float fade = (1F - smooth(clamp((life - 0.38F) / 0.62F))) * opacity;
-        for (int i = 0; i < SEGMENTS; i++) {
-            float u = i / (float) SEGMENTS, v = (i + 1F) / SEGMENTS;
-            float a = tail + (head - tail) * u, b = tail + (head - tail) * v;
-            float taperA = taper(u), taperB = taper(v);
-            // Broad translucent wake and a narrower bright outer lip.
-            arcStrip(out, view, camera, e, a, b, taperA, taperB, 0.31D, 0.12D,
-                    0.02F, 0.28F * fade, darken(e.color));
-            arcStrip(out, view, camera, e, a, b, taperA, taperB, 0.12D, 0.04D,
-                    0.28F * fade, 0.88F * fade, e.color);
-            arcStrip(out, view, camera, e, a, b, taperA, taperB, 0.04D, 0.0D,
-                    0.88F * fade, 0.03F, brighten(e.color));
-        }
-    }
-
-    private static void arcStrip(BufferBuilder out, Matrix4f view, Vec3 camera, Effect e,
-                                 float a, float b, float taperA, float taperB,
-                                 double inner, double outer, float alphaInner, float alphaOuter, int color) {
-        vertex(out, view, camera, arcPoint(e, a, inner * taperA), color, alphaInner * taperA);
-        vertex(out, view, camera, arcPoint(e, b, inner * taperB), color, alphaInner * taperB);
-        vertex(out, view, camera, arcPoint(e, b, outer * taperB), color, alphaOuter * taperB);
-        vertex(out, view, camera, arcPoint(e, a, outer * taperA), color, alphaOuter * taperA);
-    }
-
+    private static float head(float life) { return Math.max(.22F, smooth(clamp(life / .48F))); }
+    private static float tail(float life) { return .78F * smooth(clamp((life - .38F) / .62F)); }
+    private static float arcFade(float life) { return opacity * (1F - smooth(clamp((life - .38F) / .62F))); }
     private static Vec3 arcPoint(Effect e, float progress, double inset) {
-        float travel = e.reverse ? 1F - progress : progress;
-        float offset = travel - 0.5F;
-        // Vertical blade attacks follow the pitch plane instead of drawing a flat crescent.
+        float offset = (e.reverse ? 1F - progress : progress) - .5F;
         float yaw = e.yaw + offset * (e.vertical ? 9F : e.arc);
-        float pitch = Math.max(-90F, Math.min(90F,
-                e.pitch + offset * (e.vertical ? e.arc : 9F)));
-        double radius = e.reach * (0.94D - inset);
-        return e.center.add(Vec3.directionFromRotation(pitch, yaw).scale(radius));
+        float pitch = Math.max(-90F, Math.min(90F, e.pitch + offset * (e.vertical ? e.arc : 9F)));
+        if (e.style == CombatTrailStyle.FLEXIBLE) pitch += 4F * (float)Math.sin(progress * Math.PI * 3D);
+        return e.center.add(Vec3.directionFromRotation(pitch, yaw).scale(e.reach * (.94D - inset)));
     }
-
-    private static void drawThrust(BufferBuilder out, Matrix4f view, Vec3 camera, Effect e, float life) {
-        Vec3 forward = Vec3.directionFromRotation(e.pitch, e.yaw);
-        Vec3 right = Vec3.directionFromRotation(0F, e.yaw + 90F);
-        Vec3 up = right.cross(forward).normalize();
-        Vec3 base = e.center.add(right.scale(e.reverse ? -0.12D : 0.12D));
-        float fade = opacity * (1F - smooth(life));
-        double front = e.reach * (0.55D + 0.43D * smooth(clamp(life / 0.35F)));
-        double back = e.reach * (0.23D + 0.40D * life);
-        // Two crossed tapered ribbons are visible from different camera angles.
-        thrustStrip(out, view, camera, base, forward, right, back, front, 0.16D, e.color, fade);
-        thrustStrip(out, view, camera, base, forward, up, back, front, 0.11D, brighten(e.color), fade * 0.7F);
-    }
-
-    private static void thrustStrip(BufferBuilder out, Matrix4f view, Vec3 camera, Vec3 base,
-                                    Vec3 direction, Vec3 side, double back, double front,
-                                    double width, int color, float alpha) {
-        for (int i = 0; i < 20; i++) {
-            float a = i / 20F, b = (i + 1F) / 20F;
-            Vec3 pa = base.add(direction.scale(back + (front - back) * a));
-            Vec3 pb = base.add(direction.scale(back + (front - back) * b));
-            double wa = width * taper(a), wb = width * taper(b);
-            float aa = alpha * taper(a), ab = alpha * taper(b);
-            for (int sign : new int[]{-1, 1}) {
-                vertex(out, view, camera, pa, color, aa);
-                vertex(out, view, camera, pb, color, ab);
-                vertex(out, view, camera, pb.add(side.scale(sign * wb)), color, 0F);
-                vertex(out, view, camera, pa.add(side.scale(sign * wa)), color, 0F);
+    private static void drawArc(BufferBuilder out, Matrix4f view, Vec3 camera, Effect e, float life) {
+        float h = head(life), t = tail(life), fade = arcFade(life);
+        for (int i = 0; i < SEGMENTS; i++) {
+            float u = i / (float)SEGMENTS, v = (i+1F)/SEGMENTS;
+            float a = t + (h-t)*u, b = t + (h-t)*v;
+            float ta = taper(u), tb = taper(v);
+            if (e.style == CombatTrailStyle.SHARP) {
+                // Preserve the original sharp crescent and bright cutting lip.
+                arcStrip(out, view, camera, e, a,b,ta,tb,.31D,.12D,.02F,.28F*fade,darken(e.color));
+                arcStrip(out, view, camera, e, a,b,ta,tb,.12D,.04D,.28F*fade,.88F*fade,e.color);
+                arcStrip(out, view, camera, e, a,b,ta,tb,.04D,0D,.88F*fade,.03F,brighten(e.color));
+            } else {
+                // Rounded pressure wake: bright CENTER, transparent inner AND outer edges.
+                double width = e.style == CombatTrailStyle.FLEXIBLE ? .13D : .22D;
+                float ra = roundEnd(u), rb = roundEnd(v);
+                arcStrip(out, view, camera, e,a,b,ra,rb,width*2D,width,0F,.56F*fade,e.color);
+                arcStrip(out, view, camera, e,a,b,ra,rb,width,0D,.56F*fade,0F,e.color);
+                arcStrip(out, view, camera, e,a,b,ra,rb,width*2.65D,width*2.15D,0F,.19F*fade,e.color);
+                arcStrip(out, view, camera, e,a,b,ra,rb,width*2.15D,width*1.85D,.19F*fade,0F,e.color);
             }
         }
     }
-
-    private static void vertex(BufferBuilder out, Matrix4f view, Vec3 camera, Vec3 pos, int color, float alpha) {
-        Vec3 relative = pos.subtract(camera);
-        out.vertex(view, (float)relative.x, (float)relative.y, (float)relative.z)
-                .color((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F,
-                        (color & 255) / 255F, clamp(alpha)).endVertex();
+    private static void arcStrip(BufferBuilder out, Matrix4f view, Vec3 camera, Effect e,
+                                 float a,float b,float ta,float tb,double inner,double outer,float ai,float ao,int color) {
+        vertex(out,view,camera,arcPoint(e,a,inner*ta),color,ai*ta);
+        vertex(out,view,camera,arcPoint(e,b,inner*tb),color,ai*tb);
+        vertex(out,view,camera,arcPoint(e,b,outer*tb),color,ao*tb);
+        vertex(out,view,camera,arcPoint(e,a,outer*ta),color,ao*ta);
     }
-    private static float clamp(float n) { return Math.max(0F, Math.min(1F, n)); }
-    private static float smooth(float n) { return n * n * (3F - 2F * n); }
-    private static float taper(float u) { return (float)Math.pow(Math.max(0D, Math.sin(Math.PI * u)), 0.65D); }
-    private static int darken(int rgb) {
-        return ((int)((rgb >> 16 & 255) * 0.60F) << 16)
-                | ((int)((rgb >> 8 & 255) * 0.60F) << 8) | (int)((rgb & 255) * 0.60F);
+    private static Vec3 forward(Effect e) { return Vec3.directionFromRotation(e.pitch,e.yaw); }
+    private static Vec3 right(Effect e) { return Vec3.directionFromRotation(0F,e.yaw+90F); }
+    private static Vec3 up(Effect e) { return right(e).cross(forward(e)).normalize(); }
+    private static Vec3 thrustBase(Effect e) { return e.center.add(right(e).scale(e.leftHand ? -.12D : .12D)); }
+    private static double thrustFront(Effect e,float life) { return e.reach*(.55D+.43D*smooth(clamp(life/.35F))); }
+    private static double thrustBack(Effect e,float life) { return e.reach*(.23D+.40D*life); }
+    private static void drawThrust(BufferBuilder out,Matrix4f view,Vec3 camera,Effect e,float life) {
+        float fade = opacity*(1F-smooth(life));
+        boolean blunt = e.style == CombatTrailStyle.BLUNT_THRUST;
+        double front = thrustFront(e,life), back = thrustBack(e,life);
+        thrustStrip(out,view,camera,thrustBase(e),forward(e),right(e),back,front,blunt?.31D:.16D,e.color,fade*(blunt?.66F:1F),blunt);
+        thrustStrip(out,view,camera,thrustBase(e),forward(e),up(e),back,front,blunt?.24D:.11D,brighten(e.color),fade*.7F,blunt);
     }
-    private static int brighten(int rgb) {
-        int r = ((rgb >> 16 & 255) + 255) / 2;
-        int g = ((rgb >> 8 & 255) + 255) / 2;
-        int b = ((rgb & 255) + 255) / 2;
-        return r << 16 | g << 8 | b;
+    private static void thrustStrip(BufferBuilder out,Matrix4f view,Vec3 camera,Vec3 base,Vec3 dir,Vec3 side,
+                                    double back,double front,double width,int color,float alpha,boolean blunt) {
+        for (int i=0;i<20;i++) {
+            float a=i/20F,b=(i+1F)/20F;
+            Vec3 pa=base.add(dir.scale(back+(front-back)*a)), pb=base.add(dir.scale(back+(front-back)*b));
+            double wa=width*(blunt?roundEnd(a):taper(a)), wb=width*(blunt?roundEnd(b):taper(b));
+            float aa=alpha*taper(a), ab=alpha*taper(b);
+            for (int sign : new int[]{-1,1}) {
+                vertex(out,view,camera,pa,color,aa); vertex(out,view,camera,pb,color,ab);
+                vertex(out,view,camera,pb.add(side.scale(sign*wb)),color,0F);
+                vertex(out,view,camera,pa.add(side.scale(sign*wa)),color,0F);
+            }
+        }
     }
+    private static Vec3 punchPoint(Effect e,float u,float life,int strand,double radialOffset) {
+        Vec3 f=forward(e), r=right(e), up=up(e);
+        // Hand-side origin; mirror helix handedness as well as its position.
+        Vec3 base=e.center.add(r.scale(e.leftHand?-.28D:.28D)).add(0D,-.10D,0D);
+        double distance=e.reach*(.16D+.22D*life+.55D*u);
+        double angle=(e.leftHand?-1D:1D)*(u*Math.PI*2.15D + life*1.4D)+strand*Math.PI;
+        double radius=(.16D+.19D*Math.sin(Math.PI*u)) + radialOffset;
+        return base.add(f.scale(distance)).add(r.scale(Math.cos(angle)*radius)).add(up.scale(Math.sin(angle)*radius));
+    }
+    private static void drawPunch(BufferBuilder out,Matrix4f view,Vec3 camera,Effect e,float life) {
+        float fade=opacity*(1F-smooth(life));
+        float h=head(life), t=tail(life);
+        for (int strand=0;strand<2;strand++) for(int i=0;i<SEGMENTS;i++) {
+            float u=i/(float)SEGMENTS,v=(i+1F)/SEGMENTS;
+            float a=t+(h-t)*u,b=t+(h-t)*v;
+            double wa=.11D*taper(u), wb=.11D*taper(v);
+            float aa=fade*taper(u)*(strand==0?.85F:.44F), ab=fade*taper(v)*(strand==0?.85F:.44F);
+            Vec3 pa=punchPoint(e,a,life,strand,0D),pb=punchPoint(e,b,life,strand,0D);
+            for (int sign:new int[]{-1,1}) {
+                vertex(out,view,camera,pa,e.color,aa); vertex(out,view,camera,pb,e.color,ab);
+                vertex(out,view,camera,punchPoint(e,b,life,strand,sign*wb),e.color,0F);
+                vertex(out,view,camera,punchPoint(e,a,life,strand,sign*wa),e.color,0F);
+            }
+        }
+    }
+    private static Vec3 hintPoint(Effect e,float u,float life) {
+        float visible=tail(life)+(head(life)-tail(life))*u;
+        return switch(e.style) {
+            case PUNCH -> punchPoint(e,visible,life,0,0D);
+            case PIERCE,BLUNT_THRUST -> thrustBase(e).add(forward(e).scale(thrustBack(e,life)+(thrustFront(e,life)-thrustBack(e,life))*u));
+            case SHARP -> arcPoint(e,visible,.06D*taper(u));
+            case BLUNT,FLEXIBLE -> arcPoint(e,visible,(e.style==CombatTrailStyle.FLEXIBLE?.13D:.22D)*roundEnd(u));
+        };
+    }
+    private static void vertex(BufferBuilder out,Matrix4f view,Vec3 camera,Vec3 pos,int color,float alpha) {
+        Vec3 relative=pos.subtract(camera);
+        out.vertex(view,(float)relative.x,(float)relative.y,(float)relative.z)
+                .color((color>>16&255)/255F,(color>>8&255)/255F,(color&255)/255F,clamp(alpha)).endVertex();
+    }
+    private static float clamp(float n){return Math.max(0F,Math.min(1F,n));}
+    private static float smooth(float n){return n*n*(3F-2F*n);}
+    private static float taper(float u){return (float)Math.pow(Math.max(0D,Math.sin(Math.PI*u)),.65D);}
+    private static float roundEnd(float u){return (float)Math.sqrt(Math.max(0D,1D-Math.pow(2D*u-1D,2D)));}
+    private static int darken(int rgb){return ((int)((rgb>>16&255)*.60F)<<16)|((int)((rgb>>8&255)*.60F)<<8)|(int)((rgb&255)*.60F);}
+    private static int brighten(int rgb){return (((rgb>>16&255)+255)/2<<16)|(((rgb>>8&255)+255)/2<<8)|((rgb&255)+255)/2;}
 }
