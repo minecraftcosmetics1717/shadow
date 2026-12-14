@@ -5,7 +5,7 @@ public enum ReinforcementStat {
     HEALTH("Health", "health", true),
     SPEED("Speed", "speed", true),
     ATTACK_SPEED("Attack Speed", "attack_speed", true),
-    AGILITY("Agility", "agility", false),
+    AGILITY("Agility", "agility", true),
     CE_EFFICIENCY("CE Efficiency", "ce_efficiency", true);
 
     public static final int MAX_LEVEL = 20;

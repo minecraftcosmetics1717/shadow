@@ -1,318 +1,155 @@
-
 package com.ghosts.abyss.domain.surehit;
 
-import com.ghosts.abyss.Abyss;
-
-import java.lang.reflect.Field;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-
-import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraft.resources.ResourceLocation;
+import com.ghosts.abyss.AbyssGamerules;
+import com.ghosts.abyss.combat.chain.ChainController;
+import com.ghosts.abyss.reinforcement.CeEfficiency;
+import com.ghosts.abyss.rct.RctBurnout;
+import com.ghosts.abyss.rct.RctEventHandler;
+import com.ghosts.abyss.vessel.VesselAwakening;
+import com.ghosts.abyss.vessel.VesselPossession;
+import net.mcreator.jujutsucraft.init.JujutsucraftModAttributes;
+import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
+import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
+import net.mcreator.jujutsucraft.procedures.PlayAnimationProcedure;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
-/**
- * Handles active Hollow Wicker Basket mechanics.
- *
- * Prepared for extraction from EventListeners.
- *
- * Intentionally not registered to the Forge event bus yet.
- */
+/** Existing dispatcher owns tick, hurt, item use and death. Additional listeners are separate. */
 public final class HollowWickerBasketEvents {
-
-    private static final Map<UUID, Integer> hwbParticleTick =
-            new HashMap<>();
-
-    private static final List<String> HWB_STRIP_EFFECTS = List.of(
-            "jujutsucraft:neutralization",
-            "jujutsucraft:brain_damage");
-
-    private HollowWickerBasketEvents() {}
-
-    /**
-     * Clears Hollow Wicker Basket state when a player dies.
-     *
-     * Called by PlayerLifecycleEvents.
-     */
-    public static void clearPlayer(ServerPlayer player) {
-
-        // Disable Hollow Wicker Basket.
-        player.getPersistentData().putBoolean(
-                "hwb_active",
-                false);
-
-        // Reset the particle counter.
-        hwbParticleTick.remove(player.getUUID());
+    private static final String ACTIVE="hwb_active", COOLDOWN="jslop_hwb_cooldown_until";
+    private static final double CE_PER_INTERVAL=10D;
+    private static final int CHARGE_INTERVAL=5;
+    private static final Map<UUID,Session> SESSIONS=new HashMap<>();
+    private static final class Session {
+        final ServerPlayer owner; final ServerLevel level;
+        final boolean perfect; long paid;
+        Session(ServerPlayer p){owner=p;level=p.serverLevel();perfect=perfect(p);paid=level.getGameTime();}
     }
-
-    /**
-     * Clears the particle counter for a player.
-     *
-     * Can be called during player disconnect cleanup.
-     */
-    public static void clearPlayer(UUID uuid) {
-
-        hwbParticleTick.remove(uuid);
+    private HollowWickerBasketEvents(){}
+    private static boolean perfect(Player p){return p.getPersistentData().getBoolean("perfect_body");}
+    public static boolean protects(Entity e){
+        if(!(e instanceof ServerPlayer p))return false;
+        Session s=SESSIONS.get(p.getUUID());
+        return s!=null&&s.owner==p&&p.level()==s.level&&p.isAlive()&&!p.isSpectator()&&p.getPersistentData().getBoolean(ACTIVE);
     }
-
-    /**
-     * Called once per server player tick after migration.
-     *
-     * Preserves the original ordering:
-     * strip effects -> particles -> action lock.
-     */
-    public static void onPlayerTick(ServerPlayer player) {
-        stripDomainEffects(player);
-        spawnHwbParticle(player);
-        applyHwbActionLock(player);
+    public static boolean locksActions(Entity e){return e instanceof ServerPlayer p&&protects(p)&&!perfect(p);}
+    public static boolean explicitSureHit(Entity source){
+        if(source==null)return false;
+        var d=source.getPersistentData();
+        return d.getBoolean("DomainAttack")||d.getBoolean("abyss_dagon_domain_fish");
     }
-
-    private static void applyHwbActionLock(ServerPlayer player) {
-
-        if (!player.getPersistentData().getBoolean("perfect_body")) {
-
-            if (player.getPersistentData().getBoolean("hwb_active")) {
-
-                try {
-                    Class<?> effectsClass = Class.forName(
-                            "net.mcreator.jujutsucraft.init."
-                                    + "JujutsucraftModMobEffects");
-
-                    for (String fieldName : List.of(
-                            "COOLDOWN_TIME",
-                            "COOLDOWN_TIME_COMBAT")) {
-
-                        Field f = effectsClass.getDeclaredField(
-                                fieldName);
-
-                        f.setAccessible(true);
-
-                        Object supplier = f.get(null);
-
-                        MobEffect effect = (MobEffect) supplier
-                                .getClass()
-                                .getMethod("get")
-                                .invoke(supplier);
-
-                        player.addEffect(
-                                new MobEffectInstance(
-                                        effect,
-                                        5,
-                                        0,
-                                        true,
-                                        false));
-                    }
-
-                } catch (Exception e) {
-                    Abyss.LOGGER.warn(
-                            "HWB: could not apply action lock: {}",
-                            e.getMessage());
-                }
-            }
+    private static boolean eligible(ServerPlayer p){
+        return p.isAlive()&&!p.isSpectator()&&!VesselAwakening.isAwakening(p)&&!VesselPossession.isActive(p)
+            &&p.getPersistentData().getBoolean("unlocked_hwb")
+            &&AbyssGamerules.isEnabled(p,AbyssGamerules.HOLLOW_WICKER_BASKET)
+            &&!p.hasEffect(JujutsucraftModMobEffects.BRAIN_DAMAGE.get());
+    }
+    private static boolean pay(ServerPlayer p){
+        if(p.isCreative())return true;
+        var v=p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if(v==null||v.PlayerCursePowerFormer<=0D)return false;
+        double cost=CeEfficiency.cost(p,CE_PER_INTERVAL);
+        double available=Math.min(v.PlayerCursePower,v.PlayerCursePower+v.PlayerCursePowerChange);
+        if(!Double.isFinite(available)||available<cost)return false;
+        v.PlayerCursePower-=cost;v.syncPlayerVariables(p);return true;
+    }
+    /** Existing client sends hold state for ordinary users, an edge for Perfect Body. */
+    public static void request(ServerPlayer p,boolean requested){
+        boolean isPerfect=perfect(p);
+        if(isPerfect){
+            long now=p.level().getGameTime();var data=p.getPersistentData();
+            if(data.contains("jslop_hwb_last_toggle")&&now-data.getLong("jslop_hwb_last_toggle")<5L)return;
+            data.putLong("jslop_hwb_last_toggle",now);
+            requested=!protects(p);
+        }
+        if(!requested){clearPlayer(p);return;}
+        if(protects(p))return;
+        if(!eligible(p)||p.level().getGameTime()<p.getPersistentData().getLong(COOLDOWN))return;
+        // Never interrupt a cast merely to start the hand sign. Perfect Body may cast after it is established.
+        if(p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())||p.getPersistentData().getDouble("skill")!=0D||p.isUsingItem())return;
+        if(!pay(p)){p.displayClientMessage(Component.literal("Not enough cursed energy for Hollow Wicker Basket."),true);return;}
+        p.removeEffect(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get());
+        if(SimpleDomainController.nativeCast(p))p.removeEffect(JujutsucraftModMobEffects.SIMPLE_DOMAIN.get());
+        if(!isPerfect){
+            ChainController.cancel(p);p.stopUsingItem();p.removeEffect(JujutsucraftModMobEffects.GUARD.get());
+            RctBurnout.setHolding(p,false);RctEventHandler.setHoldingRctOutput(p,false);
+            p.removeEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get());
+        }
+        SESSIONS.put(p.getUUID(),new Session(p));p.getPersistentData().putBoolean(ACTIVE,true);
+        pose(p,true);
+    }
+    private static void pose(ServerPlayer p,boolean start){
+        var a=p.getAttribute(JujutsucraftModAttributes.ANIMATION_1.get());
+        var b=p.getAttribute(JujutsucraftModAttributes.ANIMATION_2.get());
+        if(start){if(a!=null)a.setBaseValue(-16D);if(b!=null)b.setBaseValue(1D);PlayAnimationProcedure.execute(p.level(),p);}
+        else if(a!=null&&a.getBaseValue()==-16D){a.setBaseValue(0D);if(b!=null&&b.getBaseValue()==1D)b.setBaseValue(0D);}
+    }
+    public static void clearPlayer(ServerPlayer p){
+        Session old=SESSIONS.remove(p.getUUID());boolean was=p.getPersistentData().getBoolean(ACTIVE);
+        p.getPersistentData().putBoolean(ACTIVE,false);if(old!=null||was)pose(p,false);
+    }
+    public static void clearPlayer(UUID id){Session s=SESSIONS.remove(id);if(s!=null)clearPlayer(s.owner);}
+    public static void onPlayerTick(ServerPlayer p){
+        Session s=SESSIONS.get(p.getUUID());
+        if(s==null){if(p.getPersistentData().getBoolean(ACTIVE))clearPlayer(p);return;}
+        if(!protects(p)||!eligible(p)||s.perfect!=perfect(p)){clearPlayer(p);return;}
+        if(p.level().getGameTime()-s.paid>=CHARGE_INTERVAL){
+            if(!pay(p)){clearPlayer(p);p.displayClientMessage(Component.literal("Hollow Wicker Basket ended: cursed energy exhausted."),true);return;}
+            s.paid=p.level().getGameTime();
+        }
+        if(locksActions(p)){
+            p.stopUsingItem();p.removeEffect(JujutsucraftModMobEffects.GUARD.get());
+            // No artificial cooldown effects: gate the actual action entry points instead.
+        }
+        // Restore the native sign while idle; do not overwrite Perfect Body attack/cast animations.
+        if(!s.perfect && p.tickCount%20==0)pose(p,true);
+        else if(s.perfect&&p.tickCount%20==0&&p.getPersistentData().getDouble("skill")==0D
+                &&!p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())){
+            var a=p.getAttribute(JujutsucraftModAttributes.ANIMATION_1.get());
+            if(a!=null&&a.getBaseValue()==0D)pose(p,true);
         }
     }
-
-    private static void spawnHwbParticle(ServerPlayer player) {
-
-        if (player.getPersistentData().getBoolean("hwb_active")) {
-
-            if (player.level() instanceof ServerLevel serverLevel) {
-
-                int tick = hwbParticleTick.merge(
-                        player.getUUID(),
-                        1,
-                        Integer::sum);
-
-                if (tick % 2 == 1) {
-
-                    try {
-                        Class<?> particleClass = Class.forName(
-                                "net.mcreator.jujutsucraft.init."
-                                        + "JujutsucraftModParticleTypes");
-
-                        Field f = particleClass.getDeclaredField(
-                                "PARTICLE_HOLLOW_WICKER_BASKET");
-
-                        f.setAccessible(true);
-
-                        Object supplier = f.get(null);
-
-                        SimpleParticleType particleType =
-                                (SimpleParticleType) supplier
-                                        .getClass()
-                                        .getMethod("get")
-                                        .invoke(supplier);
-
-                        double yaw = Math.toRadians(
-                                player.getYRot() + 90.0F);
-
-                        double pitch = Math.toRadians(
-                                player.getXRot());
-
-                        double xPos =
-                                player.getX()
-                                        + Math.cos(yaw)
-                                        * Math.cos(pitch)
-                                        * (-1.0D - player.getBbWidth());
-
-                        double yPos =
-                                player.getY()
-                                        + player.getBbHeight() * 0.5D;
-
-                        double zPos =
-                                player.getZ()
-                                        + Math.sin(yaw)
-                                        * Math.cos(pitch)
-                                        * (-1.0D - player.getBbWidth());
-
-                        serverLevel.sendParticles(
-                                particleType,
-                                xPos,
-                                yPos,
-                                zPos,
-                                0,
-                                0.0D,
-                                0.0D,
-                                0.0D,
-                                0.0D);
-
-                    } catch (Exception e) {
-                        Abyss.LOGGER.warn(
-                                "HWB: could not spawn particle: {}", e.getMessage());
-                    }
-                }
-            }
+    public static void onPlayerHurtCancelHwb(LivingHurtEvent event){
+        if(!(event.getEntity() instanceof ServerPlayer p)||!protects(p)||event.getAmount()<=0F)return;
+        var damageKey=event.getSource().typeHolder().unwrapKey().orElse(null);
+        if(damageKey!=null&&damageKey.location().getNamespace().equals("jujutsucraft")&&damageKey.location().getPath().equals("start_animation"))return;
+        // Preserve Abyss's previous thresholds for both ordinary and Perfect Body users.
+        float max=p.getMaxHealth();if(max<=0F)return;
+        if(event.getAmount()/max>=.30F||(p.getHealth()-event.getAmount())/max<.35F){
+            clearPlayer(p);p.getPersistentData().putLong(COOLDOWN,p.level().getGameTime()+200L);
+            p.displayClientMessage(Component.literal("Hollow Wicker Basket: hand sign broken!"),true);
         }
     }
-
-    private static void stripDomainEffects(ServerPlayer player) {
-
-        if (player.getPersistentData().getBoolean("hwb_active")) {
-
-            for (String effectId : HWB_STRIP_EFFECTS) {
-
-                Optional<MobEffect> effectToRemove =
-                        player.getActiveEffects()
-                                .stream()
-                                .filter(e -> {
-
-                                    ResourceLocation loc =
-                                            ForgeRegistries.MOB_EFFECTS
-                                                    .getKey(e.getEffect());
-
-                                    return loc != null
-                                            && loc.toString()
-                                            .equals(effectId);
-                                })
-                                .map(MobEffectInstance::getEffect)
-                                .findFirst();
-
-                effectToRemove.ifPresent(player::removeEffect);
-            }
+    public static void onItemUseStart(LivingEntityUseItemEvent.Start event){if(locksActions(event.getEntity()))event.setCanceled(true);}
+    @Mod.EventBusSubscriber(modid="abyss",bus=Mod.EventBusSubscriber.Bus.FORGE)
+    public static final class Gates {
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void incoming(LivingAttackEvent e){
+            if(protects(e.getEntity())&&(explicitSureHit(e.getSource().getDirectEntity())||explicitSureHit(e.getSource().getEntity())))e.setCanceled(true);
         }
-    }
-
-    /**
-     * Future LivingHurtEvent handler.
-     *
-     * During final migration, register this method with
-     * @SubscribeEvent(priority = EventPriority.LOWEST).
-     */
-    public static void onPlayerHurtCancelHwb(LivingHurtEvent event) {
-
-        if (event.getEntity() instanceof ServerPlayer player) {
-
-            if (player.getPersistentData().getBoolean("hwb_active")) {
-
-                float maxHp = player.getMaxHealth();
-
-                if (maxHp > 0.0F) {
-
-                    float healthAfter =
-                            player.getHealth() - event.getAmount();
-
-                    boolean heavyBlow =
-                            (event.getAmount() / maxHp) >= 0.3F;
-
-                    boolean lowHealth =
-                            (healthAfter / maxHp) < 0.35F;
-
-                    if (heavyBlow || lowHealth) {
-
-                        player.getPersistentData().putBoolean(
-                                "hwb_active",
-                                false);
-
-                        player.getPersistentData().putLong(
-                                "jslop_hwb_cooldown_until",
-                                player.level().getGameTime() + 200L);
-
-                        hwbParticleTick.remove(player.getUUID());
-
-                        try {
-                            Class<?> attrsClass = Class.forName(
-                                    "net.mcreator.jujutsucraft.init."
-                                            + "JujutsucraftModAttributes");
-
-                            for (String field : new String[]{
-                                    "ANIMATION_1",
-                                    "ANIMATION_2"
-                            }) {
-
-                                Field f = attrsClass.getDeclaredField(
-                                        field);
-
-                                f.setAccessible(true);
-
-                                Object supplier = f.get(null);
-
-                                Attribute attr = (Attribute) supplier
-                                        .getClass()
-                                        .getMethod("get")
-                                        .invoke(supplier);
-
-                                AttributeInstance inst =
-                                        player.getAttribute(attr);
-
-                                if (inst != null) {
-                                    inst.setBaseValue(0.0D);
-                                }
-                            }
-
-                        } catch (Exception e) {
-                            Abyss.LOGGER.warn(
-                                    "HWB break: could not reset animation: {}",
-                                    e.getMessage());
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Future LivingEntityUseItemEvent.Start handler.
-     */
-    public static void onItemUseStart(
-            LivingEntityUseItemEvent.Start event) {
-
-        if (event.getEntity() instanceof ServerPlayer player) {
-
-            if (player.getPersistentData().getBoolean("hwb_active")) {
-                event.setCanceled(true);
-            }
-        }
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void melee(AttackEntityEvent e){if(locksActions(e.getEntity()))e.setCanceled(true);}
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void item(PlayerInteractEvent.RightClickItem e){if(locksActions(e.getEntity()))e.setCanceled(true);}
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void block(PlayerInteractEvent.RightClickBlock e){if(locksActions(e.getEntity()))e.setCanceled(true);}
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void entity(PlayerInteractEvent.EntityInteract e){if(locksActions(e.getEntity()))e.setCanceled(true);}
+        @SubscribeEvent(priority=EventPriority.HIGHEST) public static void entitySpecific(PlayerInteractEvent.EntityInteractSpecific e){if(locksActions(e.getEntity()))e.setCanceled(true);}
+        @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e){if(e.getEntity() instanceof ServerPlayer p)clearPlayer(p);}
+        @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent e){if(e.getEntity() instanceof ServerPlayer p)clearPlayer(p);}
+        @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clearPlayer(p);}
+        @SubscribeEvent public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent e){SESSIONS.clear();}
     }
 }

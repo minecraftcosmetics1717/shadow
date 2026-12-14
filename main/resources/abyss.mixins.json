@@ -292,7 +292,36 @@
     "ReinforcementCeCostMixin$RedScale",
     "ReinforcementCeCostMixin$AutomaticRct",
     "ReinforcementCeCostMixin$NativeRct",
-    "ReinforcementCeCostMixin$NativeFbe"
+    "ReinforcementCeCostMixin$NativeFbe",
+    "SimpleDomainReworkMixin$Key",
+    "SimpleDomainReworkMixin$Particles",
+    "SimpleDomainReworkMixin$Tick",
+    "SimpleDomainReworkMixin$Target",
+    "SimpleDomainReworkMixin$Arena",
+    "SimpleDomainReworkMixin$NativeTerritory",
+    "SimpleDomainReworkMixin$Dagon",
+    "SimpleDomainReworkMixin$FishContact",
+    "simpledomain.SimpleDomainTechniqueGateMixin",
+    "simpledomain.SimpleDomainPassiveGateMixin",
+    "fallingblossom.FallingBlossomTickMixin",
+    "fallingblossom.FallingBlossomActivationMixin",
+    "fallingblossom.FallingBlossomNativeCounterMixin",
+    "fallingblossom.FallingBlossomRangeContextMixin",
+    "hwb.HwbDomainTargetMixin",
+    "hwb.HwbDagonContactMixin",
+    "hwb.HwbNativeStartMixin",
+    "hwb.HwbCombatGateMixin",
+    "hwb.HwbAbilitySlotMixin",
+    "hwb.HwbOtherBarrierMixin",
+    "hwb.HwbNativeTerritoryMixin",
+    "hwb.HwbAuxiliaryTechniqueMixin",
+    "hwb.HwbRctOutputMixin",
+    "hwb.HwbRctBurnoutMixin",
+    "dash.NativeBackstepMixin",
+    "dash.NativeBackstepKeyMixin",
+    "dash.DashCombatAccess",
+    "dash.DashCombatGateMixin",
+    "dash.DashTechniqueGateMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -321,7 +350,8 @@
     "client.DischargeBeamTurnMixin",
     "client.CombatPreviewTechniqueKeyMixin",
     "client.NpcChainVisualMixin",
-    "client.NpcChainRenderAccess"
+    "client.NpcChainRenderAccess",
+    "client.dash.DashBackstepHudMixin"
   ],
   "injectors": {
     "defaultRequire": 1
