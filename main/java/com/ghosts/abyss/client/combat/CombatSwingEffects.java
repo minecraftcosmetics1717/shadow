@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -65,9 +66,9 @@ public final class CombatSwingEffects {
         final CombatTrailStyle style;
         boolean hint;
         int emitted;
-        Effect(AbstractClientPlayer p, CombatNetwork.Visual m, Vec3 center, double reach, float arc,
-               boolean reverse, boolean vertical, boolean leftHand, int color, CombatTrailStyle style) {
-            this.owner = p.getUUID(); this.center = center; this.yaw = p.getYRot(); this.pitch = p.getXRot();
+        Effect(LivingEntity p, CombatNetwork.Visual m, Vec3 center, double reach, float arc,
+               boolean reverse, boolean vertical, boolean leftHand, int color, CombatTrailStyle style, float yaw, float pitch) {
+            this.owner = p.getUUID(); this.center = center; this.yaw = yaw; this.pitch = pitch;
             this.reach = reach; this.arc = arc; this.reverse = reverse; this.vertical = vertical;
             this.leftHand = leftHand; this.offHand = m.offHand(); this.color = color; this.start = clock;
             this.type = m.type(); this.index = m.index(); this.style = style;
@@ -76,6 +77,15 @@ public final class CombatSwingEffects {
 
     /** The existing SOUND packet creates every swing effect, including misses. */
     public static void spawn(AbstractClientPlayer p, CombatNetwork.Visual message) {
+        spawn((LivingEntity)p, message);
+    }
+    /** NPCs use the exact same trail geometry and client configuration. */
+    public static void spawn(LivingEntity p, CombatNetwork.Visual message) {
+        spawnNative(p, message, p.getEyePosition().add(0D, -.38D, 0D), p.getYRot(), p.getXRot());
+    }
+
+    /** Native NPC effects preserve the server-side attack direction, including barrage variation. */
+    public static void spawnNative(LivingEntity p, CombatNetwork.Visual message, Vec3 center, float yaw, float pitch) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || p.level() != mc.level) return;
         syncLevel(mc.level); configure();
@@ -89,8 +99,7 @@ public final class CombatSwingEffects {
         boolean reverse = CombatProfiles.reverseSweep(message.type(), message.index()) ^ leftHand;
         var stack = message.offHand() ? p.getOffhandItem() : p.getMainHandItem();
         int color = colorFor(ForgeRegistries.ITEMS.getKey(stack.getItem()));
-        Vec3 center = p.getEyePosition().add(0D, -.38D, 0D);
-        EFFECTS.add(new Effect(p, message, center, reach, arc, reverse, vertical, leftHand, color, style));
+        EFFECTS.add(new Effect(p, message, center, reach, arc, reverse, vertical, leftHand, color, style, yaw, pitch));
     }
 
     /** A subsequent private packet marks the existing trail, never creates another swing. */
@@ -117,7 +126,6 @@ public final class CombatSwingEffects {
         for (Effect e : EFFECTS) {
             int age = clock - e.start;
             if (!e.hint || age >= LIFETIME) continue;
-            // Two tiny sparks as the leading portion reveals; no separate sound or burst.
             while (e.emitted < 2 && age >= e.emitted + 2) {
                 float u = e.emitted == 0 ? .38F : .72F;
                 float life = clamp(age / (float)LIFETIME);
@@ -277,7 +285,6 @@ public final class CombatSwingEffects {
     }
     private static Vec3 punchPoint(Effect e,float u,float life,int strand,double radialOffset) {
         Vec3 f=forward(e), r=right(e), up=up(e);
-        // Hand-side origin; mirror helix handedness as well as its position.
         Vec3 base=e.center.add(r.scale(e.leftHand?-.28D:.28D)).add(0D,-.10D,0D);
         double distance=e.reach*(.16D+.22D*life+.55D*u);
         double angle=(e.leftHand?-1D:1D)*(u*Math.PI*2.15D + life*1.4D)+strand*Math.PI;
@@ -319,5 +326,5 @@ public final class CombatSwingEffects {
     private static float taper(float u){return (float)Math.pow(Math.max(0D,Math.sin(Math.PI*u)),.65D);}
     private static float roundEnd(float u){return (float)Math.sqrt(Math.max(0D,1D-Math.pow(2D*u-1D,2D)));}
     private static int darken(int rgb){return ((int)((rgb>>16&255)*.60F)<<16)|((int)((rgb>>8&255)*.60F)<<8)|(int)((rgb&255)*.60F);}
-    private static int brighten(int rgb){return (((rgb>>16&255)+255)/2<<16)|(((rgb>>8&255)+255)/2<<8)|((rgb&255)+255)/2;}
+    private static int brighten(int rgb){return (((rgb>>16&255)+255)/2<<16)|(((rgb>>8&255)+255)/2<<8)|(((rgb&255)+255)/2);}
 }

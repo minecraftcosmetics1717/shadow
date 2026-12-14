@@ -15,7 +15,8 @@ public class PhoneScreen extends Screen {
     private static final ResourceLocation PHONE_BG = new ResourceLocation("abyss", "textures/gui/phone/phone_bg.png");
     private static final ResourceLocation ICON_DOMAIN=icon("domain"), ICON_BLACKFLASH=icon("blackflash"), ICON_RCT=icon("rct"),
             ICON_ASCENDANT=icon("ascendant"), ICON_SOUL=icon("soul"), ICON_COPY=icon("copy"), ICON_CSM=icon("csm"),
-            ICON_ADAPTATION=icon("adaptation"), ICON_MESSAGES=icon("messages"), ICON_MAP=icon("map"), ICON_TELEPORT=icon("teleport");
+            ICON_ADAPTATION=icon("adaptation"), ICON_MESSAGES=icon("messages"), ICON_MAP=icon("map"), ICON_TELEPORT=icon("teleport"),
+            ICON_REINFORCEMENT=icon("reinforcement");
     private static final int PHONE_W=140, PHONE_H=240, ICON_SIZE=26, TOP_GAP=6, DOCK_ICON_SIZE=24, DOCK_GAP=8;
     private static final float LABEL_SCALE=.45F;
     private int left,top;
@@ -26,7 +27,7 @@ public class PhoneScreen extends Screen {
     private boolean isYuta(){return YutaTab.isLocalPlayerYuta();}
     private boolean isCsm(){return ClientSetup.isLocalPlayerCsm(Minecraft.getInstance());}
     /** Preserve Copy/CSM; Ten Shadows uses that same slot, or the next free slot if dual-technique. */
-    private int adaptationX(){return startX()+(ICON_SIZE+TOP_GAP)*(isYuta()||isCsm()?2:1);}
+    private int adaptationX(){return startX()+(ICON_SIZE+TOP_GAP)*(isYuta()||isCsm()?3:2);}
     @Override public void render(GuiGraphics g,int mouseX,int mouseY,float partialTick){
         renderBackground(g);
         g.blit(PHONE_BG,left,top,0,0,PHONE_W,PHONE_H,PHONE_W,PHONE_H);
@@ -40,9 +41,10 @@ public class PhoneScreen extends Screen {
         label(g,"Domain",x,y,0);label(g,"Refinement",x,y,8);label(g,"Blackflash",x+step,y,0);
         label(g,"RCT",x+2*step,y,0);label(g,"Ascendant",x+3*step,y,0);
         y+=ICON_SIZE+16;
-        drawIcon(g,ICON_SOUL,x,y,mouseX,mouseY,ICON_SIZE);label(g,"Soul",x,y,0);label(g,"Awareness",x,y,8);
+        drawIcon(g,ICON_REINFORCEMENT,x,y,mouseX,mouseY,ICON_SIZE);label(g,"CE",x,y,0);label(g,"Reinforcement",x,y,8);
+        drawIcon(g,ICON_SOUL,x+step,y,mouseX,mouseY,ICON_SIZE);label(g,"Soul",x+step,y,0);label(g,"Awareness",x+step,y,8);
         boolean yuta=isYuta(),csm=isCsm();
-        if(yuta||csm){drawIcon(g,yuta?ICON_COPY:ICON_CSM,x+step,y,mouseX,mouseY,ICON_SIZE);label(g,yuta?"Copy":"CSM",x+step,y,0);}
+        if(yuta||csm){drawIcon(g,yuta?ICON_COPY:ICON_CSM,x+2*step,y,mouseX,mouseY,ICON_SIZE);label(g,yuta?"Copy":"CSM",x+2*step,y,0);}
         if(PhoneAdaptationScreen.available()) {int ax=adaptationX();drawIcon(g,ICON_ADAPTATION,ax,y,mouseX,mouseY,ICON_SIZE);label(g,"Adaptation",ax,y,0);}
         int dockY=top+PHONE_H-31,dx=dockX(),ds=DOCK_ICON_SIZE+DOCK_GAP;
         drawIcon(g,ICON_MESSAGES,dx,dockY,mouseX,mouseY,DOCK_ICON_SIZE);
@@ -70,9 +72,10 @@ public class PhoneScreen extends Screen {
         if(isInside(mouseX,mouseY,x+2*step,y,ICON_SIZE)){mc.setScreen(new PhoneRctScreen());return true;}
         if(isInside(mouseX,mouseY,x+3*step,y,ICON_SIZE)){mc.setScreen(new PhoneAscendantScreen());return true;}
         y+=ICON_SIZE+16;
-        if(isInside(mouseX,mouseY,x,y,ICON_SIZE)){mc.setScreen(new PhoneSoulScreen());return true;}
+        if(isInside(mouseX,mouseY,x,y,ICON_SIZE)){mc.setScreen(new PhoneReinforcementScreen());return true;}
+        if(isInside(mouseX,mouseY,x+step,y,ICON_SIZE)){mc.setScreen(new PhoneSoulScreen());return true;}
         boolean yuta=isYuta(),csm=isCsm();
-        if((yuta||csm)&&isInside(mouseX,mouseY,x+step,y,ICON_SIZE)){if(yuta)mc.setScreen(new PhoneCopyScreen());else mc.setScreen(new PhoneCsmScreen());return true;}
+        if((yuta||csm)&&isInside(mouseX,mouseY,x+2*step,y,ICON_SIZE)){if(yuta)mc.setScreen(new PhoneCopyScreen());else mc.setScreen(new PhoneCsmScreen());return true;}
         if(PhoneAdaptationScreen.available()&&isInside(mouseX,mouseY,adaptationX(),y,ICON_SIZE)){mc.setScreen(new PhoneAdaptationScreen());return true;}
         int dockY=top+PHONE_H-31,dx=dockX(),ds=DOCK_ICON_SIZE+DOCK_GAP;
         if(isInside(mouseX,mouseY,dx,dockY,DOCK_ICON_SIZE)){mc.setScreen(new PhoneMessagesScreen());return true;}

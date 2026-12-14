@@ -4,6 +4,7 @@ import com.ghosts.abyss.client.combat.chain.ChainVisuals;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -19,7 +20,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-/** Independent, server-to-client-only channel. No client-provided positions or hits. */
+/** Existing player pose protocol is unchanged. NPCs send the same server-owned pose. */
 @Mod.EventBusSubscriber(modid = "abyss", bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ChainNetwork {
     private static final String VERSION = "2";
@@ -49,5 +50,8 @@ public final class ChainNetwork {
     }
     static void broadcast(ServerPlayer p, Pose pose) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), pose);
+    }
+    public static void broadcastNpc(Mob mob, Pose pose) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> mob), pose);
     }
 }

@@ -16,9 +16,7 @@ import java.util.Map;
 
 /** Server-side game hit volumes evaluated at the existing impact tick. */
 public final class CombatHitboxes {
-    // Preserve the user's current ranges and sword sweep, including combo 3.
     public static final double FIST_REACH = 4.0D;
-    // Half-angle: about 0.24 blocks of lateral tolerance at maximum reach.
     public static final double FIST_AIM_TOLERANCE_DEGREES = 3.5D;
     private static final int FIST_AIM_SAMPLES = 12;
     public static final double DAGGER_REACH = 3.25D;
@@ -33,7 +31,6 @@ public final class CombatHitboxes {
     public static final float DAGGER_SWEEP_DEGREES = 85F;
     private static final float SWEEP_STEP_DEGREES = 3F;
     private static final float SWEEP_VERTICAL_DEGREES = 7F;
-
     private CombatHitboxes() {}
 
     public static double reach(int type) {
@@ -79,23 +76,24 @@ public final class CombatHitboxes {
         };
     }
     static List<LivingEntity> findTargets(ServerPlayer player, int type, int index) {
+        return findTargets((LivingEntity) player, type, index);
+    }
+
+    /** Same geometry for NPCs and players; JC still validates the actual contact. */
+    public static List<LivingEntity> findTargets(LivingEntity player, int type, int index) {
         double reach = reach(type);
         Vec3 start = player.getEyePosition();
         AABB search = new AABB(start, start).inflate(reach + 0.01D);
         List<LivingEntity> candidates = player.level().getEntitiesOfClass(LivingEntity.class, search,
                 e -> e != player && e.isAlive() && !e.isSpectator() && e.isPickable()
-                        && (!(e instanceof Player other) || player.canHarmPlayer(other)));
+                        && (!(player instanceof ServerPlayer sp) || !(e instanceof Player other) || sp.canHarmPlayer(other)));
         if (candidates.isEmpty()) return List.of();
-
-        // Only profile-defined direct attacks use a crosshair ray. The sword's
-        // third attack still sweeps, despite its thrust animation.
         if (CombatProfiles.directHit(type, index)) {
             RayHit hit = type == CombatProfiles.FIST
                     ? traceFist(player, candidates, start, reach)
                     : trace(player, candidates, start, player.getLookAngle(), reach);
             return hit == null ? List.of() : List.of(hit.entity());
         }
-
         boolean vertical = CombatProfiles.verticalSweep(type, index);
         float arc = arc(type, index);
         int steps = Math.max(1, (int)Math.ceil(arc / SWEEP_STEP_DEGREES));
@@ -115,16 +113,10 @@ public final class CombatHitboxes {
         return targets;
     }
 
-    /** A narrow circular aim cone, not a multi-target sweep. Prefer the exact
-     * crosshair ray, then the smallest angular ring that reaches a target.
-     * Every ray checks real entity bounds and collidable blocks independently. */
-    private static RayHit traceFist(ServerPlayer player, List<LivingEntity> candidates,
-                                    Vec3 start, double reach) {
+    private static RayHit traceFist(LivingEntity player, List<LivingEntity> candidates, Vec3 start, double reach) {
         Vec3 forward = player.getLookAngle().normalize();
         RayHit exact = trace(player, candidates, start, forward, reach);
         if (exact != null || FIST_AIM_TOLERANCE_DEGREES <= 0D) return exact;
-
-        // Camera-relative basis remains stable even when looking straight up/down.
         Vec3 side = Vec3.directionFromRotation(0F, player.getYRot() + 90F);
         Vec3 up = forward.cross(side).normalize();
         for (double fraction : new double[]{0.5D, 1.0D}) {
@@ -135,27 +127,19 @@ public final class CombatHitboxes {
                 Vec3 offset = side.scale(Math.cos(azimuth)).add(up.scale(Math.sin(azimuth)));
                 Vec3 direction = forward.scale(Math.cos(angle)).add(offset.scale(Math.sin(angle))).normalize();
                 RayHit candidate = trace(player, candidates, start, direction, reach);
-                if (candidate != null && (best == null || candidate.distanceSquared() < best.distanceSquared())) {
-                    best = candidate;
-                }
+                if (candidate != null && (best == null || candidate.distanceSquared() < best.distanceSquared())) best = candidate;
             }
             if (best != null) return best;
         }
         return null;
     }
-
     private static void collect(Map<LivingEntity, Double> hits, RayHit hit) {
         if (hit != null) hits.merge(hit.entity(), hit.distanceSquared(), Math::min);
     }
-
     private record RayHit(LivingEntity entity, double distanceSquared) {}
-
-    /** Stop each sample at the first collidable block or living entity. */
-    private static RayHit trace(ServerPlayer player, List<LivingEntity> candidates,
-                                Vec3 start, Vec3 direction, double reach) {
+    private static RayHit trace(LivingEntity player, List<LivingEntity> candidates, Vec3 start, Vec3 direction, double reach) {
         Vec3 end = start.add(direction.scale(reach));
-        var block = player.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, player));
+        var block = player.level().clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
         double best = start.distanceToSqr(end);
         LivingEntity nearest = null;
@@ -163,10 +147,7 @@ public final class CombatHitboxes {
             AABB bounds = candidate.getBoundingBox();
             double distance = bounds.contains(start) ? 0D : bounds.clip(start, end)
                     .map(start::distanceToSqr).orElse(Double.POSITIVE_INFINITY);
-            if (distance < best) {
-                best = distance;
-                nearest = candidate;
-            }
+            if (distance < best) { best = distance; nearest = candidate; }
         }
         return nearest == null ? null : new RayHit(nearest, best);
     }

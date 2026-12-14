@@ -273,7 +273,26 @@
     "PlayfulCloudJvUseMixin",
     "PlayfulCloudJcsUseMixin",
     "PlayfulCloudJcsSkillMixin",
-    "SpearTechniqueGuardMixin"
+    "SpearTechniqueGuardMixin",
+    "TojiNativeCombatMixin",
+    "TojiNativeCombatMixin$Selection",
+    "TojiNativeCombatMixin$Parry",
+    "NativePlayerSpeedMixin$Physical",
+    "NativePlayerSpeedMixin$Sneak",
+    "NativePlayerSpeedMixin$Temporary",
+    "ReinforcementStatsMixin$Health",
+    "ReinforcementStatsMixin$Swing",
+    "GroundedSimpleDomainMixin",
+    "ReinforcementCeCostMixin$NativeInfinity",
+    "ReinforcementCeCostMixin$NativeSimpleDomain",
+    "ReinforcementCeCostMixin$Blue",
+    "ReinforcementCeCostMixin$Red",
+    "ReinforcementCeCostMixin$PiercingBlood",
+    "ReinforcementCeCostMixin$Domain",
+    "ReinforcementCeCostMixin$RedScale",
+    "ReinforcementCeCostMixin$AutomaticRct",
+    "ReinforcementCeCostMixin$NativeRct",
+    "ReinforcementCeCostMixin$NativeFbe"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -300,7 +319,9 @@
     "client.JcSSlashStageMixin",
     "client.JcSAreaSlashBatchMixin",
     "client.DischargeBeamTurnMixin",
-    "client.CombatPreviewTechniqueKeyMixin"
+    "client.CombatPreviewTechniqueKeyMixin",
+    "client.NpcChainVisualMixin",
+    "client.NpcChainRenderAccess"
   ],
   "injectors": {
     "defaultRequire": 1

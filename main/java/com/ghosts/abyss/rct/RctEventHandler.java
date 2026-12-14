@@ -6,6 +6,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.ghosts.abyss.AbyssGamerules;
+import com.ghosts.abyss.reinforcement.CeEfficiency;
 import com.ghosts.abyss.tenshadows.RoundDeerBehavior;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,12 +52,10 @@ public class RctEventHandler {
       if (!(playerEntity instanceof ServerPlayer player)) return;
       if (!AbyssGamerules.isEnabled(player, AbyssGamerules.REVERSE_CURSED_TECHNIQUE)) return;
 
-      // EXP and efficiency are now handled by the native personal-RCT mixin.
       MobEffect rctFx = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("jujutsucraft", "reverse_cursed_technique"));
       MobEffect fatigueFx = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation("jujutsucraft", "fatigue"));
       boolean deerOutput = RoundDeerBehavior.isAuraRct(player);
 
-      // Preserve existing proficiency behavior for the player's own RCT.
       float divisor = RctPoints.getProficiencyDivisor(player);
       if (!deerOutput && RctProgression.personalRct(player) && divisor > 1.0F
               && rctFx != null && player.hasEffect(rctFx) && fatigueFx != null
@@ -75,7 +74,6 @@ public class RctEventHandler {
          }
       }
 
-      // RCT Output (hold key) — unchanged.
       if (holdingRctOutput.getOrDefault(player.getUUID(), false)) {
          if (!RctPoints.isOutputUnlocked(player)) {
             holdingRctOutput.remove(player.getUUID());
@@ -87,6 +85,7 @@ public class RctEventHandler {
             double baseCost = 20.0;
             if (hasSixEyes) baseCost *= 0.10;
             if (hasSukuna) baseCost *= 0.50;
+            baseCost = CeEfficiency.cost(player, baseCost);
             if (vars.PlayerCursePower < baseCost) {
                holdingRctOutput.remove(player.getUUID());
                return;
