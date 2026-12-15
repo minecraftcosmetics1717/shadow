@@ -22,7 +22,7 @@ public class PacketSaveKeybinds {
             int ct = buf.readInt();
             int sel = buf.readInt();
             String name = buf.readUtf();
-            slots[i] = (ct >= 0 && sel >= 0) ? new KeybindConfig.Ability(ct, sel, name) : KeybindConfig.Ability.UNBOUND;
+            slots[i] = (ct >= -1 && sel >= 0) ? new KeybindConfig.Ability(ct, sel, name) : KeybindConfig.Ability.UNBOUND;
         }
         return new PacketSaveKeybinds(slots);
     }

@@ -1,5 +1,6 @@
 package com.ghosts.abyss.technique;
 
+import com.ghosts.abyss.heavenlyrestriction.HeavenlySkillSet;
 import com.ghosts.abyss.vessel.YujiShrineMoves;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.minecraft.world.entity.player.Player;
@@ -47,8 +48,8 @@ public final class TechniqueCooldownManager {
             603, 605, 606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 617, 623,
             // Kashimo
             703, 704, 716, 717, 719,
-            // Physical Gifted
-            -100, -99, -98, -95, -94, -93,
+            // Physical Gifted; Flash Step owns its timer directly.
+            -100, -99, -98, -95, -94, -93, HeavenlySkillSet.FLASH_ID,
             // Nobara Kugisaki
             3405, 3406, 3407,
             // Junpei
@@ -117,7 +118,7 @@ public final class TechniqueCooldownManager {
                     904, 3905, 3906, 3907,
                     1306, 1307, 703, 704, 719,
                     2003, 2004, 2006, 2007, 2015,
-                    -100, -99, -98, -95, -94, -93,
+                    -100, -99, -98, -95, -94, -93, HeavenlySkillSet.FLASH_ID,
                     2304, 3006, 3809,
                     2705, 2706, 2707, 2708, 2710, 2711, 2719,
                     3105, 3107, 1706, 503, 504 -> true;
@@ -199,27 +200,22 @@ public final class TechniqueCooldownManager {
         if (changedSkills) data.put(COOLDOWNS_KEY, cooldowns);
         return changed;
     }
-    public static boolean acceleratePhysicalCooldowns(
-            ServerPlayer player, int extraTicks) {
+    public static boolean acceleratePhysicalCooldowns(ServerPlayer player, int extraTicks) {
         if (extraTicks <= 0) return false;
         CompoundTag data = player.getPersistentData();
         long currentTick = now(player);
-        CompoundTag cooldowns =
-                data.getCompound(COOLDOWNS_KEY);
+        CompoundTag cooldowns = data.getCompound(COOLDOWNS_KEY);
         boolean changed = false;
         for (int skillId : MANAGED_SKILLS) {
             if (!usesCombatCooldown(skillId)) continue;
             String key = Integer.toString(skillId);
             long end = cooldowns.getLong(key);
             if (end > currentTick) {
-                cooldowns.putLong(
-                        key, Math.max(currentTick, end - extraTicks));
+                cooldowns.putLong(key, Math.max(currentTick, end - extraTicks));
                 changed = true;
             }
         }
-        if (changed) {
-            data.put(COOLDOWNS_KEY, cooldowns);
-        }
+        if (changed) data.put(COOLDOWNS_KEY, cooldowns);
         return changed;
     }
     public static boolean isSelectedPhysicalSkill(ServerPlayer player) {
@@ -261,8 +257,8 @@ public final class TechniqueCooldownManager {
         return getRemainingTicks(player, skillId) > 0;
     }
     public static void captureJcCooldown(ServerPlayer player, int skillId, int durationTicks) {
-        // Rush uses GrabManager's own cooldown after successful contact.
-        if (skillId == 108) return;
+        // Rush and Flash Step start their own successful-action timers.
+        if (skillId == 108 || skillId == HeavenlySkillSet.FLASH_ID) return;
         // Native procedure IDs are temporary; capture the corresponding Yuji skill instead.
         skillId = YujiShrineMoves.cooldownSkill(player, skillId);
         if (!isManaged(skillId) || durationTicks <= 0) return;

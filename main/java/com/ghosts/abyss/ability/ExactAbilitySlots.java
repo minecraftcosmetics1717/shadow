@@ -4,6 +4,7 @@ import com.ghosts.abyss.Abyss;
 import com.ghosts.abyss.combat.CombatManager;
 import com.ghosts.abyss.csm.CsmRoster;
 import com.ghosts.abyss.csm.CsmSpiritData;
+import com.ghosts.abyss.heavenlyrestriction.HeavenlySkillSet;
 import com.ghosts.abyss.network.PacketToggleAbsorbedTechnique;
 import com.ghosts.abyss.technique.TechniqueCooldownManager;
 import com.ghosts.abyss.tenshadows.TenShadowsSlotBindings;
@@ -152,6 +153,8 @@ public final class ExactAbilitySlots {
             return;
         }
         if (!canPress(p)) return;
+        // Full HR has exactly two abilities. Never redirect stale old bindings.
+        if (HeavenlySkillSet.active(p) && (ct != HeavenlySkillSet.TECHNIQUE || !HeavenlySkillSet.validSlot(binding))) return;
         // A GUI can swallow a physical key release. Once its cast is finished,
         // let a new key take ownership rather than leaving all slots locked.
         Held previous = HELD.get(p.getUUID());
@@ -207,7 +210,13 @@ public final class ExactAbilitySlots {
             }
             // Resolve via the real, non-permissive selector so all character-specific
             // availability checks, names, CE modifiers and forms remain authoritative.
-            if (spirit) {
+            boolean heavenly = HeavenlySkillSet.active(p);
+            if (heavenly) {
+                if (ct != HeavenlySkillSet.TECHNIQUE || !HeavenlySkillSet.validSlot(slot)) return;
+                // Exact HR selection uses the same TechniqueDecide call as the wheel,
+                // not the native/addon wheel's search for the next skill.
+                HeavenlySkillSet.describe(p, slot);
+            } else if (spirit) {
                 if (!selectSpirit(p, identity)) return;
             } else {
                 v.PlayerSelectCurseTechnique = slot;
@@ -218,6 +227,7 @@ public final class ExactAbilitySlots {
             if (!matches(p, ct, slot)) return;
             v = vars(p);
             if (v == null) return;
+            if (heavenly && !HeavenlySkillSet.canonical(v)) return;
             int skill = ct * 100 + slot;
             if ((!v.PhysicalAttack && TechniqueCooldownManager.getPostDomainRemainingTicks(p) > 0)
                     || TechniqueCooldownManager.isOnCooldown(p, skill)
@@ -253,8 +263,11 @@ public final class ExactAbilitySlots {
             // Cancel Domain is a long press owned by a KeyStart HEAD hook,
             // so it intentionally has PRESS_Z but no native skill number yet.
             accepted = d.getDouble("skill") != 0D || (slot == 21 && d.getBoolean("abyss_cancel_domain_auth") && d.getBoolean("PRESS_Z"));
-            // Mahito's instantaneous toggles also intentionally finish with skill=0.
-            committed = accepted || (ct == 15 && (slot == 12 || slot == 13 || slot == 15));
+            // Mahito's instantaneous toggles and a successful Flash Step finish with skill=0.
+            // Flash Step only starts its cooldown after actual movement; no held cast is needed.
+            committed = accepted || (ct == 15 && (slot == 12 || slot == 13 || slot == 15))
+                    || (heavenly && slot == HeavenlySkillSet.FLASH
+                        && TechniqueCooldownManager.isOnCooldown(p, HeavenlySkillSet.FLASH_ID));
             if (accepted) HELD.put(p.getUUID(), new Held(ct, binding, false, false, forward));
         } catch (RuntimeException ex) {
             Abyss.LOGGER.warn("Exact ability slot ct={} selection={} failed", ct, binding, ex);

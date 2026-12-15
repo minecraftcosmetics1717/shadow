@@ -30,7 +30,7 @@ public class KeybindConfig {
             int ct = tag.getInt("ct");
             int sel = tag.getInt("select");
             String name = tag.getString("name");
-            slots[i] = ct >= 0 && sel >= 0 && !CombatProfiles.removedSlot(sel)
+            slots[i] = ct >= -1 && sel >= 0 && !CombatProfiles.removedSlot(sel)
                     ? new Ability(ct, sel, name) : Ability.UNBOUND;
          }
       }

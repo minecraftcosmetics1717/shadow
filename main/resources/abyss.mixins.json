@@ -321,7 +321,18 @@
     "dash.DashCombatAccess",
     "dash.DashCombatGateMixin",
     "dash.DashTechniqueGateMixin",
-    "fallingblossom.FallingBlossomReleaseMixin"
+    "fallingblossom.FallingBlossomReleaseMixin",
+    "domain.DomainCastWarningMixin",
+    "heavenlyrestriction.HeavenlyAttackSpeedMixin",
+    "heavenlyrestriction.HeavenlySureHitMixin",
+    "heavenlyrestriction.HeavenlyDagonMixin",
+    "heavenlyrestriction.HeavenlyCourtMixin",
+    "heavenlyrestriction.HeavenlySkillSelectMixin",
+    "heavenlyrestriction.HeavenlySkillSelectMixin$WheelInput",
+    "heavenlyrestriction.HeavenlySkillSelectMixin$Guard",
+    "heavenlyrestriction.HeavenlySkillCatalogMixin",
+    "heavenlyrestriction.FlashStepKeyMixin",
+    "heavenlyrestriction.FlashStepKeyMixin$NativeGuard"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -351,7 +362,10 @@
     "client.CombatPreviewTechniqueKeyMixin",
     "client.NpcChainVisualMixin",
     "client.NpcChainRenderAccess",
-    "client.dash.DashBackstepHudMixin"
+    "client.dash.DashBackstepHudMixin",
+    "client.DomainCastClientGlowMixin",
+    "client.DomainCastGlowColorMixin",
+    "client.HeavenlyRestrictionRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

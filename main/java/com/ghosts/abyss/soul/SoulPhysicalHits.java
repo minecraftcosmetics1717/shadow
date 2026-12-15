@@ -1,5 +1,6 @@
 package com.ghosts.abyss.soul;
 
+import com.ghosts.abyss.combat.CombatImpact;
 import com.ghosts.abyss.vessel.VesselGhostState;
 import net.mcreator.jujutsucraft.init.JujutsucraftModItems;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
@@ -58,7 +59,7 @@ public final class SoulPhysicalHits {
         return source.getEntity() instanceof LivingEntity
                 && source.getDirectEntity() == source.getEntity()
                 && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
-                    || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
+                || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO));
     }
 
     private static boolean nativePhysical(DamageSource source, LivingEntity attacker) {
@@ -95,7 +96,13 @@ public final class SoulPhysicalHits {
         boolean melee = directMelee(original) && original.getEntity() == attacker;
         boolean physical = melee || nativePhysical(original, attacker);
         boolean yuji = physical && hasYujiTechnique(attacker);
-        boolean katana = physical && holdsKatana(attacker) && (melee || SWORD_CASTER.get() == attacker);
+        // Abyss uses its own swing resolver rather than JC's weak/strong sword
+        // procedures. Its exact scoped contact is just as much a sword hit.
+        // The offhand bridge makes holdsKatana read the actual attacking stack.
+        boolean abyssSwing = attacker instanceof ServerPlayer player
+                && CombatImpact.isResolvingHit(player, target);
+        boolean katana = physical && holdsKatana(attacker)
+                && (melee || SWORD_CASTER.get() == attacker || abyssSwing);
         if (!yuji && !katana) return recipient.hurt(converted, amount);
 
         Hit previous = ACTIVE.get();
@@ -109,7 +116,8 @@ public final class SoulPhysicalHits {
         }
         // Apply one separately attributed bonus after the ordinary hit resolves.
         // Fully CE-absorbed hits are accepted too; blocked/canceled hits are not.
-        if (hit.katana && hit.accepted && target.isAlive() && attacker.isAlive()) {
+        if (hit.katana && hit.accepted && target.isAlive() && attacker.isAlive()
+                && SoulAwareness.get(attacker) > 0) {
             SoulDamage.applyBonus(attacker, target, KATANA_SOUL_MULTIPLIER);
         }
         return result;

@@ -27,7 +27,7 @@ public class ModBlocks {
     public static final RegistryObject<Block> DOMAIN_SAND =
             register("domain_sand", () -> new DomainBlock(MapColor.SAND, SoundType.SAND,true));
     public static final RegistryObject<Block> DEEP_BLUE =
-            register("deep_blue", () -> new DomainBlock(MapColor.COLOR_BLUE,SoundType.SAND,false));
+            register("deep_blue", () -> new DomainBlock(MapColor.COLOR_BLUE,SoundType.SAND,true));
     public static final RegistryObject<Block> DOMAIN_SAND_BLACK =
             register("domain_sand_black", () -> new DomainBlock(MapColor.COLOR_BLACK, SoundType.SAND, false));
     public static final RegistryObject<Block> DOMAIN_GRAVEL =
@@ -84,10 +84,8 @@ public class ModBlocks {
             register("domain_sky_gamble", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.GAMBLE));
     public static final RegistryObject<Block> DOMAIN_SKY_BLOODWATER =
             register("domain_sky_bloodwater", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.BLOODWATER));
-
     public static final RegistryObject<Block> DOMAIN_SKY_SUKUNA =
             register("domain_sky_sukuna", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.SUKUNA));
-
     public static final RegistryObject<Block> SEWER_GRATE =
             register("sewer_grate", SewerGrateBlock::new);
     private static RegistryObject<Block> register(String name, Supplier<Block> block) {

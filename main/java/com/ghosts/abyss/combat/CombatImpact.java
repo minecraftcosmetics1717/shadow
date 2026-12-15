@@ -11,6 +11,7 @@ import net.mcreator.jujutsucraft.procedures.DamageFixProcedure;
 import net.mcreator.jujutsucraft.procedures.ChangeDamage1Procedure;
 import net.mcreator.jujutsucraft.procedures.ChangeDamage2Procedure;
 import net.mcreator.jujutsucraft.procedures.LogicAttackProcedure;
+import net.mcreator.jujutsucraft.procedures.SetAttributeMainhandProcedure;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -21,6 +22,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -56,6 +58,7 @@ public final class CombatImpact {
     private static final String[] CHAIN_TEMP_KEYS = {"onlyLiving", "onlyRanged", "DomainAttack",
             "target_type", "betrayal", "NameRanged", "NameRanged_ranged", "effectConfirm"};
     private static final boolean DEBUG_CHAIN = Boolean.getBoolean("abyss.debugChainHits");
+    private static final boolean DEBUG_COMBAT = Boolean.getBoolean("abyss.debugCombatDamage");
     private static void debugChain(ServerPlayer player, LivingEntity target, String message) {
         if (DEBUG_CHAIN) com.mojang.logging.LogUtils.getLogger().info("[Abyss chain] {} -> {}: {}",
                 player.getScoreboardName(), target.getScoreboardName(), message);
@@ -70,8 +73,9 @@ public final class CombatImpact {
             // Never continue applying the canceled swing to remaining targets.
             if (!CombatProfiles.eligible(player) || CombatManager.phase(player) != CombatManager.Phase.ATTACKING) break;
             if (target.isAlive()) {
-                double base = type == CombatProfiles.SHARPENED_PLAYFUL_CLOUD
-                        ? BASE_DAMAGE * SHARPENED_CLOUD_DAMAGE_MULTIPLIER : BASE_DAMAGE;
+                ItemStack weapon = offHand ? player.getOffhandItem() : player.getMainHandItem();
+                double base = CombatWeaponDamage.baseDamage(weapon, BASE_DAMAGE);
+                if (type == CombatProfiles.SHARPENED_PLAYFUL_CLOUD) base *= SHARPENED_CLOUD_DAMAGE_MULTIPLIER;
                 float health = target.getHealth(), absorption = target.getAbsorptionAmount();
                 resolveTarget(player, target, offHand, base, false, false);
                 // Include native JC damage reissues, but not canceled/parried contacts.
@@ -119,6 +123,9 @@ public final class CombatImpact {
         if (chain) {
             keys = java.util.Arrays.copyOf(TEMP_KEYS, TEMP_KEYS.length + CHAIN_TEMP_KEYS.length);
             System.arraycopy(CHAIN_TEMP_KEYS, 0, keys, TEMP_KEYS.length, CHAIN_TEMP_KEYS.length);
+        } else {
+            keys = java.util.Arrays.copyOf(TEMP_KEYS, TEMP_KEYS.length + 1);
+            keys[TEMP_KEYS.length] = "DomainAttack";
         }
         for (String key : keys) {
             Tag value = data.get(key);
@@ -133,10 +140,16 @@ public final class CombatImpact {
                 for (String key : CHAIN_TEMP_KEYS) data.remove(key);
                 data.putDouble("PASSIVE_POWERFIX", 0D);
             }
+            ItemStack weapon = player.getMainHandItem(); // scoped offhand bridge
+            if (!chain && !weapon.isEmpty()) SetAttributeMainhandProcedure.execute(weapon);
             data.putBoolean("attack", true);
+            data.putBoolean("DomainAttack", false);
             data.putDouble("Damage", baseDamage);
             data.putDouble("knockback", chain ? 0D : 0.25D);
-            data.putDouble("cnt6", 0D);
+            // A completed Abyss swing has reached its impact. JC ramps positive
+            // tool Power from 0 to 100% over cnt6=0..5; use the completed value.
+            // Chain contacts retain their own configured damage/charge behavior.
+            data.putDouble("cnt6", chain ? 0D : 5D);
             data.putDouble("effect", 0D);
             data.putBoolean("ignore", false);
             double skill = player.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY)
@@ -149,7 +162,12 @@ public final class CombatImpact {
             }
             if (combined && CursedToolNullification.tryRemoveOrb(target)) return true;
             DamageFixProcedure.execute(player);
-            double damage = data.getDouble("Damage")
+            // Vanilla sharpness/smite/bane are target-specific flat additions.
+            // Do not add them to JC's fixed-damage execution sword or chain.
+            double enchantment = !chain && !weapon.isEmpty()
+                    && !weapon.is(net.mcreator.jujutsucraft.init.JujutsucraftModItems.EXECUTIONERS_SWORD.get())
+                    ? EnchantmentHelper.getDamageBonus(weapon, target.getMobType()) : 0D;
+            double damage = (data.getDouble("Damage") + enchantment)
                     * ChangeDamage1Procedure.execute(player.level(), player, target)
                     * ChangeDamage2Procedure.execute();
             if (!Double.isFinite(damage) || damage <= 0D) {
@@ -160,12 +178,19 @@ public final class CombatImpact {
             // The combined chain has the same contact-based Infinity removal as ISoH.
             if (combined) target.removeEffect(JujutsucraftModMobEffects.INFINITY_EFFECT.get());
             float oldHealth = target.getHealth(), oldAbsorption = target.getAbsorptionAmount();
-            boolean accepted = target.hurt(new DamageSource(holder.get(), player), (float)Math.min(damage, Float.MAX_VALUE));
+            DamageSource source = new DamageSource(holder.get(), player);
+            boolean accepted = chain ? target.hurt(source, (float)Math.min(damage, Float.MAX_VALUE))
+                    : CombatComboDamage.hurt(player, target, source, (float)Math.min(damage, Float.MAX_VALUE));
             // JC may cancel the outer damage event and reissue its own damage.
-            boolean hit = accepted || (chain && (target.getHealth() < oldHealth
-                    || target.getAbsorptionAmount() < oldAbsorption));
+            boolean hit = accepted || (target.getHealth() < oldHealth
+                    || target.getAbsorptionAmount() < oldAbsorption);
             if (chain) debugChain(player, target, "damage=" + damage + ", accepted=" + accepted
                     + ", health " + oldHealth + " -> " + target.getHealth());
+            if (!chain && DEBUG_COMBAT) com.mojang.logging.LogUtils.getLogger().info(
+                    "[Abyss combat] {} -> {} hand={} item={} base={} JC={} enchantment={} requested={} health={} -> {} absorption={} -> {}",
+                    player.getScoreboardName(), target.getScoreboardName(), offHand ? "off" : "main",
+                    weapon.getItem(), baseDamage, data.getDouble("Damage"), enchantment, damage,
+                    oldHealth, target.getHealth(), oldAbsorption, target.getAbsorptionAmount());
             if (hit && combined && !target.isRemoved() && target.isAlive() && ChainController.active(player)) {
                 target.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.CANCEL_CURSED_TECHNIQUE.get(), 1, 0));
                 target.addEffect(new MobEffectInstance(JujutsucraftModMobEffects.UNSTABLE.get(), 10, 0));
