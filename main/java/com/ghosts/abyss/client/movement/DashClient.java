@@ -2,6 +2,7 @@ package com.ghosts.abyss.client.movement;
 
 import com.ghosts.abyss.client.VesselRenderContext;
 import com.ghosts.abyss.movement.dash.DashNetwork;
+import com.ghosts.abyss.movement.dash.DashLandingGuard;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -15,7 +16,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
@@ -36,7 +36,7 @@ public final class DashClient {
     private static final Map<UUID,Trail> TRAILS=new HashMap<>();
     private static final int FADE_TICKS=5, SEGMENTS=24;
     private static ClientLevel level;
-    private static int clock,cooldownEnd,cooldownLength=40;
+    private static int clock,cooldownEnd,cooldownLength=100;
     private static boolean down,nativeUnbound;
     private DashClient(){}
     private static final class Trail {
@@ -58,6 +58,15 @@ public final class DashClient {
         Entity entity=level.getEntity(p.entityId());if(entity==null||!entity.getUUID().equals(p.uuid()))return;
         if(p.direction().horizontalDistanceSqr()<.5D)return;
         TRAILS.put(p.uuid(),new Trail(p,entity.position()));
+        if(entity==Minecraft.getInstance().player)DashLandingGuard.begin(entity);
+    }
+    public static void velocity(DashNetwork.HorizontalMotion packet){
+        Minecraft mc=Minecraft.getInstance();
+        if(mc.player==null||mc.level==null||!mc.player.isAlive()||mc.player.isSpectator()
+                ||mc.player.getId()!=packet.entityId()||!mc.player.getUUID().equals(packet.uuid())
+                ||!Double.isFinite(packet.x())||!Double.isFinite(packet.z()))return;
+        Vec3 current=mc.player.getDeltaMovement();
+        mc.player.setDeltaMovement(packet.x(),current.y,packet.z());
     }
     public static void cooldown(DashNetwork.Cooldown p){cooldownEnd=clock+Math.max(0,p.remaining());cooldownLength=Math.max(1,p.total());}
     /** JC's existing backstep icon and nearby guard/double jump/flight overlays remain intact. */
@@ -71,6 +80,7 @@ public final class DashClient {
         if(!nativeUnbound&&mc.options!=null){JujutsucraftModKeyMappings.KEY_BACKSTEP.setKey(InputConstants.UNKNOWN);KeyMapping.resetMapping();nativeUnbound=true;}
         if(mc.level==null||mc.player==null||mc.getConnection()==null){down=false;return;}
         if(!mc.isPaused())clock++;
+        DashLandingGuard.observe(mc.player);
         TRAILS.entrySet().removeIf(entry->{Trail t=entry.getValue();Entity entity=level.getEntity(t.entityId);if(entity==null||!entity.getUUID().equals(entry.getKey())||!entity.isAlive())return true;
             if(t.end<0){t.last=entity.position();if(clock>=t.expectedEnd)t.end=clock;}
             return t.end>=0&&clock-t.end>=FADE_TICKS;});
@@ -82,11 +92,9 @@ public final class DashClient {
         }
         down=pressed;
     }
-    @SubscribeEvent public static void movement(MovementInputUpdateEvent e){
-        if(e.getEntity()!=Minecraft.getInstance().player||!localActive(Minecraft.getInstance()))return;
-        var input=e.getInput();input.forwardImpulse=0;input.leftImpulse=0;input.up=false;input.down=false;input.left=false;input.right=false;input.jumping=false;
-    }
-    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){TRAILS.clear();level=null;clock=0;cooldownEnd=0;cooldownLength=40;down=false;}
+    // Leave vanilla movement input untouched. Clearing forwardImpulse during a dash
+    // made LocalPlayer drop sprint even when the sprint/forward keys were still held.
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){TRAILS.clear();level=null;clock=0;cooldownEnd=0;cooldownLength=100;down=false;}
     @SubscribeEvent public static void render(RenderLevelStageEvent e){
         if(e.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES||TRAILS.isEmpty()||level==null||level!=Minecraft.getInstance().level)return;
         Vec3 camera=e.getCamera().getPosition();Matrix4f matrix=e.getPoseStack().last().pose();float partial=e.getPartialTick();
@@ -101,7 +109,7 @@ public final class DashClient {
                 // Follow actual entity motion while active; after stopping the wind fades in world space.
                 Vec3 center=t.end<0?entity.getPosition(partial):t.last;
                 double age=Math.max(0,clock-t.started+partial);
-                double length=Math.min(2.75D,.72D+age*.48D)*(1D+.15D*(1D-fade));
+                double length=Math.min(2.75D,.72D+age*.96D)*(1D+.15D*(1D-fade));
                 Vec3 origin=center.subtract(camera);
                 // Broad low and mid-body swept crescents, layered with short narrow white streamlines.
                 for(int sign:new int[]{-1,1}){

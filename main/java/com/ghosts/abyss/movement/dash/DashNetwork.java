@@ -19,13 +19,14 @@ import java.util.function.Supplier;
 /** Independent channel: existing ModNetwork registrations and packet IDs are unchanged. */
 @Mod.EventBusSubscriber(modid="abyss",bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class DashNetwork {
-    private static final String VERSION="1";
+    private static final String VERSION="2";
     private static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation("abyss","dash"),()->VERSION,VERSION::equals,VERSION::equals);
     private DashNetwork(){}
     @SubscribeEvent public static void register(FMLCommonSetupEvent e){
         CHANNEL.registerMessage(0,Request.class,Request::encode,Request::decode,Request::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(1,Pose.class,Pose::encode,Pose::decode,Pose::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(2,Cooldown.class,Cooldown::encode,Cooldown::decode,Cooldown::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3,HorizontalMotion.class,HorizontalMotion::encode,HorizontalMotion::decode,HorizontalMotion::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
     public static void request(int forward,int left){CHANNEL.sendToServer(new Request(forward,left));}
     static void pose(ServerPlayer p,boolean active,Vec3 direction,int ticks){
@@ -35,6 +36,15 @@ public final class DashNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(()->viewer),new Pose(p.getId(),p.getUUID(),true,direction,ticks));
     }
     static void cooldown(ServerPlayer p,int remaining,int total){CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Cooldown(remaining,total));}
+    static void velocity(ServerPlayer p,double x,double z){
+        CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new HorizontalMotion(p.getId(),p.getUUID(),x,z));
+    }
+    /** Horizontal-only motion update. Preserve local jumping/falling velocity at receipt time. */
+    public record HorizontalMotion(int entityId,UUID uuid,double x,double z){
+        static void encode(HorizontalMotion p,FriendlyByteBuf b){b.writeVarInt(p.entityId);b.writeUUID(p.uuid);b.writeDouble(p.x);b.writeDouble(p.z);}
+        static HorizontalMotion decode(FriendlyByteBuf b){return new HorizontalMotion(b.readVarInt(),b.readUUID(),b.readDouble(),b.readDouble());}
+        static void handle(HorizontalMotion p,Supplier<NetworkEvent.Context> s){var c=s.get();c.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->DashClient.velocity(p)));c.setPacketHandled(true);}
+    }
     private record Request(int forward,int left){
         static void encode(Request p,FriendlyByteBuf b){b.writeByte(p.forward);b.writeByte(p.left);}
         static Request decode(FriendlyByteBuf b){return new Request(b.readByte(),b.readByte());}

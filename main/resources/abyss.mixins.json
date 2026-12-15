@@ -301,7 +301,6 @@
     "SimpleDomainReworkMixin$NativeTerritory",
     "SimpleDomainReworkMixin$Dagon",
     "SimpleDomainReworkMixin$FishContact",
-    "simpledomain.SimpleDomainTechniqueGateMixin",
     "simpledomain.SimpleDomainPassiveGateMixin",
     "fallingblossom.FallingBlossomTickMixin",
     "fallingblossom.FallingBlossomActivationMixin",
@@ -321,7 +320,8 @@
     "dash.NativeBackstepKeyMixin",
     "dash.DashCombatAccess",
     "dash.DashCombatGateMixin",
-    "dash.DashTechniqueGateMixin"
+    "dash.DashTechniqueGateMixin",
+    "dash.DashLandingEffectMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

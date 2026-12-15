@@ -8,17 +8,20 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.Group;
 
+/** One owner of LogicStartProcedure's hasEffect redirects. Keep the native
+ * predicate and all unrelated checks intact. */
 @Mixin(targets = "net.mcreator.jujutsucraft.procedures.LogicStartProcedure", remap = false)
 public abstract class RyuBurnoutLogicMixin {
     @Inject(method = "execute", at = @At("HEAD"), cancellable = true, remap = false)
     private static void abyss$preserveDomainAndOtherTechniqueLocks(Entity entity,
-            CallbackInfoReturnable<Boolean> cir) {
+                                                                   CallbackInfoReturnable<Boolean> cir) {
         if (!(entity instanceof Player player)) return;
         if (RyuBurnout.isDomainSelected(player)
                 && (RyuBurnout.isDomainBurnoutLocked(player) || DomainCooldown.cannotExpand(player))) {
@@ -29,8 +32,8 @@ public abstract class RyuBurnoutLogicMixin {
         }
     }
 
-    // Only mask Unstable inside JC's start predicate. Never remove the actual effect,
-    // and never return true for the entire predicate: all other restrictions remain.
+    // Both mapped and SRG variants use the same predicate. Do not register a
+    // second redirect for Simple Domain or Falling Blossom on this procedure.
     @Group(name = "abyss$ryuUnstable", min = 1)
     @Redirect(method = "execute", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;m_21023_(Lnet/minecraft/world/effect/MobEffect;)Z",
@@ -47,10 +50,20 @@ public abstract class RyuBurnoutLogicMixin {
         return abyss$hasEffect(living, effect);
     }
 
+    @Unique
     private static boolean abyss$hasEffect(LivingEntity living, MobEffect effect) {
-        if (effect == JujutsucraftModMobEffects.UNSTABLE.get()
-                && living instanceof Player player && RyuBurnout.isDischargeSelected(player)) {
-            return false;
+        if (living instanceof Player player) {
+            // Mask the legacy cast-only restrictions; never remove the effects
+            // themselves, which are still required by the defensive systems.
+            if (effect == JujutsucraftModMobEffects.SIMPLE_DOMAIN.get()
+                    || effect == JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get()) {
+                return false;
+            }
+            // Retain Ryu's pre-existing discharge exception to burnout.
+            if (effect == JujutsucraftModMobEffects.UNSTABLE.get()
+                    && RyuBurnout.isDischargeSelected(player)) {
+                return false;
+            }
         }
         return living.hasEffect(effect);
     }
