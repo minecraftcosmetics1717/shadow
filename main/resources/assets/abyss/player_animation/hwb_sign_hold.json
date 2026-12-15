@@ -1,0 +1,13 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "hwb_sign_hold": {
+      "loop": true,
+      "animation_length": 1,
+      "bones": {
+        "right_arm": {"rotation": {"0.0": {"vector": [-79, -28, -5]}, "1.0": {"vector": [-79, -28, -5]}}},
+        "left_arm": {"rotation": {"0.0": {"vector": [-79, 28, 5]}, "1.0": {"vector": [-79, 28, 5]}}}
+      }
+    }
+  }
+}

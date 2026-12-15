@@ -25,7 +25,23 @@ public final class FallingBlossomController {
     private record Hit(Entity target,Entity caster){}
     private FallingBlossomController(){}
     public static boolean active(LivingEntity e){return e.hasEffect(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get());}
-    public static boolean available(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&active(p)&&!SimpleDomainController.nativeCast(p)&&!p.getPersistentData().getBoolean("hwb_active");}
+    public static boolean available(ServerPlayer p){return p.isAlive()&&!p.isSpectator()&&active(p)&&!com.ghosts.abyss.vessel.VesselPossession.isActive(p)&&!com.ghosts.abyss.vessel.VesselAwakening.isAwakening(p)&&!SimpleDomainController.nativeCast(p)&&!p.getPersistentData().getBoolean("hwb_active");}
+    /** Separate, server-authoritative toggle; mastery and CE prerequisites match JC. */
+    public static void toggle(ServerPlayer p){
+        if(active(p)){p.removeEffect(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get());return;}
+        if(!p.isAlive()||p.isSpectator()||com.ghosts.abyss.vessel.VesselPossession.isActive(p)
+                ||com.ghosts.abyss.vessel.VesselAwakening.isAwakening(p))return;
+        if(SimpleDomainController.nativeCast(p)||HollowWickerBasketEvents.protects(p))return;
+        var adv=p.server.getAdvancements().getAdvancement(new net.minecraft.resources.ResourceLocation("jujutsucraft","mastery_falling_blossom_emotion"));
+        if(adv==null||!p.getAdvancements().getOrStartProgress(adv).isDone()){
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("jujutsu.message.not_mastered"),true);return;
+        }
+        var v=p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+        if(v==null||v.PlayerCursePowerFormer<=50D||!ActiveTickConditionProcedure.execute(p))return;
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get(),-1,1,true,false,true));
+        var sound=net.minecraftforge.registries.ForgeRegistries.SOUND_EVENTS.getValue(new net.minecraft.resources.ResourceLocation("jujutsucraft","frame_set"));
+        if(sound!=null)p.level().playSound(null,p.blockPosition(),sound,net.minecraft.sounds.SoundSource.PLAYERS,1F,1F);
+    }
     public static void tick(ServerPlayer p){
         if(!available(p)||!ActiveTickConditionProcedure.execute(p)){
             p.removeEffect(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get());return;

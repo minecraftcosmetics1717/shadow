@@ -321,7 +321,7 @@
     "dash.DashCombatAccess",
     "dash.DashCombatGateMixin",
     "dash.DashTechniqueGateMixin",
-    "dash.DashLandingEffectMixin"
+    "fallingblossom.FallingBlossomReleaseMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",

@@ -10,7 +10,6 @@ import com.ghosts.abyss.vessel.VesselPossession;
 import net.mcreator.jujutsucraft.init.JujutsucraftModAttributes;
 import net.mcreator.jujutsucraft.init.JujutsucraftModMobEffects;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
-import net.mcreator.jujutsucraft.procedures.PlayAnimationProcedure;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -92,17 +91,16 @@ public final class HollowWickerBasketEvents {
             p.removeEffect(JujutsucraftModMobEffects.REVERSE_CURSED_TECHNIQUE.get());
         }
         SESSIONS.put(p.getUUID(),new Session(p));p.getPersistentData().putBoolean(ACTIVE,true);
-        pose(p,true);
+        HwbVisualNetwork.broadcast(p,true,isPerfect);
     }
-    private static void pose(ServerPlayer p,boolean start){
+    private static void clearLegacyPose(ServerPlayer p){
         var a=p.getAttribute(JujutsucraftModAttributes.ANIMATION_1.get());
         var b=p.getAttribute(JujutsucraftModAttributes.ANIMATION_2.get());
-        if(start){if(a!=null)a.setBaseValue(-16D);if(b!=null)b.setBaseValue(1D);PlayAnimationProcedure.execute(p.level(),p);}
-        else if(a!=null&&a.getBaseValue()==-16D){a.setBaseValue(0D);if(b!=null&&b.getBaseValue()==1D)b.setBaseValue(0D);}
+        if(a!=null&&a.getBaseValue()==-16D&&b!=null&&b.getBaseValue()==1D){a.setBaseValue(0D);b.setBaseValue(0D);}
     }
     public static void clearPlayer(ServerPlayer p){
         Session old=SESSIONS.remove(p.getUUID());boolean was=p.getPersistentData().getBoolean(ACTIVE);
-        p.getPersistentData().putBoolean(ACTIVE,false);if(old!=null||was)pose(p,false);
+        p.getPersistentData().putBoolean(ACTIVE,false);if(old!=null||was){clearLegacyPose(p);HwbVisualNetwork.broadcast(p,false,false);}
     }
     public static void clearPlayer(UUID id){Session s=SESSIONS.remove(id);if(s!=null)clearPlayer(s.owner);}
     public static void onPlayerTick(ServerPlayer p){
@@ -117,13 +115,8 @@ public final class HollowWickerBasketEvents {
             p.stopUsingItem();p.removeEffect(JujutsucraftModMobEffects.GUARD.get());
             // No artificial cooldown effects: gate the actual action entry points instead.
         }
-        // Restore the native sign while idle; do not overwrite Perfect Body attack/cast animations.
-        if(!s.perfect && p.tickCount%20==0)pose(p,true);
-        else if(s.perfect&&p.tickCount%20==0&&p.getPersistentData().getDouble("skill")==0D
-                &&!p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())){
-            var a=p.getAttribute(JujutsucraftModAttributes.ANIMATION_1.get());
-            if(a!=null&&a.getBaseValue()==0D)pose(p,true);
-        }
+        // Periodic state refresh also repairs tracking changes without restarting any animation.
+        if(p.tickCount%20==0)HwbVisualNetwork.broadcast(p,true,s.perfect);
     }
     public static void onPlayerHurtCancelHwb(LivingHurtEvent event){
         if(!(event.getEntity() instanceof ServerPlayer p)||!protects(p)||event.getAmount()<=0F)return;

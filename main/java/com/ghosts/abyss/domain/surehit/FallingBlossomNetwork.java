@@ -17,7 +17,7 @@ import java.util.function.Supplier;
 
 @Mod.EventBusSubscriber(modid="abyss",bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class FallingBlossomNetwork {
-    private static final String VERSION="1";
+    private static final String VERSION="2";
     private static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation("abyss","falling_blossom"),()->VERSION,VERSION::equals,VERSION::equals);
     private static int clientLevel=-1;
     private FallingBlossomNetwork(){}
@@ -26,6 +26,13 @@ public final class FallingBlossomNetwork {
     @SubscribeEvent public static void register(FMLCommonSetupEvent e){
         CHANNEL.registerMessage(0,Request.class,Request::encode,Request::decode,Request::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(1,Sync.class,Sync::encode,Sync::decode,Sync::handle,Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(2,Toggle.class,Toggle::encode,Toggle::decode,Toggle::handle,Optional.of(NetworkDirection.PLAY_TO_SERVER));
+    }
+    public static void toggle(){CHANNEL.sendToServer(new Toggle());}
+    public record Toggle(){
+        static void encode(Toggle p,FriendlyByteBuf b){}
+        static Toggle decode(FriendlyByteBuf b){return new Toggle();}
+        static void handle(Toggle p,Supplier<NetworkEvent.Context> s){var c=s.get();var player=c.getSender();if(player!=null)c.enqueueWork(()->FallingBlossomController.toggle(player));c.setPacketHandled(true);}
     }
     public static void request(boolean buy){CHANNEL.sendToServer(new Request(buy));}
     private static void sync(ServerPlayer p){RefinementPoints.sync(p);CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Sync(FallingBlossomRefinement.level(p)));}

@@ -117,16 +117,16 @@ public final class SimpleDomainController {
         if(s==null) { if(nativeCast(p))start(p); else lock(p,false); return; }
         if(!nativeCast(p)||!p.isAlive()||p.isSpectator()) {stop(p,false,null);return;}
         if(p.level()!=s.level||displaced(s)||p.isPassenger()||p.getAbilities().flying) {
-            stop(p,true,"Simple Domain canceled: position lost.");return;
+            stop(p,true,null);return;
         }
-        if(!ActiveTickConditionProcedure.execute(p)){stop(p,true,"Simple Domain ended.");return;}
+        if(!ActiveTickConditionProcedure.execute(p)){stop(p,true,null);return;}
         lock(p,true); p.setSprinting(false);
         long now=s.level.getGameTime();
         if(s.lastTick!=now) {
             s.lastTick=now;s.pressure.entrySet().removeIf(v->now-v.getValue().tick()>10L);
             double rate=s.pressure.values().stream().mapToDouble(Pressure::rate).max().orElse(0D);
             s.integrity=Math.max(0D,s.integrity-rate/20D);
-            if(s.integrity<=0D){stop(p,true,"Simple Domain shattered!");return;}
+            if(s.integrity<=0D){stop(p,true,null);return;}
         }
         // The native amplifier-zero marker also supports custom/third-party sure-hit checks.
         // Refresh all entities inside the ring, without replacing their own positive cast.
