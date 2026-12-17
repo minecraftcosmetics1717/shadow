@@ -32,7 +32,7 @@ final class ClashIntegrity {
 
     static double refinementMultiplier(double refinement) {
         if (!Double.isFinite(refinement)) refinement = 0D;
-        return 1D + Math.max(0D, Math.min(50D, refinement)) / 100D;
+        return 1D + Math.max(0D, Math.min(50D, refinement)) / 50D;
     }
 
     boolean shouldCollapse(double integrity, double power, double strongestOpponent) {

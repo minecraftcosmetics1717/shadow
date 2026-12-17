@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -241,15 +240,8 @@ public final class DomainClashController {
         MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(DomainEvents.DOMAIN_EFFECT_ID);
         MobEffectInstance domain = effect == null ? null : entity.getEffect(effect);
         if (domain == null) return 0D;
-        int strength = entity.hasEffect(MobEffects.DAMAGE_BOOST)
-                ? entity.getEffect(MobEffects.DAMAGE_BOOST).getAmplifier() : 0;
-        double power = strength + 10D;
-        if (domain.getAmplifier() > 0) power *= 1.15D;
-        if (skill == 27D) power *= 1.5D;
-        else if (skill == 29D) power *= 2D;
-        power *= ClashIntegrity.refinementMultiplier(entity.getPersistentData().getDouble("domain_refinement"));
         // Duration is deliberately absent: Abyss pauses duration during a clash.
-        return power;
+        return DomainClashPower.fullIntegrityPower(entity, skill, domain.getAmplifier());
     }
 
     /** Retain the existing public API for any other callers. */

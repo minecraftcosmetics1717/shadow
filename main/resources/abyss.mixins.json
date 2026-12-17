@@ -348,7 +348,15 @@
     "higuruma.HigurumaNpcCourtCompletionMixin$CourtAccess",
     "combat.NpcGuardBypassMixin",
     "blood.NpcPiercingBloodVisualMixin",
-    "ishigori.NpcGraniteBlastMixin"
+    "ishigori.NpcGraniteBlastMixin",
+    "domain.OpenDomainDominanceMixin",
+    "domain.OpenDomainDominanceMixin$ClosedStart",
+    "domain.OpeningDomainClashMixin",
+    "domain.OpeningDomainClashMixin$PaidHold",
+    "domain.OpeningDomainClashMixin$Lifecycle",
+    "domain.OpeningDomainClashMixin$SureHit",
+    "domain.OpeningDomainStartAccessor",
+    "domain.OpeningDomainCastAccessor"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
