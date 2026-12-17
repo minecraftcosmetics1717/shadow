@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -106,8 +107,13 @@ public final class HwbVisuals {
         VIEWS.put(s.uuid(), new View(s, clock));
     }
 
-    private static boolean matches(AbstractClientPlayer p, View v) {
+    private static boolean matches(LivingEntity p, View v) {
         return v != null && p.isAlive() && p.getId() == v.state.id() && p.level() == level;
+    }
+
+    /** Used by native NPC animation predicates; the synchronized session is the sole owner. */
+    public static boolean active(LivingEntity e) {
+        return matches(e, VIEWS.get(e.getUUID()));
     }
 
     /** Perfect Body keeps its actual combat arms free. Its rendered extra arms maintain the sign. */
@@ -161,11 +167,12 @@ public final class HwbVisuals {
         VertexConsumer out = BASKET_BUFFERS.getBuffer(BASKET_RENDER_TYPE);
         try {
             for (View v : VIEWS.values()) {
-                if (!(level.getEntity(v.state.id()) instanceof AbstractClientPlayer p)
+                if (!(level.getEntity(v.state.id()) instanceof LivingEntity p)
                         || !p.getUUID().equals(v.state.uuid()) || !matches(p, v)) continue;
                 Vec3 base = new Vec3(Mth.lerp(pt, p.xOld, p.getX()),
                         Mth.lerp(pt, p.yOld, p.getY()), Mth.lerp(pt, p.zOld, p.getZ())).subtract(cam);
                 double radius = Math.max(1.18D, p.getBbHeight() * .68D);
+                if(!(p instanceof AbstractClientPlayer))radius=Math.max(radius,p.getBbWidth()*.85D);
                 Vec3 center = base.add(0D, radius - .05D, 0D);
                 // Minecraft yaw increases from +Z towards -X. Keep the lattice upright
                 // and turn it with the interpolated look yaw, never with a time phase.
@@ -254,8 +261,8 @@ public final class HwbVisuals {
         double radial = radius + thickness * SIDE_COS[side];
         double perpendicular = thickness * SIDE_SIN[side];
         out.vertex(m, (float)(center.x + dx * radial + normal.x * perpendicular),
-                        (float)(center.y + dy * radial + normal.y * perpendicular),
-                        (float)(center.z + dz * radial + normal.z * perpendicular))
+                (float)(center.y + dy * radial + normal.y * perpendicular),
+                (float)(center.z + dz * radial + normal.z * perpendicular))
                 .color(red, green, blue, alpha).endVertex();
     }
 }

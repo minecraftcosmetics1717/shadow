@@ -332,7 +332,23 @@
     "heavenlyrestriction.HeavenlySkillSelectMixin$Guard",
     "heavenlyrestriction.HeavenlySkillCatalogMixin",
     "heavenlyrestriction.FlashStepKeyMixin",
-    "heavenlyrestriction.FlashStepKeyMixin$NativeGuard"
+    "heavenlyrestriction.FlashStepKeyMixin$NativeGuard",
+    "simpledomain.NpcDomainAwarenessMixin",
+    "simpledomain.SimpleDomainLearningGateMixin",
+    "simpledomain.AntiDomainRefinementUnlockMixin$Simple",
+    "simpledomain.AntiDomainRefinementUnlockMixin$Blossom",
+    "hwb.NpcHwbMixin$Key",
+    "hwb.NpcHwbMixin$Technique",
+    "hwb.NpcHwbMixin$Attack",
+    "hwb.NpcHwbMixin$Jcs",
+    "simpledomain.NpcDomainAwarenessMixin$Combat",
+    "simpledomain.NpcDomainAwarenessMixin$CounterDomain",
+    "simpledomain.NewShadowStyleRingMixin",
+    "higuruma.HigurumaNpcCourtCompletionMixin",
+    "higuruma.HigurumaNpcCourtCompletionMixin$CourtAccess",
+    "combat.NpcGuardBypassMixin",
+    "blood.NpcPiercingBloodVisualMixin",
+    "ishigori.NpcGraniteBlastMixin"
   ],
   "client": [
     "GojoVoidHoleScaleMixin",
@@ -365,7 +381,8 @@
     "client.dash.DashBackstepHudMixin",
     "client.DomainCastClientGlowMixin",
     "client.DomainCastGlowColorMixin",
-    "client.HeavenlyRestrictionRenderMixin"
+    "client.HeavenlyRestrictionRenderMixin",
+    "client.NpcHwbPoseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

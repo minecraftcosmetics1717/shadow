@@ -33,6 +33,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -41,7 +42,7 @@ import net.minecraftforge.network.NetworkHooks;
 import java.util.UUID;
 import java.util.List;
 
-/** One short-lived pillar per native player circle. The circle remains the JC attack source. */
+/** One short-lived pillar per native circle. The circle remains the JC attack source. */
 public final class JacobsLadderPillarEntity extends Entity {
     public static final int ACTIVE_TICKS = 24;
     public static final int FADE_TICKS = 5;
@@ -70,10 +71,18 @@ public final class JacobsLadderPillarEntity extends Entity {
     }
 
     public JacobsLadderPillarEntity(ServerLevel level, EntityJacobsLadderCircleEntity circle, ServerPlayer owner) {
+        this(level, circle, (LivingEntity)owner, false);
+    }
+
+    public JacobsLadderPillarEntity(ServerLevel level, EntityJacobsLadderCircleEntity circle, LivingEntity owner) {
         this(level, circle, owner, false);
     }
 
     public JacobsLadderPillarEntity(ServerLevel level, EntityJacobsLadderCircleEntity circle, ServerPlayer owner, boolean channel) {
+        this(level, circle, (LivingEntity)owner, channel);
+    }
+
+    private JacobsLadderPillarEntity(ServerLevel level, EntityJacobsLadderCircleEntity circle, LivingEntity owner, boolean channel) {
         this(JujutsuSlopEntities.JACOBS_LADDER_PILLAR.get(), level);
         entityData.set(CHANNEL, channel);
         circleId = circle.getUUID();
@@ -128,6 +137,12 @@ public final class JacobsLadderPillarEntity extends Entity {
     public static float descent(float time) { return Mth.clamp(time / DESCENT_TICKS, 0F, 1F); }
     public static float fade(float time) { return 1F - Mth.clamp((time - ACTIVE_TICKS) / FADE_TICKS, 0F, 1F); }
 
+    private boolean validOwner(LivingEntity owner, EntityJacobsLadderCircleEntity circle) {
+        if (!owner.isAlive() || owner.isRemoved() || owner.isSpectator() || owner.level() != level()) return false;
+        if (channel()) return owner instanceof ServerPlayer player && JacobsTrumpet.ownsCircle(player, circle);
+        return owner instanceof ServerPlayer || owner instanceof Mob;
+    }
+
     @Override public void tick() {
         super.tick();
         setDeltaMovement(Vec3.ZERO);
@@ -146,9 +161,8 @@ public final class JacobsLadderPillarEntity extends Entity {
         Entity circleEntity = circleId == null ? null : server.getEntity(circleId);
         Entity ownerEntity = ownerId == null ? null : server.getEntity(ownerId);
         if (!(circleEntity instanceof EntityJacobsLadderCircleEntity circle) || !circle.isAlive()
-                || !(ownerEntity instanceof ServerPlayer owner) || !owner.isAlive() || owner.isSpectator()
-                || (!channel() && age >= ACTIVE_TICKS + FADE_TICKS)
-                || (channel() && !JacobsTrumpet.ownsCircle(owner, circle))) {
+                || !(ownerEntity instanceof LivingEntity owner) || !validOwner(owner, circle)
+                || (!channel() && age >= ACTIVE_TICKS + FADE_TICKS)) {
             discard();
             return;
         }
@@ -179,7 +193,7 @@ public final class JacobsLadderPillarEntity extends Entity {
                     && withinCylinder(t.getBoundingBox(), r));
             targets.removeIf(t -> !LogicAttackProcedure.execute(server, circle, t));
             for (Entity target : targets) TechniqueExtinguishment.contact(this, target);
-            if ((age - DESCENT_TICKS) % HIT_INTERVAL == 0) pulse(server, circle, targets);
+            if ((age - DESCENT_TICKS) % HIT_INTERVAL == 0) pulse(server, circle, targets, owner instanceof Mob);
             barrierContact.tick(server, owner, this);
         }
     }
@@ -191,13 +205,12 @@ public final class JacobsLadderPillarEntity extends Entity {
                 || ownerId == null || ownerId.equals(target.getUUID())
                 || !(level() instanceof ServerLevel server)) return false;
         if (!(server.getEntity(circleId) instanceof EntityJacobsLadderCircleEntity circle) || !circle.isAlive()
-                || !(server.getEntity(ownerId) instanceof ServerPlayer owner) || !owner.isAlive()
-                || (channel() && !JacobsTrumpet.ownsCircle(owner, circle))) return false;
+                || !(server.getEntity(ownerId) instanceof LivingEntity owner) || !validOwner(owner, circle)) return false;
         AABB box = target.getBoundingBox();
         return box.maxY >= getY() - height() && box.minY <= getY() && withinCylinder(box, radius());
     }
 
-    private void pulse(ServerLevel server, EntityJacobsLadderCircleEntity circle, List<Entity> targets) {
+    private void pulse(ServerLevel server, EntityJacobsLadderCircleEntity circle, List<Entity> targets, boolean npcCast) {
         double radius = radius();
         CompoundTag data = circle.getPersistentData();
         // JC's normal DamageFix, effectConfirm=4, and target-specific multipliers.
@@ -221,7 +234,7 @@ public final class JacobsLadderPillarEntity extends Entity {
                         EffectConfirmProcedure.execute(server, point.x, point.y, point.z, circle, target));
                 if (target.isRemoved()) continue;
                 double amount = scaled * ChangeDamage1Procedure.execute(server, circle, target) * ChangeDamage2Procedure.execute();
-                if (channel() && isIncarnated(target)) amount *= 2D;
+                if ((channel() || npcCast) && isIncarnated(target)) amount *= 2D;
                 if (!(amount > 0D) || !Double.isFinite(amount)) continue;
                 if (target instanceof LivingEntity living) {
                     MahoragaAdaptation.prepareTechniqueGuard(living, "skill2815");

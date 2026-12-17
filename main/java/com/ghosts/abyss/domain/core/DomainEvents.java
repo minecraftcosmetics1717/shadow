@@ -5,7 +5,6 @@ import com.ghosts.abyss.domain.arena.DomainArenaBuilder;
 import com.ghosts.abyss.domain.clash.DomainClash;
 import com.ghosts.abyss.domain.clash.DomainClashController;
 import com.ghosts.abyss.domain.open.OpenDomainLifecycle;
-import com.ghosts.abyss.domain.surehit.DomainFishDebug;
 import com.ghosts.abyss.domain.surehit.DomainSureHit;
 import com.ghosts.abyss.domain.sync.DomainHudSync;
 import net.minecraft.resources.ResourceLocation;
@@ -453,7 +452,6 @@ public class DomainEvents {
         // Existing domain logic.
         DomainClashController.tick(domainLevel);
         DomainSureHit.tick(domainLevel);
-        DomainFishDebug.tick(domainLevel);
         DomainDecorations.tick(domainLevel);
     }
 

@@ -1,6 +1,7 @@
 package com.ghosts.abyss.domain.surehit;
 
 import com.ghosts.abyss.AbyssGamerules;
+import com.ghosts.abyss.phone.PhoneUnlocks;
 import com.ghosts.abyss.combat.chain.ChainController;
 import com.ghosts.abyss.reinforcement.CeEfficiency;
 import com.ghosts.abyss.rct.RctBurnout;
@@ -43,11 +44,11 @@ public final class HollowWickerBasketEvents {
     private HollowWickerBasketEvents(){}
     private static boolean perfect(Player p){return p.getPersistentData().getBoolean("perfect_body");}
     public static boolean protects(Entity e){
-        if(!(e instanceof ServerPlayer p))return false;
+        if(!(e instanceof ServerPlayer p))return NpcHollowWickerBasket.protects(e);
         Session s=SESSIONS.get(p.getUUID());
         return s!=null&&s.owner==p&&p.level()==s.level&&p.isAlive()&&!p.isSpectator()&&p.getPersistentData().getBoolean(ACTIVE);
     }
-    public static boolean locksActions(Entity e){return e instanceof ServerPlayer p&&protects(p)&&!perfect(p);}
+    public static boolean locksActions(Entity e){return e instanceof ServerPlayer p?protects(p)&&!perfect(p):NpcHollowWickerBasket.locksActions(e);}
     public static boolean explicitSureHit(Entity source){
         if(source==null)return false;
         var d=source.getPersistentData();
@@ -68,6 +69,24 @@ public final class HollowWickerBasketEvents {
         if(!Double.isFinite(available)||available<cost)return false;
         v.PlayerCursePower-=cost;v.syncPlayerVariables(p);return true;
     }
+    /** Read-only diagnostics; no CE is deducted here. */
+    public static String activationBlocker(ServerPlayer p){
+        if(!p.getPersistentData().getBoolean("unlocked_hwb"))return "Not learned";
+        if(!AbyssGamerules.isEnabled(p,AbyssGamerules.HOLLOW_WICKER_BASKET))return "Disabled by server";
+        if(!p.isAlive()||p.isSpectator())return "Invalid player state";
+        if(VesselAwakening.isAwakening(p)||VesselPossession.isActive(p))return "Vessel control unavailable";
+        if(p.hasEffect(JujutsucraftModMobEffects.BRAIN_DAMAGE.get()))return "Brain damage";
+        if(p.level().getGameTime()<p.getPersistentData().getLong(COOLDOWN))return "Hand sign recovering";
+        if(p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())||p.getPersistentData().getDouble("skill")!=0D)return "Another technique is active (skill="+p.getPersistentData().getDouble("skill")+")";
+        if(p.isUsingItem())return "Using an item";
+        if(!p.isCreative()){
+            var v=p.getCapability(JujutsucraftModVariables.PLAYER_VARIABLES_CAPABILITY).orElse(null);
+            if(v==null||v.PlayerCursePowerFormer<=0D)return "No cursed energy";
+            double balance=Math.min(v.PlayerCursePower,v.PlayerCursePower+v.PlayerCursePowerChange);
+            if(!Double.isFinite(balance)||balance<CeEfficiency.cost(p,CE_PER_INTERVAL))return "Not enough cursed energy";
+        }
+        return null;
+    }
     /** Existing client sends hold state for ordinary users, an edge for Perfect Body. */
     public static void request(ServerPlayer p,boolean requested){
         boolean isPerfect=perfect(p);
@@ -79,9 +98,10 @@ public final class HollowWickerBasketEvents {
         }
         if(!requested){clearPlayer(p);return;}
         if(protects(p))return;
-        if(!eligible(p)||p.level().getGameTime()<p.getPersistentData().getLong(COOLDOWN))return;
+        PhoneUnlocks.tryUnlockHwb(p);
+        String blocker=activationBlocker(p);
+        if(blocker!=null){p.displayClientMessage(Component.literal("Hollow Wicker Basket: "+blocker),true);return;}
         // Never interrupt a cast merely to start the hand sign. Perfect Body may cast after it is established.
-        if(p.hasEffect(JujutsucraftModMobEffects.CURSED_TECHNIQUE.get())||p.getPersistentData().getDouble("skill")!=0D||p.isUsingItem())return;
         if(!pay(p)){p.displayClientMessage(Component.literal("Not enough cursed energy for Hollow Wicker Basket."),true);return;}
         p.removeEffect(JujutsucraftModMobEffects.FALLING_BLOSSOM_EMOTION.get());
         if(SimpleDomainController.nativeCast(p))p.removeEffect(JujutsucraftModMobEffects.SIMPLE_DOMAIN.get());

@@ -8,7 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
@@ -19,6 +20,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -32,21 +34,17 @@ final class DischargeBeamTerrain {
     private static final double MUZZLE = .55D;
     private DischargeBeamTerrain() {}
 
-    /** One budget per beam lifetime, not per tick or aim change. */
     static double initialBudget(float charge) {
         double fraction = fraction(charge);
         return MIN_BUDGET + (MAX_BUDGET - MIN_BUDGET) * fraction * fraction;
     }
-
     private static double fraction(float charge) {
         return Float.isFinite(charge) ? Math.max(0D, Math.min(1D, charge)) : 0D;
     }
-
-    static double cut(ServerLevel level, ServerPlayer owner, Vec3 origin, Vec3 direction,
+    static double cut(ServerLevel level, LivingEntity owner, Vec3 origin, Vec3 direction,
                     double length, float radius, float charge, double remainingBudget) {
         if (!Double.isFinite(remainingBudget) || remainingBudget < 1D
-                || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
-                || level.dimension().equals(DomainDimension.ID) || QuestDimension.isQuestWorld(level)
+                || !terrainAllowed(level) || !ownerAllowed(level, owner)
                 || direction.lengthSqr() < .5D || !Double.isFinite(length) || length <= 0D
                 || !Float.isFinite(radius) || radius <= 0F) return remainingBudget;
         direction = direction.normalize();
@@ -58,31 +56,21 @@ final class DischargeBeamTerrain {
         int writeLimit = (int)Math.round(MIN_WRITES + (MAX_WRITES - MIN_WRITES) * fraction);
         Vec3 end = origin.add(direction.scale(length));
         Cut cut = new Cut(level, owner, origin, direction, radius, power, remainingBudget, writeLimit);
-
-        // Resolve the leading solid block first. If the face is too strong,
-        // do not clear its surrounding support blocks to circumvent that resistance.
         boolean resisted = false;
         for (int i = 0; i < passes && cut.canWrite(); i++) {
             BlockHitResult front = trace(level, owner, origin, end);
             if (front.getType() == HitResult.Type.MISS) break;
             double distance = Math.max(0D, Math.min(length, front.getLocation().subtract(origin).dot(direction)));
-            if (!cut.tryBreak(front.getBlockPos())) {
-                resisted = true;
-                break;
-            }
+            if (!cut.tryBreak(front.getBlockPos())) { resisted = true; break; }
             double start = Math.max(Math.min(MUZZLE, distance), distance - 1D);
             cut.sweep(start, distance, true);
         }
-        // Catch exposed contacts beside the visible beam. Do not remove the next
-        // center block, or undermine a resistant face in the side-only sweep.
         if (cut.canWrite()) {
             BlockHitResult front = trace(level, owner, origin, end);
             double visible = front.getType() == HitResult.Type.MISS ? length
                     : Math.max(0D, Math.min(length, front.getLocation().subtract(origin).dot(direction)));
             cut.blockedCenter = front.getType() == HitResult.Type.BLOCK ? front.getBlockPos() : null;
             if (cut.blockedCenter != null) {
-                // Also respect the next face if a tick ended at the pass limit.
-                // One full voxel's axial extent keeps this sweep off its support ring.
                 if (resisted || !cut.canBreak(cut.blockedCenter)) {
                     cut.protectSupport = true;
                     visible = Math.max(0D, visible - 2D * cut.axialHalf - .001D);
@@ -92,21 +80,17 @@ final class DischargeBeamTerrain {
         }
         return cut.budget;
     }
-
-    /** Shared per-stream budget, with a controller-wide write allowance. */
     record SegmentResult(double budget, int writes, BlockHitResult contact) {}
-
-    static SegmentResult cutSegment(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 to,
+    static SegmentResult cutSegment(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 to,
                                     float radius, float charge, double budget, int allowance) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
         BlockHitResult hit = trace(level, owner, from, to);
-        if (length < 1E-6 || allowance <= 0 || budget < 1D || !terrainAllowed(level))
+        if (length < 1E-6 || allowance <= 0 || budget < 1D || !terrainAllowed(level) || !ownerAllowed(level, owner))
             return new SegmentResult(budget, 0, hit);
         Vec3 dir = delta.scale(1D / length);
         Cut cut = new Cut(level, owner, from, dir, radius,
                 MIN_POWER + (MAX_POWER - MIN_POWER) * fraction(charge), budget, allowance);
-        // A stream moves only through a clear segment. Never skip a solid contact.
         for (int pass = 0; pass < 2 && cut.canWrite() && hit.getType() == HitResult.Type.BLOCK; pass++) {
             if (!cut.tryBreak(hit.getBlockPos())) break;
             hit = trace(level, owner, from, to);
@@ -114,22 +98,20 @@ final class DischargeBeamTerrain {
         double visible = hit.getType() == HitResult.Type.MISS ? length
                 : Math.max(0D, hit.getLocation().subtract(from).dot(dir));
         if (hit.getType() == HitResult.Type.BLOCK) {
-            cut.blockedCenter = hit.getBlockPos();
-            cut.protectSupport = true;
+            cut.blockedCenter = hit.getBlockPos(); cut.protectSupport = true;
             visible = Math.max(0D, visible - 2D * cut.axialHalf - .001D);
         }
         if (visible > .001D && cut.canWrite()) cut.sweep(0D, visible, false);
         return new SegmentResult(cut.budget, allowance - cut.writesLeft, trace(level, owner, from, to));
     }
-
     static boolean terrainAllowed(ServerLevel level) {
         return level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
                 && !level.dimension().equals(DomainDimension.ID) && !QuestDimension.isQuestWorld(level);
     }
-
-    /** Finite, nearest-first destruction work for one Multiple Granite Blast impact.
-     * Candidate blocks are collected once; later ticks resume rather than rescan.
-     * Flight and ordinary Granite Blast keep their existing power and budgets. */
+    // Forge's BreakEvent requires a Player. NPCs use the mob-griefing hook instead.
+    private static boolean ownerAllowed(ServerLevel level, LivingEntity owner) {
+        return owner instanceof Player || ForgeEventFactory.getMobGriefingEvent(level, owner);
+    }
     static final class ImpactWork {
         private static final int MAX_CHECKS_PER_TICK = 96;
         private final Vec3 center, direction;
@@ -138,15 +120,10 @@ final class DischargeBeamTerrain {
         private final java.util.List<BlockPos> candidates = new java.util.ArrayList<>();
         private double budget;
         private int next;
-
         ImpactWork(ServerLevel level, Vec3 center, Vec3 direction, float radius, float charge) {
-            this.center = center;
-            this.direction = direction;
-            this.radius = radius;
+            this.center = center; this.direction = direction; this.radius = radius;
             double f = fraction(charge);
-            // A separate blast reserve lets a stopped stream actually crater its impact.
-            this.budget = 24D + 36D * f * f;
-            this.power = 7.5D + 4.5D * f;
+            this.budget = 24D + 36D * f * f; this.power = 7.5D + 4.5D * f;
             if (!terrainAllowed(level)) return;
             int r = (int)Math.ceil(radius + 1D);
             BlockPos base = BlockPos.containing(center);
@@ -159,9 +136,8 @@ final class DischargeBeamTerrain {
             }
             candidates.sort(java.util.Comparator.comparingDouble(pos -> Vec3.atCenterOf(pos).distanceToSqr(center)));
         }
-
-        int tick(ServerLevel level, ServerPlayer owner, int allowance) {
-            if (!terrainAllowed(level) || allowance <= 0 || budget < 1D || next >= candidates.size()) return 0;
+        int tick(ServerLevel level, LivingEntity owner, int allowance) {
+            if (!terrainAllowed(level) || !ownerAllowed(level, owner) || allowance <= 0 || budget < 1D || next >= candidates.size()) return 0;
             Cut cut = new Cut(level, owner, center, direction, radius, power, budget, allowance);
             int checked = 0;
             while (cut.canWrite() && next < candidates.size() && checked++ < MAX_CHECKS_PER_TICK) {
@@ -170,8 +146,6 @@ final class DischargeBeamTerrain {
                 Vec3 target = Vec3.atCenterOf(pos);
                 if (!MultipleDischargeEntity.loaded(level, center, target)) continue;
                 BlockHitResult contact = trace(level, owner, center, target);
-                // The struck face may break if the blast can overcome it. Other solid
-                // blocks still shield the blocks behind them until actually removed.
                 if (contact.getType() == HitResult.Type.BLOCK && !contact.getBlockPos().equals(pos)) continue;
                 cut.tryBreak(pos);
             }
@@ -179,14 +153,12 @@ final class DischargeBeamTerrain {
             return allowance - cut.writesLeft;
         }
     }
-
-    private static BlockHitResult trace(ServerLevel level, ServerPlayer owner, Vec3 from, Vec3 to) {
+    private static BlockHitResult trace(ServerLevel level, LivingEntity owner, Vec3 from, Vec3 to) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
     }
-
     private static final class Cut {
         final ServerLevel level;
-        final ServerPlayer owner;
+        final LivingEntity owner;
         final Vec3 origin, direction;
         final double radius, power, axialHalf;
         final LongOpenHashSet visited = new LongOpenHashSet();
@@ -195,20 +167,16 @@ final class DischargeBeamTerrain {
         int writesLeft;
         BlockPos blockedCenter;
         boolean protectSupport;
-
-        Cut(ServerLevel level, ServerPlayer owner, Vec3 origin, Vec3 direction, double radius, double power, double budget, int writeLimit) {
+        Cut(ServerLevel level, LivingEntity owner, Vec3 origin, Vec3 direction, double radius, double power, double budget, int writeLimit) {
             this.level = level; this.owner = owner; this.origin = origin; this.direction = direction;
             this.radius = radius; this.power = power; this.budget = budget; this.writesLeft = writeLimit;
             axialHalf = .5D * (Math.abs(direction.x) + Math.abs(direction.y) + Math.abs(direction.z));
         }
-
         void sweep(double from, double to, boolean impact) {
             if (!canWrite() || to < from) return;
-            visited.clear(); // previously enclosed blocks can become exposed on the next pass
+            visited.clear();
             int steps = Math.max(1, (int)Math.ceil(to - from));
             double padding = radius + .5D;
-            // Iterate local neighborhoods along the ray, not the large diagonal AABB
-            // of the entire 48-block beam. Deduplicate blocks within each sweep.
             for (int i = 0; i <= steps && canWrite(); i++) {
                 double t = from + (to - from) * i / steps;
                 Vec3 sample = origin.add(direction.scale(t));
@@ -226,20 +194,13 @@ final class DischargeBeamTerrain {
                                     + Math.abs(z - blockedCenter.getZ()) == 1) continue;
                             double projection = (x + .5D - origin.x) * direction.x
                                     + (y + .5D - origin.y) * direction.y + (z + .5D - origin.z) * direction.z;
-                            // Flat axial bounds: don't use a spherical cap to cut
-                            // an extra layer behind the impact or behind the caster.
                             if (projection + axialHalf <= from + 1E-7D && to > from) continue;
                             if (projection - axialHalf > to + 1E-7D) continue;
                             if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) continue;
                             BlockState state = level.getBlockState(pos);
-                            if (!eligible(pos, state)) continue;
-                            if (!intersects(x, y, z, from, to)) continue;
-                            // A radial contact must be reachable from the visible axis;
-                            // a protected side wall must not let the beam cut behind it.
+                            if (!eligible(pos, state) || !intersects(x, y, z, from, to)) continue;
                             double along = Math.max(from, Math.min(to, projection));
                             Vec3 axis = origin.add(direction.scale(along));
-                            // Pull the ray start just in front of the hit face to avoid
-                            // starting inside the surviving center block at the endpoint.
                             if (impact || along >= to - 1E-7D) axis = axis.subtract(direction.scale(.001D));
                             Vec3 center = Vec3.atCenterOf(pos);
                             BlockHitResult hit = trace(level, owner, axis, center);
@@ -250,10 +211,6 @@ final class DischargeBeamTerrain {
                 }
             }
         }
-
-        // Minimum distance from the actual beam segment to the voxel AABB.
-        // The distance function is convex; its derivative is monotonic. This
-        // includes corner contacts without treating the entire bounding cube as hit.
         boolean intersects(int x, int y, int z, double from, double to) {
             double lo = from, hi = to;
             for (int i = 0; i < 18; i++) {
@@ -270,11 +227,9 @@ final class DischargeBeamTerrain {
             double dz = outside(origin.z + direction.z * t, z);
             return dx * dx + dy * dy + dz * dz < radius * radius;
         }
-
         static double outside(double coord, int min) {
             return coord < min ? coord - min : coord > min + 1D ? coord - min - 1D : 0D;
         }
-
         boolean eligible(BlockPos pos, BlockState state) {
             if (state.isAir() || state.hasBlockEntity() || state.is(JC_BARRIER)
                     || state.getBlock() instanceof LiquidBlock) return false;
@@ -283,28 +238,28 @@ final class DischargeBeamTerrain {
             double hardness = StructuralResistance.materialHardness(level, pos, state);
             return Double.isFinite(hardness) && hardness >= 0D && hardness <= power;
         }
-
         boolean canWrite() { return writesLeft > 0 && budget >= 1D; }
-
         double resistance(BlockPos pos, BlockState state) {
             if (!eligible(pos, state)) return Double.POSITIVE_INFINITY;
             int support = StructuralResistance.support(level, pos, neighbor);
             return StructuralResistance.effective(StructuralResistance.materialHardness(level, pos, state), support);
         }
-
+        boolean allowed(BlockPos pos) {
+            return canWrite() && level.isInWorldBounds(pos) && level.hasChunkAt(pos)
+                    && (!(owner instanceof Player player) || level.mayInteract(player, pos));
+        }
         boolean canBreak(BlockPos pos) {
-            if (!canWrite() || !level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.mayInteract(owner, pos)) return false;
+            if (!allowed(pos)) return false;
             double effective = resistance(pos, level.getBlockState(pos));
             return effective <= power && 1D + effective <= budget;
         }
-
         boolean tryBreak(BlockPos pos) {
-            if (!canWrite() || !level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.mayInteract(owner, pos)) return false;
+            if (!allowed(pos)) return false;
             BlockState state = level.getBlockState(pos);
             double effective = resistance(pos, state);
             double cost = 1D + effective;
             if (effective > power || cost > budget) return false;
-            if (MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, owner))) return false;
+            if (owner instanceof Player player && MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player))) return false;
             if (level.getBlockState(pos) != state) return false;
             if (!level.destroyBlock(pos, false, owner)) return false;
             budget = Math.max(0D, budget - cost);

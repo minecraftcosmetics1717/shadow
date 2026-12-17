@@ -5,6 +5,7 @@ import com.ghosts.abyss.domain.clash.RefinementPoints;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -22,7 +23,7 @@ import java.util.function.Supplier;
 
 @Mod.EventBusSubscriber(modid="abyss",bus=Mod.EventBusSubscriber.Bus.MOD)
 public final class SimpleDomainNetwork {
-    private static final String VERSION="1";
+    private static final String VERSION="3";
     private static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(new ResourceLocation("abyss","simple_domain"),()->VERSION,VERSION::equals,VERSION::equals);
     private SimpleDomainNetwork(){}
     @SubscribeEvent public static void register(FMLCommonSetupEvent e){
@@ -35,7 +36,11 @@ public final class SimpleDomainNetwork {
         RefinementPoints.sync(p);
         CHANNEL.send(PacketDistributor.PLAYER.with(()->p),new Refinement(SimpleDomainRefinement.level(p)));
     }
-    static void pose(ServerPlayer p,Ring ring){CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->p),ring);}
+    // Same wire format and renderer, including periodic updates for new trackers.
+    static void pose(LivingEntity p,Ring ring){
+        if(p instanceof ServerPlayer player) CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(()->player),ring);
+        else CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(()->p),ring);
+    }
     public record Request(boolean buy){
         static void encode(Request p,FriendlyByteBuf b){b.writeBoolean(p.buy);}
         static Request decode(FriendlyByteBuf b){return new Request(b.readBoolean());}
@@ -46,9 +51,12 @@ public final class SimpleDomainNetwork {
         static Refinement decode(FriendlyByteBuf b){return new Refinement(b.readVarInt());}
         static void handle(Refinement p,Supplier<NetworkEvent.Context> s){var c=s.get();c.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->SimpleDomainVisuals.refinement(p.level)));c.setPacketHandled(true);}
     }
-    public record Ring(int entityId,UUID uuid,boolean active,Vec3 center,float integrity,int remaining,int capacity){
-        static void encode(Ring p,FriendlyByteBuf b){b.writeVarInt(p.entityId);b.writeUUID(p.uuid);b.writeBoolean(p.active);b.writeDouble(p.center.x);b.writeDouble(p.center.y);b.writeDouble(p.center.z);b.writeFloat(p.integrity);b.writeVarInt(p.remaining);b.writeVarInt(p.capacity);}
-        static Ring decode(FriendlyByteBuf b){return new Ring(b.readVarInt(),b.readUUID(),b.readBoolean(),new Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readVarInt());}
+    public record Ring(int entityId,UUID uuid,boolean active,Vec3 center,float integrity,int remaining,int capacity,boolean mobile,double radius,boolean style){
+        public Ring(int entityId,UUID uuid,boolean active,Vec3 center,float integrity,int remaining,int capacity,boolean mobile){
+            this(entityId,uuid,active,center,integrity,remaining,capacity,mobile,SimpleDomainController.RADIUS,false);
+        }
+        static void encode(Ring p,FriendlyByteBuf b){b.writeVarInt(p.entityId);b.writeUUID(p.uuid);b.writeBoolean(p.active);b.writeDouble(p.center.x);b.writeDouble(p.center.y);b.writeDouble(p.center.z);b.writeFloat(p.integrity);b.writeVarInt(p.remaining);b.writeVarInt(p.capacity);b.writeBoolean(p.mobile);b.writeDouble(p.radius);b.writeBoolean(p.style);}
+        static Ring decode(FriendlyByteBuf b){return new Ring(b.readVarInt(),b.readUUID(),b.readBoolean(),new Vec3(b.readDouble(),b.readDouble(),b.readDouble()),b.readFloat(),b.readVarInt(),b.readVarInt(),b.readBoolean(),b.readDouble(),b.readBoolean());}
         static void handle(Ring p,Supplier<NetworkEvent.Context> s){var c=s.get();c.enqueueWork(()->DistExecutor.unsafeRunWhenOn(Dist.CLIENT,()->()->SimpleDomainVisuals.receive(p)));c.setPacketHandled(true);}
     }
 }

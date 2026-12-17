@@ -15,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +35,7 @@ public final class DomainExtinguishment {
     private final Map<DomainInstance, Contact> contacts = new HashMap<>();
     private final Set<DomainInstance> queued = new HashSet<>();
 
-    public void tick(ServerLevel level, ServerPlayer owner, JacobsLadderPillarEntity pillar) {
+    public void tick(ServerLevel level, LivingEntity owner, JacobsLadderPillarEntity pillar) {
         if (level.dimension().equals(DomainDimension.ID)) {
             contacts.clear();
             return;

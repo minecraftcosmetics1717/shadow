@@ -3,12 +3,16 @@ package com.ghosts.abyss.mixin;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstance;
 import com.ghosts.abyss.domain.surehit.SimpleDomainController;
+import com.ghosts.abyss.domain.surehit.NewShadowStyleRings;
+import com.ghosts.abyss.domain.surehit.NpcHollowWickerBasket;
+import com.ghosts.abyss.domain.surehit.NpcDomainAwareness;
 import net.mcreator.jujutsucraft.entity.SeaSerpentEntity;
 import net.mcreator.jujutsucraft.network.JujutsucraftModVariables;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
@@ -23,17 +27,24 @@ public final class SimpleDomainReworkMixin {
     @Mixin(targets="net.mcreator.jujutsucraft.procedures.KeySimpleDomainOnKeyPressedProcedure",remap=false)
     public static class Key {
         @Inject(method="execute(Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/entity/Entity;)V",at=@At("RETURN"),remap=false)
-        private static void abyss$afterKey(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){if(e instanceof ServerPlayer p)SimpleDomainController.afterKey(p);}
+        private static void abyss$afterKey(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){
+            if(e instanceof ServerPlayer p)SimpleDomainController.afterKey(p);
+            else if(e instanceof Mob mob)SimpleDomainController.afterNpcKey(mob);
+        }
     }
     @Mixin(targets="net.mcreator.jujutsucraft.procedures.SimpleDomainEffectStartedappliedProcedure",remap=false)
     public static class Particles {
         @Inject(method="execute(Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/entity/Entity;)V",at=@At("HEAD"),cancellable=true,remap=false)
-        private static void abyss$noNativeRing(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){if(e instanceof Player)ci.cancel();}
+        private static void abyss$noNativeRing(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){if(NewShadowStyleRings.isSkill(e)||e instanceof Player||SimpleDomainController.managesNpc(e)||NpcHollowWickerBasket.knows(e))ci.cancel();}
     }
     @Mixin(targets="net.mcreator.jujutsucraft.procedures.SimpleDomainOnEffectActiveTickProcedure",remap=false)
     public static class Tick {
         @Inject(method="execute(Lnet/minecraft/world/level/LevelAccessor;DDDLnet/minecraft/world/entity/Entity;)V",at=@At("HEAD"),cancellable=true,remap=false)
-        private static void abyss$replaceTick(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){if(e instanceof Player p&&SimpleDomainController.nativeCast(p))ci.cancel();}
+        private static void abyss$replaceTick(LevelAccessor world,double x,double y,double z,Entity e,CallbackInfo ci){
+            // Native NSS owns its duration, range and attack timing. Only its dust ring is replaced.
+            if(NewShadowStyleRings.isSkill(e))return;
+            if(e instanceof LivingEntity living&&(e instanceof Player||SimpleDomainController.managesNpc(e)||NpcHollowWickerBasket.knows(e))&&SimpleDomainController.nativeCast(living))ci.cancel();
+        }
     }
     @Mixin(targets="net.mcreator.jujutsucraft.procedures.LogicAttackDomainProcedure",remap=false)
     public static class Target {
@@ -45,8 +56,9 @@ public final class SimpleDomainReworkMixin {
     @Mixin(targets="com.ghosts.abyss.domain.surehit.DomainNeutralization",remap=false)
     public static class Arena {
         // Only called after DomainSureHit has checked for clashes, defeated owners and active domains.
-        @Inject(method="refresh(Lnet/minecraft/server/level/ServerLevel;Lcom/ghosts/abyss/domain/core/DomainInstance;)V",at=@At("HEAD"),remap=false)
+        @Inject(method="refresh(Lnet/minecraft/server/level/ServerLevel;Lcom/ghosts/abyss/domain/core/DomainInstance;)V",at=@At("RETURN"),remap=false)
         private static void abyss$pressure(ServerLevel level,DomainInstance inst,CallbackInfo ci){
+            NpcDomainAwareness.beforeSureHit(level,inst);
             if(level!=null&&inst!=null&&inst.skillDomain!=12D&&inst.skillDomain!=27D)SimpleDomainController.territory(level,level.getEntity(inst.ownerId),Vec3.atCenterOf(inst.arenaCenter),DomainDimension.INNER_RADIUS);
         }
     }
