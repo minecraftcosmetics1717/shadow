@@ -32,6 +32,8 @@ public final class DomainSkyGeometry {
                 case GAMBLE -> GambleSky.create();
                 case BLOODWATER -> BloodwaterSky.create();
                 case SUKUNA -> SukunaSky.create();
+                case ANGEL -> AngelSky.create();
+                case PLUM -> PlumSky.create();
             };
             SKIES.put(type, sky);
         }

@@ -731,6 +731,21 @@ public class DomainLifecycle {
     }
 
 
+    /** Forced destruction, including when the caster is no longer present. */
+    public static void breakDomainByOwnerId(UUID ownerId) {
+        // Open domains have no barrier to shatter.
+        if (OpenDomainLifecycle.isActive(ownerId)) {
+            endByOwnerId(ownerId);
+            return;
+        }
+        DomainInstance inst = DomainInstanceManager.getByOwner(ownerId);
+        if (inst == null) return;
+        // Keep the normal endByOwnerId method/mixin target intact. This flag
+        // belongs to the actual arena and survives its safe evacuation retry.
+        inst.collapseSoundRequested = true;
+        endByOwnerId(ownerId);
+    }
+
     public static void endByOwnerId(UUID ownerId) {
         var currentServer =
                 net.minecraftforge.server.ServerLifecycleHooks
@@ -743,6 +758,7 @@ public class DomainLifecycle {
         }
         DomainInstance inst = DomainInstanceManager.getByOwner(ownerId);
         if (inst == null) return;
+        boolean broken = inst.collapseSoundRequested;
 
         MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
@@ -766,6 +782,8 @@ public class DomainLifecycle {
                     returnLevel,
                     inst);
 
+            if (broken) DomainBreakSound.collapse(domainLevel, returnLevel, inst);
+
             // Never destroy an arena containing a player.
             if (hasLivingEntitiesInArena(server, domainLevel, inst)) {
 
@@ -787,6 +805,8 @@ public class DomainLifecycle {
                     domainLevel, inst);
             DomainArenaService.unloadArena(
                     domainLevel, inst);
+        } else if (broken) {
+            DomainBreakSound.collapse(null, returnLevel, inst);
         }
 
 
@@ -857,6 +877,15 @@ public class DomainLifecycle {
     }
 
     public static void end(LivingEntity entity) {
+        endInternal(entity, false);
+    }
+
+    /** A domain is broken, rather than manually cancelled or naturally expired. */
+    public static void breakDomain(LivingEntity entity) {
+        endInternal(entity, true);
+    }
+
+    private static void endInternal(LivingEntity entity, boolean broken) {
         if (entity.level().isClientSide) return;
         if (entity.getPersistentData().getBoolean("abyss_domain_transferring")) return;
 // End open domains through their own lifecycle.
@@ -882,6 +911,7 @@ public class DomainLifecycle {
                     entity.getUUID())) {
 
                 arena.participants.remove(entity.getUUID());
+                DomainBreakSound.afterParticipantExit(level, arena, entity, broken);
                 TechniqueCooldownManager.startPostDomainCooldown(entity);
                 entity.getPersistentData().putBoolean(
                         "abyss_domain_clashing", false
@@ -924,6 +954,9 @@ public class DomainLifecycle {
         ServerLevel returnLevel = server.getLevel(asOwner.returnDim);
         if (returnLevel == null) returnLevel = server.overworld();
 
+        // A mixed clash can temporarily promote an open caster to arena owner.
+        // Losing that open cast should remain silent, even during evacuation.
+        broken = broken && DomainBreakSound.isClosedCaster(asOwner, entity);
         LivingEntity winner = null;
         if (domainLevel != null) {
             winner = DomainClash.findActiveDomainInArena(domainLevel, asOwner, entity.getUUID());
@@ -932,12 +965,17 @@ public class DomainLifecycle {
         if (winner != null) {
             DomainClash.transferOwnership(
                     asOwner, entity, winner, domainLevel);
+            DomainBreakSound.afterParticipantExit(domainLevel, asOwner, entity, broken);
             clearCastState(entity);
             // The defeated caster suffers technique burnout.
             TechniqueCooldownManager.startPostDomainCooldown(entity);
             DomainCooldown.apply(entity);
             return;
         }
+        // A vessel that won with an open domain now removes the temporary
+        // closed shell. Its open domain itself is NOT ending.
+        boolean shatter = broken || DomainBreakSound.vesselConversionRequested(asOwner, entity);
+        if (shatter) asOwner.collapseSoundRequested = true;
         entity.getPersistentData().putDouble("x_pos_doma", asOwner.overworldCenter.x);
         entity.getPersistentData().putDouble("y_pos_doma", asOwner.overworldCenter.y);
         entity.getPersistentData().putDouble("z_pos_doma", asOwner.overworldCenter.z);
@@ -950,6 +988,8 @@ public class DomainLifecycle {
                     domainLevel,
                     returnLevel,
                     asOwner);
+
+            if (shatter) DomainBreakSound.collapse(domainLevel, returnLevel, asOwner);
 
             // Do not remove the arena if a player
             // has not successfully returned.
@@ -980,6 +1020,8 @@ public class DomainLifecycle {
             DomainArenaService.unloadArena(
                     domainLevel,
                     asOwner);
+        } else if (shatter) {
+            DomainBreakSound.collapse(null, returnLevel, asOwner);
         }
 
         DomainOverworldCleanup.triggerJcDomainBreak(returnLevel, asOwner.overworldCenter);

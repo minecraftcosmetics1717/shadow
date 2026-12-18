@@ -71,7 +71,7 @@ public class DomainArenaBuilder {
             case 19 -> ModBlocks.DOMAIN_SKY_WOMB.get().defaultBlockState(); // Naoya
             case 24 -> ModBlocks.DOMAIN_SNOW.get().defaultBlockState(); // Uraume
             case 27 -> ModBlocks.DOMAIN_BIRCH.get().defaultBlockState(); // Higuruma (base; rim handled in placeFloor)
-            case 28 -> ModBlocks.DOMAIN_WHITE.get().defaultBlockState(); // Angel
+            case 28 -> ModBlocks.DOMAIN_SANDSTONE.get().defaultBlockState(); // Angel
             case 29 -> ModBlocks.DOMAIN_SKY_GAMBLE.get().defaultBlockState(); // Hakari
             case 38 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState(); // Uro
             case 39 -> ModBlocks.DOMAIN_SKY_WHITE.get().defaultBlockState(); // Yorozu
@@ -86,7 +86,7 @@ public class DomainArenaBuilder {
         return switch (id) {
             case 1 -> ModBlocks.DOMAIN_SKY_SUKUNA.get().defaultBlockState(); // Sukuna
             case 2 -> ModBlocks.DOMAIN_SKY_INFINITE_VOID.get().defaultBlockState(); // Gojo
-            case 4 -> ModBlocks.DOMAIN_MOUNTAIN.get().defaultBlockState(); // Jogo
+            case 4 -> ModBlocks.DOMAIN_MOUNTAIN_DEEPSLATE.get().defaultBlockState(); // Jogo
             case 5 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState(); // Yuta
             case 6 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState(); // Megumi
             case 8 -> ModBlocks.DOMAIN_SKY_DAY.get().defaultBlockState(); // Dagon (no blue_sky block yet)
@@ -98,9 +98,9 @@ public class DomainArenaBuilder {
             case 15 -> ModBlocks.DOMAIN_SKY_MAHITO.get().defaultBlockState(); // Mahito
             case 18 -> ModBlocks.DOMAIN_SKY_WOMB.get().defaultBlockState(); // Kenjaku
             case 19 -> ModBlocks.DOMAIN_SKY_WOMB.get().defaultBlockState(); // Naoya
-            case 24 -> ModBlocks.DOMAIN_SKY_WHITE.get().defaultBlockState(); // Uraume
+            case 24 -> ModBlocks.DOMAIN_SKY_PLUM.get().defaultBlockState(); // Uraume
             case 27 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState(); // Higuruma
-            case 28 -> ModBlocks.DOMAIN_SKY_WHITE.get().defaultBlockState(); // Angel
+            case 28 -> ModBlocks.DOMAIN_SKY_ANGEL.get().defaultBlockState(); // Angel
             case 29 -> ModBlocks.DOMAIN_SKY_GAMBLE.get().defaultBlockState(); // Hakari
             case 38 -> ModBlocks.DOMAIN_SKY_BLACK.get().defaultBlockState(); // Uro
             case 39 -> ModBlocks.DOMAIN_SKY_WHITE.get().defaultBlockState(); // Yorozu

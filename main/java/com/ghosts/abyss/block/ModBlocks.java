@@ -31,11 +31,11 @@ public class ModBlocks {
     public static final RegistryObject<Block> DOMAIN_SAND_BLACK =
             register("domain_sand_black", () -> new DomainBlock(MapColor.COLOR_BLACK, SoundType.SAND, false));
     public static final RegistryObject<Block> DOMAIN_GRAVEL =
-            register("domain_gravel", () -> new DomainBlock(MapColor.STONE, SoundType.SAND,false));
-    public static final RegistryObject<Block> DOMAIN_RED =
-            register("domain_red", () -> new DomainBlock(MapColor.COLOR_RED, SoundType.STONE,false));
+            register("domain_gravel", () -> new DomainBlock(MapColor.STONE, SoundType.STONE,false));
+    public static final RegistryObject<Block> DOMAIN_SANDSTONE =
+            register("domain_sandstone", () -> new DomainBlock(MapColor.SAND, SoundType.STONE,true));
     public static final RegistryObject<Block> DOMAIN_FLOWER =
-            register("domain_flower", () -> new DomainBlock(MapColor.COLOR_PINK, SoundType.GRASS,false));
+            register("domain_flower", () -> new DomainBlock(MapColor.COLOR_PINK, SoundType.GRASS,true));
     public static final RegistryObject<Block> DOMAIN_GRASS =
             register("domain_grass", DomainGrassBlock::new);
     public static final RegistryObject<Block> DOMAIN_SHORT_GRASS =
@@ -86,8 +86,13 @@ public class ModBlocks {
             register("domain_sky_bloodwater", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.BLOODWATER));
     public static final RegistryObject<Block> DOMAIN_SKY_SUKUNA =
             register("domain_sky_sukuna", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.SUKUNA));
+    public static final RegistryObject<Block> DOMAIN_SKY_ANGEL =
+            register("domain_sky_angel", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.ANGEL));
+    public static final RegistryObject<Block> DOMAIN_SKY_PLUM =
+            register("domain_sky_plum", () -> new DomainSkyBlock(DomainSkyBlock.SkyType.PLUM));
     public static final RegistryObject<Block> SEWER_GRATE =
             register("sewer_grate", SewerGrateBlock::new);
+
     private static RegistryObject<Block> register(String name, Supplier<Block> block) {
         RegistryObject<Block> reg = BLOCKS.register(name, block);
         ITEMS.register(name, () -> new BlockItem(reg.get(), new Item.Properties()));

@@ -6,6 +6,7 @@ import com.ghosts.abyss.domain.arena.DomainArenaService;
 import com.ghosts.abyss.domain.clash.DomainClash;
 import com.ghosts.abyss.domain.clash.DomainClashPower;
 import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.DomainBreakSound;
 import com.ghosts.abyss.domain.core.DomainCooldown;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstance;
@@ -397,6 +398,11 @@ public final class OpeningDomainClash {
         showSynchronizedProgress(now);
     }
 
+    /** Read-only identification of the open-domain caster in a mixed opening clash. */
+    public static boolean isOpenContender(DomainInstance inst, UUID casterId) {
+        return inst != null && casterId != null && casterId.equals(OPEN_CONTENDERS.get(inst));
+    }
+
     /** Suppress the temporary arena's sure-hit, including its startup/evacuation ticks. */
     public static boolean suppressSureHit(DomainInstance inst) {
         if (inst == null) return false;
@@ -424,7 +430,11 @@ public final class OpeningDomainClash {
             CONVERSIONS.put(inst, new Conversion(id, origin));
             // Never use end(winner): it treats the surviving caster as a defeated caster.
             // This path already retries evacuation without releasing an occupied slot.
-            DomainLifecycle.endByOwnerId(id);
+            if (DomainBreakSound.openVictoryRequested(inst, id)) {
+                DomainLifecycle.breakDomainByOwnerId(id);
+            } else {
+                DomainLifecycle.endByOwnerId(id);
+            }
         }
         for (var entry : new ArrayList<>(CONVERSIONS.entrySet())) {
             DomainInstance inst = entry.getKey(); Conversion c = entry.getValue();

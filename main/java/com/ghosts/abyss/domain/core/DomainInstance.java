@@ -13,6 +13,10 @@ public class DomainInstance {
     public UUID ownerId;
     public boolean ownerEntryConfirmed = false;
     public boolean clashTimerPaused = false;
+    // Sound state is scoped to this exact arena, never to a recycled slot.
+    UUID openVictorySoundOwner;
+    boolean collapseSoundRequested = false;
+    boolean collapseSoundPlayed = false;
     public double skillDomain;
     public long nextChimeraSpawnTick = 0L;
     public final BlockPos arenaCenter;          // in domain dim

@@ -54,6 +54,9 @@ public class DomainEvents {
         if (server == null) return;
 
         final java.util.UUID ownerId = entity.getUUID();
+        // Record the actual cast while its owner still exists. A delayed cleanup
+        // may run after the vessel or its mixed-clash registration disappears.
+        final boolean closed = DomainBreakSound.isClosedCaster(inst, entity);
         if (entity.getPersistentData().getBoolean("abyss_domain_end_scheduled")) return;
         entity.getPersistentData().putBoolean("abyss_domain_end_scheduled", true);
 
@@ -81,7 +84,10 @@ public class DomainEvents {
             }
             if (ref != null) {
                 ref.getPersistentData().putBoolean("abyss_domain_transferring", false);
-                DomainLifecycle.end(ref);
+                if (closed) DomainLifecycle.breakDomain(ref);
+                else DomainLifecycle.end(ref);
+            } else if (closed) {
+                DomainLifecycle.breakDomainByOwnerId(ownerId);
             } else {
                 DomainLifecycle.endByOwnerId(ownerId);
             }
@@ -247,6 +253,7 @@ public class DomainEvents {
             TechniqueCooldownManager.startPostDomainCooldown(entity);
             // Remove the dead challenger's domain from the clash.
             arena.participants.remove(deadId);
+            DomainBreakSound.afterParticipantExit(level, arena, entity, true);
 
             entity.getPersistentData().putBoolean(
                     "abyss_domain_clashing", false
@@ -372,7 +379,8 @@ public class DomainEvents {
         entity.getPersistentData().putBoolean(
                 "abyss_domain_pending", false);
 
-        DomainLifecycle.end(entity);
+        // An actual effect removal (outside guarded internal cleanup) is forced.
+        DomainLifecycle.breakDomain(entity);
 
         if (hadAbyssDomain) {
             DomainCooldown.apply(entity);
@@ -425,7 +433,12 @@ public class DomainEvents {
 
         entity.getPersistentData().putBoolean(
                 "abyss_domain_pending", false);
-        DomainLifecycle.end(entity);
+        // Vanilla/natural expiration is silent unless JC explicitly marked defeat.
+        if (entity.getPersistentData().getBoolean("DomainDefeated")) {
+            DomainLifecycle.breakDomain(entity);
+        } else {
+            DomainLifecycle.end(entity);
+        }
 
         if (hadAbyssDomain) {
             DomainCooldown.apply(entity);

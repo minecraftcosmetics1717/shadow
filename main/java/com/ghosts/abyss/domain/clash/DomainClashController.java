@@ -3,6 +3,7 @@ package com.ghosts.abyss.domain.clash;
 import com.ghosts.abyss.domain.DomainDecorations;
 import com.ghosts.abyss.domain.arena.DomainArenaBuilder;
 import com.ghosts.abyss.domain.arena.DomainArenaService;
+import com.ghosts.abyss.domain.core.DomainBreakSound;
 import com.ghosts.abyss.domain.core.DomainCooldown;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainEvents;
@@ -121,7 +122,13 @@ public final class DomainClashController {
                 casters.put(p.entityId, entity);
             }
 
-            for (UUID id : inactiveIds) inst.participants.remove(id);
+            for (UUID id : inactiveIds) {
+                LivingEntity departed = DomainArenaService.findLivingIn(level, id);
+                inst.participants.remove(id);
+                boolean defeated = departed != null && (!departed.isAlive()
+                        || departed.getPersistentData().getBoolean("DomainDefeated"));
+                DomainBreakSound.afterParticipantExit(level, inst, departed, defeated);
+            }
             if (!inactiveIds.isEmpty()) DomainDecorations.sync(level, inst);
             if (state != null) {
                 state.damage.keySet().removeIf(id -> !inst.participants.contains(id));
@@ -206,8 +213,7 @@ public final class DomainClashController {
                     if (loser == null || !loser.isAlive()) continue;
                     // Existing lifecycle handles effect removal, arena transfer,
                     // ownership, cooldowns, decorations, and final evacuation.
-                    // No additional sound is played.
-                    DomainLifecycle.end(loser);
+                    DomainLifecycle.breakDomain(loser);
                     DomainCooldown.apply(loser);
                     loser.getPersistentData().putBoolean("abyss_domain_clash_active", false);
                     state.damage.remove(id);

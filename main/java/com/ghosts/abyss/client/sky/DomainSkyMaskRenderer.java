@@ -79,8 +79,8 @@ public final class DomainSkyMaskRenderer {
                 float[] oldFogColor = RenderSystem.getShaderFogColor().clone();
                 try {
                     DomainSkyFog.apply(mc);
-                    if (type == SkyType.BLOODWATER) {
-                        // Its depth darkness is baked into the gradient, not world fog.
+                    if (type == SkyType.BLOODWATER || type == SkyType.ANGEL || type == SkyType.PLUM) {
+                        // These skies bake their colors into the gradient, independent of world fog.
                         RenderSystem.setShaderFogStart(10000F);
                         RenderSystem.setShaderFogEnd(10001F);
                     }

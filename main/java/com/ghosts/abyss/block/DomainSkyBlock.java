@@ -24,6 +24,8 @@ public class DomainSkyBlock extends Block {
         GAMBLE,
         NIGHT,
         SUKUNA,
+        ANGEL,
+        PLUM,
         BLOODWATER
     }
 
@@ -31,7 +33,11 @@ public class DomainSkyBlock extends Block {
 
     public DomainSkyBlock(SkyType skyType) {
         super(BlockBehaviour.Properties.of()
-                .mapColor((skyType == SkyType.BLOODWATER || skyType == SkyType.SUKUNA) ? MapColor.COLOR_RED : MapColor.COLOR_LIGHT_BLUE)
+                .mapColor(switch (skyType) {
+                    case BLOODWATER, SUKUNA, PLUM -> MapColor.COLOR_RED;
+                    case ANGEL -> MapColor.COLOR_YELLOW;
+                    default -> MapColor.COLOR_LIGHT_BLUE;
+                })
                 .strength(-1.0F, 3600000.0F)
                 .noLootTable()
                 .noOcclusion()

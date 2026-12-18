@@ -3,6 +3,7 @@ package com.ghosts.abyss.domain.open;
 import com.ghosts.abyss.AbyssGamerules;
 import com.ghosts.abyss.domain.clash.DomainClashController;
 import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.DomainBreakSound;
 import com.ghosts.abyss.domain.core.DomainCooldown;
 import com.ghosts.abyss.domain.core.DomainDimension;
 import com.ghosts.abyss.domain.core.DomainInstance;
@@ -92,6 +93,11 @@ public final class OpenDomainDominance {
 
     /** The cast has already reached commitment. Treat the instantly lost barrier as a defeated domain. */
     public static void rejectClosed(LivingEntity caster) {
+        rejectClosed(caster, true);
+    }
+
+    private static void rejectClosed(LivingEntity caster, boolean playSound) {
+        if (playSound) DomainBreakSound.rejected(caster);
         DomainLifecycle.clearCastState(caster);
         caster.getPersistentData().putBoolean("abyss_domain_clash_active", false);
         caster.getPersistentData().putDouble("skill_domain", 0D);
@@ -122,12 +128,12 @@ public final class OpenDomainDominance {
         for (UUID id : casters) {
             LivingEntity caster = locate(server, inst, id);
             if (caster == null || !caster.isAlive() || caster.isDeadOrDying()) continue;
-            rejectClosed(caster);
+            rejectClosed(caster, false);
         }
         DomainClashController.reset(inst.slot);
         // Existing safe path: restore the shell snapshot, return occupants and items,
         // and keep the slot loaded if evacuation has to be retried.
-        DomainLifecycle.endByOwnerId(inst.ownerId);
+        DomainLifecycle.breakDomainByOwnerId(inst.ownerId);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
