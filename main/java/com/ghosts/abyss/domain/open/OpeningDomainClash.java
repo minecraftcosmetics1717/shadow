@@ -103,22 +103,6 @@ public final class OpeningDomainClash {
         if (charging(c, c.tick())) CHARGES.put(caster.getUUID(), c);
     }
 
-    private static LivingEntity nearestOpening(LivingEntity closed, int firstTick, int now) {
-        LivingEntity nearest = null;
-        double best = Double.POSITIVE_INFINITY;
-        for (Paid p : PAID.values()) {
-            if (!p.open() || firstTick > p.tick() || !ready(p) || !near(closed, p.caster())) continue;
-            double dist = closed.distanceToSqr(p.caster());
-            if (dist < best) { nearest = p.caster(); best = dist; }
-        }
-        for (Charge c : CHARGES.values()) {
-            if (!c.open() || !charging(c, now) || !near(closed, c.caster())) continue;
-            double dist = closed.distanceToSqr(c.caster());
-            if (dist < best) { nearest = c.caster(); best = dist; }
-        }
-        return nearest;
-    }
-
     /** Runs after the real 20-tick hold and successful CE payment. */
     public static boolean reserve(LivingEntity caster, double domainId, Vec3 center, double catchRadius) {
         if (dispatching || !(caster.level() instanceof ServerLevel level) || !level.dimension().equals(Level.OVERWORLD)
@@ -133,12 +117,10 @@ public final class OpeningDomainClash {
         Charge charge = CHARGES.get(caster.getUUID());
         int first = charge != null && charge.caster() == caster && charge.domainId() == domainId
                 && charge.open() == open && now - charge.tick() <= 1 ? charge.firstTick() : now;
-        if (!open) {
-            LivingEntity opponent = nearestOpening(caster, first, now);
-            if (opponent == null) return false;
-            // Decide strength against the actual selected pair at END of this tick.
-            // Do not reject against a different nearby opener due to entity tick order.
-        }
+        // Defer ALL ordinary overworld openings to the end of this server tick.
+        // Otherwise a closed NPC can teleport a reacting player before the player
+        // has had its technique tick, making a simultaneous counter impossible.
+        // Solo casts still establish on the tick on which their hold completes.
         PAID.put(caster.getUUID(), new Paid(caster, level, domainId, open, center, catchRadius, first, now));
         d.putDouble(RESERVED_SKILL, domainId * 100D + 20D);
         CHARGES.remove(caster.getUUID());
@@ -229,7 +211,7 @@ public final class OpeningDomainClash {
         try { DomainLifecycle.startAbyssDomain(p.caster(), p.domainId(), p.center(), p.catchRadius()); }
         finally { dispatching = false; }
         if (p.caster().level() == p.level() && !p.caster().isRemoved()
-                && DomainInstanceManager.getByOwner(p.caster().getUUID()) == null) lose(p);
+                && !registered(p.caster())) lose(p);
     }
 
     private static boolean existingArena(Paid closed) {
@@ -242,44 +224,70 @@ public final class OpeningDomainClash {
         }
         return false;
     }
-    private static void startPair(Paid open, Paid closed) {
-        if (!ready(open) || !ready(closed)) return;
-        if (!eligible(closed.caster(), closed.domainId(), open.caster())) {
-            forget(closed); OpenDomainDominance.rejectClosed(closed.caster()); startNormal(open); return;
-        }
-        if (existingArena(closed) || OpenDomainDominance.overlapsOpen(closed.caster().getUUID(), closed.level().dimension(),
-                closed.center(), AbyssDomainCast.OVERWORLD_RADIUS)) {
-            // An established arena/open territory is not a fresh opening clash.
-            startNormal(open); startNormal(closed); return;
-        }
-        forget(open); forget(closed);
-        prepare(closed);
-        dispatching = true;
-        try { DomainLifecycle.startAbyssDomain(closed.caster(), closed.domainId(), closed.center(), closed.catchRadius()); }
-        finally { dispatching = false; }
-        DomainInstance inst = DomainInstanceManager.getByOwner(closed.caster().getUUID());
-        ServerLevel arena = closed.level().getServer().getLevel(DomainDimension.ID);
-        LivingEntity owner = inst == null || arena == null ? null : DomainArenaService.findLivingIn(arena, inst.ownerId);
-        if (inst == null || owner == null || !owner.isAlive()) {
-            // Native creation/teleport failed; never fabricate a second arena or charge again.
-            startNormal(open);
-            if (inst == null) lose(closed);
-            return;
-        }
-        prepare(open);
-        DomainClash.joinAsClashParticipant(open.caster(), open.level(), inst);
-        if (!inst.participants.contains(open.caster().getUUID()) || open.caster().level() != arena
-                || !open.caster().hasEffect(JujutsucraftModMobEffects.DOMAIN_EXPANSION.get())) {
-            if (open.caster().level() == open.level()) {
-                if (!(open.caster() instanceof ServerPlayer player) || !live(player, open.level())
-                        || !establishPaidOpen(player)) lose(open);
+    private static void startPair(Paid arenaCast, Paid challenger) {
+        if (!ready(arenaCast) || !ready(challenger) || arenaCast.open()) return;
+        if (!eligiblePair(arenaCast.caster(), arenaCast.domainId(), arenaCast.open(),
+                challenger.caster(), challenger.domainId(), challenger.open())) {
+            // Revalidate the mixed pair before teleporting either participant.
+            if (challenger.open()) {
+                forget(arenaCast);
+                OpenDomainDominance.rejectClosed(arenaCast.caster());
+                startNormal(challenger);
+            } else {
+                startNormal(arenaCast);
+                startNormal(challenger);
             }
             return;
         }
-        OPEN_CONTENDERS.put(inst, open.caster().getUUID());
-        // Both opening domains were compared at the normal clash amplifier of 1.
-        // The freshly created closed owner may still be awaiting entry confirmation.
+        if (existingArena(arenaCast) || OpenDomainDominance.overlapsOpen(arenaCast.caster().getUUID(),
+                arenaCast.level().dimension(), arenaCast.center(), AbyssDomainCast.OVERWORLD_RADIUS)) {
+            // Preserve ordinary interaction with an arena that already exists.
+            if (challenger.open()) {
+                startNormal(challenger);
+                startNormal(arenaCast);
+            } else {
+                startNormal(arenaCast);
+                startNormal(challenger);
+            }
+            return;
+        }
+        forget(arenaCast);
+        prepare(arenaCast);
+        dispatching = true;
+        try {
+            DomainLifecycle.startAbyssDomain(arenaCast.caster(), arenaCast.domainId(),
+                    arenaCast.center(), arenaCast.catchRadius());
+        } finally { dispatching = false; }
+        DomainInstance inst = DomainInstanceManager.getByOwner(arenaCast.caster().getUUID());
+        ServerLevel arena = arenaCast.level().getServer().getLevel(DomainDimension.ID);
+        LivingEntity owner = inst == null || arena == null ? null : DomainArenaService.findLivingIn(arena, inst.ownerId);
+        if (inst == null || owner == null || !owner.isAlive()) {
+            // Let native entry recovery handle an instance already claimed.
+            // The counter has paid once; never invoke its charging code a second time.
+            if (inst == null) lose(arenaCast);
+            if (challenger.open()) startNormal(challenger);
+            else lose(challenger);
+            return;
+        }
+        if (!ready(challenger)) { lose(challenger); return; }
+        forget(challenger);
+        prepare(challenger);
+        DomainClash.joinAsClashParticipant(challenger.caster(), challenger.level(), inst);
+        // Mobs can be replaced during dimension transfer. Validate the destination
+        // entity, not the old object from the overworld.
+        LivingEntity arrived = DomainArenaService.findLivingIn(arena, challenger.caster().getUUID());
         var effect = JujutsucraftModMobEffects.DOMAIN_EXPANSION.get();
+        if (!inst.participants.contains(challenger.caster().getUUID()) || arrived == null
+                || !arrived.isAlive() || !arrived.hasEffect(effect)) {
+            if (challenger.open() && challenger.caster() instanceof ServerPlayer player
+                    && player.level() == challenger.level() && live(player, challenger.level())
+                    && establishPaidOpen(player)) return;
+            lose(challenger);
+            return;
+        }
+        if (challenger.open()) OPEN_CONTENDERS.put(inst, challenger.caster().getUUID());
+        // Both participants should begin at the clash amplifier used by the power
+        // calculation, even before the arena owner's delayed arrival verification.
         var old = owner.getEffect(effect);
         if (old == null || old.getAmplifier() < 1) {
             owner.addEffect(new MobEffectInstance(effect, AbyssDomainCast.DURATION_TICKS, 1, false, false, true));
@@ -288,7 +296,10 @@ public final class OpeningDomainClash {
 
     private static boolean eligiblePair(LivingEntity first, double firstId, boolean firstOpen,
                                         LivingEntity second, double secondId, boolean secondOpen) {
-        if (firstOpen == secondOpen || first == second) return false;
+        if (first == second || !near(first, second) || (firstOpen && secondOpen)) return false;
+        // Normal closed domains may always clash during the warning window.
+        // The minimum-power gate is specific to contesting an opening open domain.
+        if (!firstOpen && !secondOpen) return true;
         return firstOpen ? eligible(second, secondId, first) : eligible(first, firstId, second);
     }
 
@@ -316,8 +327,10 @@ public final class OpeningDomainClash {
     }
 
     private static void pair(Paid first, Paid second) {
-        if (first.open()) startPair(first, second);
-        else startPair(second, first);
+        // For two closed domains, the leading caster claims the arena. In a mixed
+        // clash the closed domain provides the temporary barrier regardless of order.
+        if (first.open()) startPair(second, first);
+        else startPair(first, second);
     }
 
     /** The HUD follows the leading charge without modifying the real counter until

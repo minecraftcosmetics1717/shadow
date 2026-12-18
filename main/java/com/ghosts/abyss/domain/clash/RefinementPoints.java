@@ -105,7 +105,6 @@ public final class RefinementPoints {
             saveExperience(p, ++xp);
             int next = DomainRefinementExperience.level(xp);
             if (next != old) {
-                p.displayClientMessage(Component.literal("Domain Refinement: " + next + "/" + MAX_REFINEMENT), true);
                 sync(p);
                 return;
             }

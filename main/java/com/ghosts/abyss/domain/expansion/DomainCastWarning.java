@@ -1,6 +1,7 @@
 package com.ghosts.abyss.domain.expansion;
 
 import com.ghosts.abyss.domain.core.AbyssDomainCast;
+import com.ghosts.abyss.domain.core.DomainDimension;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -74,10 +75,12 @@ public final class DomainCastWarning {
             session = new Session(caster, level, (int) domainId, tick);
             SESSIONS.put(id, session);
             // One spatial warning sound at charge start, not once per tick or per recipient.
-            SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(START_SOUND);
-            if (sound == null) sound = SoundEvents.AMETHYST_BLOCK_CHIME;
-            level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
-                    sound, SoundSource.PLAYERS, 1.4F, 0.9F);
+            if (!level.dimension().equals(DomainDimension.ID)) {
+                SoundEvent sound = ForgeRegistries.SOUND_EVENTS.getValue(START_SOUND);
+                if (sound == null) sound = SoundEvents.AMETHYST_BLOCK_CHIME;
+                level.playSound(null, caster.getX(), caster.getY(), caster.getZ(),
+                        sound, SoundSource.PLAYERS, 1.4F, 0.9F);
+            }
         }
         session.lastTick = tick;
         boolean refresh = tick - session.lastRefresh >= REFRESH_TICKS;
